@@ -108,11 +108,15 @@ const Audio_ = (() => {
       bass: "C3 1,C3 3,F2 3,D3 3,G2 3,E3 3,A2 3,F2 2,G2 3,C3 3", bells: false },
   ];
   const parse = (s) => s.split(",").map((x) => { const [n, d] = x.trim().split(/\s+/); return [NOTE(n), +d]; });
-  let songIdx = 0;
+  let songIdx = 0, loopTimer = 0;
   return {
     ensure,
     get ready() { return !!ctx; },
+    // läuft, bis stopMusic() aufgerufen wird (Levelende, Menü, Musik aus, App im Hintergrund)
+    get musicOn() { return !!musicBus; },
+    get songsPlayed() { return songIdx; },
     stopMusic() {
+      clearTimeout(loopTimer); loopTimer = 0;
       for (const n of musicNodes) { try { n.stop(); } catch (e) {} }
       musicNodes = [];
       if (musicBus) { try { musicBus.disconnect(); } catch (e) {} musicBus = null; }
@@ -120,7 +124,7 @@ const Audio_ = (() => {
     playMusic() {
       if (!S.settings.music || !ensure()) return;
       this.stopMusic();
-      musicBus = ctx.createGain(); musicBus.gain.value = 0.55; musicBus.connect(master);
+      musicBus = ctx.createGain(); musicBus.gain.value = 0.45; musicBus.connect(master);
       const song = SONGS[songIdx++ % SONGS.length];
       const beat = 60 / song.bpm;
       let t = ctx.currentTime + 0.08;
@@ -142,6 +146,8 @@ const Audio_ = (() => {
         tb += d * beat;
       }
       if (song.bells) for (let tt = t0; tt < end - 0.1; tt += beat) jingle(tt, 0.035, musicBus);
+      // Dauerschleife: nach kurzer Pause das nächste Lied (abwechselnd)
+      loopTimer = setTimeout(() => { loopTimer = 0; if (musicBus) this.playMusic(); }, (end - ctx.currentTime) * 1000 + 1500);
     },
     // Glöckchen beim Anfassen des Weihnachtsmanns
     grab() { if (!S.settings.sound || !ensure()) return; jingle(ctx.currentTime, 0.16); bell(NOTE("A6"), ctx.currentTime, 0.6, 0.06); },
@@ -251,6 +257,9 @@ setInterval(() => { if (G.running) updateTimer(); }, 250);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && G.running) { G.elapsed = elapsedMs(); G.running = false; G.paused = true; }
   else if (!document.hidden && G.paused && !G.won) { G.paused = false; G.running = true; G.runStart = performance.now(); }
+  // Musik im Hintergrund anhalten, beim Zurückkommen weiterspielen
+  if (document.hidden) { G.musicWasOn = Audio_.musicOn; Audio_.stopMusic(); }
+  else if (G.musicWasOn && $("game").classList.contains("on") && !G.won && !engine.hold) { G.musicWasOn = false; Audio_.playMusic(); }
 });
 function startTimer() { if (!G.running && !G.won) { G.running = true; G.runStart = performance.now(); } }
 function msg(t) { $("msg").textContent = t; }
@@ -742,6 +751,7 @@ window.__game = {
   storm: () => storm.k,
   mode: () => G.mode,
   pending: () => Object.keys(S.pending).length,
+  music: () => ({ on: Audio_.musicOn, songs: Audio_.songsPlayed }),
   maxStars: () => hooks.maxStars(G.door),
   cellCenter(c) {
     const v = G.board.cellWorld(c).clone().project(engine.camera);
