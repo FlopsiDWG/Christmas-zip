@@ -374,7 +374,7 @@ export function buildWorld(scene, opts) {
   // Kamin-Funken nur, wenn das Level einen Kamin-Eingang hat
   kamin.setActive = (on) => {
     kamin.active = on;
-    kamin.ember.visible = on; kamin.sparks.forEach((s) => (s.visible = on)); if (!on) kamin.bub.visible = false;
+    kamin.ember.visible = on; kamin.sparks.forEach((s) => (s.visible = on)); kamin.flames.forEach((f) => (f.visible = on)); if (!on) kamin.bub.visible = false;
   };
   kamin.setActive(false);
   // größere, unsichtbare Trefferfläche für den Baumstern
