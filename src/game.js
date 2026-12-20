@@ -1,7 +1,8 @@
 // Spiel: Kalender, Zustand, Eingabe auf dem 3D-Brett, Sterne, Speicher, Ton, Rangliste
 import * as THREE from "three";
 import { engine } from "./engine.js";
-import { makeBoard, canStep, applyStep, cutTo, isWon, dirOf } from "./rules.js";
+import { makeBoard, canStep, applyStep, cutTo, isWon, dirOf, stormPlan } from "./rules.js";
+import { createStorm } from "./scene/storm.js";
 import { createBoard3D, LOOK_NAMES, LOOKS } from "./scene/board3d.js";
 
 const { LEVELS: DATA, LB } = window.WP;
@@ -232,7 +233,7 @@ function show(id) {
 export const G = { door: 0, L: null, B: null, board: null, path: [], hist: [], tipUsed: false, elapsed: 0, runStart: 0, running: false, won: false, mode: "normal" };
 // Erweiterungen (Sturm, Kamin, Nachtflug …) hängen sich hier ein
 export const hooks = {
-  maxStars: () => 3, doorClass: () => "", onStart: [], onWin: [], onStep: [], starBonus: () => 0, subText: () => "",
+  maxStars: () => 3, doorClass: () => "", onStart: [], onWin: [], onStep: [], onRender: [], onMenu: [], starBonus: () => 0, subText: () => "",
 };
 
 function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
@@ -287,6 +288,7 @@ const head = () => G.path[G.path.length - 1];
 function pushHist() { G.hist.push(G.path.slice()); if (G.hist.length > 2000) G.hist.shift(); }
 function render() {
   G.board.setPath(G.path);
+  for (const f of hooks.onRender) f(G.path);
   $("bUndo").disabled = G.hist.length === 0;
 }
 function clearTips() { G.board.showTip([]); }
@@ -446,7 +448,7 @@ $("bTip").onclick = () => {
 };
 function nextDoor() { return G.door && G.door < DOORS ? G.door + 1 : 0; }
 $("bNextLvl").onclick = () => { const nx = nextDoor(); if (nx && isUnlocked(nx)) startLevel(nx); else shakeEl($("bNextLvl")); };
-export function toMenu() { $("win").classList.remove("on"); Audio_.stopMusic(); G.running = false; if (G.board) { G.board.dispose(); G.board = null; } show("menu"); renderMenu(); }
+export function toMenu() { $("win").classList.remove("on"); Audio_.stopMusic(); G.running = false; if (G.board) { G.board.dispose(); G.board = null; } for (const f of hooks.onMenu) f(); show("menu"); renderMenu(); }
 $("bBack").onclick = toMenu;
 $("wMenu").onclick = toMenu;
 $("wNext").onclick = () => { const nx = nextDoor(); if (nx) startLevel(nx); else toMenu(); };
@@ -663,12 +665,35 @@ $("bTilt").onclick = async () => {
   setTimeout(applySettings, 600);
 };
 
+/* ================= Schneesturm-Wetter ================= */
+// je Spieler fest: aus dem gespeicherten Seed, beim ersten Anzeigen/Öffnen gespeichert
+const storm = createStorm(engine.scene, engine);
+const plan = stormPlan(S.seed);
+S.storm = S.storm && typeof S.storm === "object" ? S.storm : {};
+export function isStorm(door) {
+  if (!door) return false;
+  if (S.storm[door] === undefined) { S.storm[door] = plan[door]; store.save(); }
+  return !!S.storm[door];
+}
+hooks.maxStars = (door) => (isStorm(door) ? 4 : 3);
+hooks.starBonus = (door) => (isStorm(door) ? 1 : 0);
+hooks.doorClass = (door) => (isStorm(door) ? " storm" : "");
+hooks.subText = (door) => (isStorm(door) ? ' <span class="badge">❄ Sturm</span>' : "");
+hooks.onStart.push((door, L) => {
+  storm.set(isStorm(door), G.board); storm.setPath(G.path, L.n);
+  if (isStorm(door)) setTimeout(() => toast("❄️ Schneesturm! Du siehst nur, was direkt um dich ist – dafür gibt's einen Bonus-Stern."), 400);
+});
+hooks.onRender.push((path) => { if (storm.on) storm.setPath(path, G.L.n); });
+hooks.onMenu.push(() => storm.set(false, null));
+
 /* Test-Zugang (Playwright) */
 window.__game = {
   start: (i) => startLevel(i),
   startCustom: (L) => playLevel(0, L),
   state: () => ({ path: G.path.slice(), won: G.won, door: G.door }),
   level: () => G.L,
+  storm: () => storm.k,
+  maxStars: () => hooks.maxStars(G.door),
   cellCenter(c) {
     const v = G.board.cellWorld(c).clone().project(engine.camera);
     return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };

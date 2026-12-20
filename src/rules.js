@@ -98,3 +98,23 @@ export function cutTo(board, path, len) {
 export function isWon(board, path) {
   return path.length === board.need && board.num.get(path[path.length - 1]) === board.K;
 }
+
+// ---------- Schneesturm-Wetter: je Spieler-Seed fest, rein ----------
+function mix(seed, door) {
+  let h = (seed ^ Math.imul(door, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+// ab Türchen 4, nie 24, nie zwei hintereinander, Geheimlevel 25 immer.
+// p = 1/3 je freiem Türchen ergibt wegen der Sperre nach einem Sturm etwa 25 % Sturm-Türchen.
+export function stormFor(door, playerSeed, prevStorm) {
+  if (door === 25) return true;
+  if (door < 4 || door > 23 || prevStorm) return false;
+  return mix(playerSeed >>> 0, door) < 1 / 3;
+}
+export function stormPlan(playerSeed) {
+  const p = [false];
+  for (let d = 1; d <= 25; d++) p.push(stormFor(d, playerSeed, !!p[d - 1]));
+  return p;
+}
