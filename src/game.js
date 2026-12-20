@@ -575,11 +575,11 @@ const errText = (e) => ERR[e && e.message] || "Da ging etwas schief – bitte sp
 
 let flushing = null;
 function queueResult(id) { if (!Net.on) return; S.pending[id] = Object.assign({}, S.solved[id]); store.save(); }
-function flush() {
+function flush(check) {
   if (!Net.on || !S.player) return Promise.resolve(false);
   if (flushing) return flushing;
   const keys = Object.keys(S.pending);
-  if (!keys.length) return Promise.resolve(true);
+  if (!keys.length && !check) return Promise.resolve(true); // check: Anmeldung auch ohne neue Ergebnisse prüfen
   const snap = keys.map((k) => S.pending[k]);
   const scores = keys.map((k, i) => ({ l: +k, t: Math.max(1, Math.round(snap[i].t)), s: snap[i].s }));
   flushing = Net.rpc("wp_submit", { p_id: S.player.id, p_secret: S.player.secret, p_scores: scores })
@@ -625,7 +625,9 @@ function renderRankHead() {
 async function openRanking() {
   Audio_.stopMusic(); G.running = false;
   joinMode = "join"; renderRankHead(); show("rank");
-  await flush();
+  const had = !!S.player;
+  await flush(true);
+  if (had && !S.player) { renderRankHead(); $("rErr").textContent = ERR.unauthorized; } // Anmeldung ungültig (z. B. Rangliste zurückgesetzt)
   loadRanking();
 }
 let leaveArmed = 0;

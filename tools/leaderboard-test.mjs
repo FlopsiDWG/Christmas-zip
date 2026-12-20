@@ -150,6 +150,19 @@ await A.page.click('#rLeave');
 await A.page.waitForSelector('#rJoin:not([hidden])');
 check((await db.query("select count(*)::int c from wp_players where name='Rudolf'")).rows[0].c === 0, 'Austreten löscht Spieler samt Ergebnissen');
 
+// Rangliste wird zurückgesetzt (alle Spieler gelöscht): neu anmelden lädt den lokalen Fortschritt wieder hoch
+const mine = await B.page.evaluate(() => { const s = JSON.parse(localStorage.getItem("weihnachtspfad_v2")); return { n: Object.keys(s.solved).length, stars: Object.values(s.solved).reduce((a, x) => a + x.s, 0) }; });
+await db.query('truncate wp_players cascade');
+await B.page.click('#rBack');
+await B.page.click('#bRank');
+await B.page.waitForFunction(() => !document.getElementById('rJoin').hidden, null, { timeout: 8000 }).catch(() => {});
+check(!(await B.page.isHidden('#rJoin')), 'Nach dem Zurücksetzen bietet die Rangliste sofort das neue Eintragen an');
+await B.page.fill('#rName', 'Elfe Emma');
+await B.page.click('#rSubmit');
+await B.page.waitForSelector('#rList li.me');
+const back = (await db.query("select count(*)::int c, coalesce(sum(stars),0)::int st from wp_scores s join wp_players p on p.id=s.player_id where p.name='Elfe Emma'")).rows[0];
+check(back.c === mine.n && back.st === mine.stars, `Neu angemeldet: alle ${mine.n} Ergebnisse / ${mine.stars} Sterne wieder hochgeladen (DB: ${back.c} / ${back.st})`);
+
 // Teilen (Fallback: in Zwischenablage kopieren)
 await B.page.click('#rBack');
 await B.page.evaluate(() => { try { Object.defineProperty(navigator, 'share', { value: undefined }); } catch (e) {} });
