@@ -112,3 +112,18 @@ test("Rückwärtsziehen über Brücke und Tunnel stellt den Pfad exakt her", asy
     }
   } finally { await browser.close(); }
 });
+
+test("schneller Wischer auf die Brücke (zweite Überquerung) geht vorwärts statt abzuschneiden", async () => {
+  const { browser, page } = await openGame({ init: calm });
+  try {
+    await page.evaluate((L) => { window.__setPar(0, 0); window.__game.startCustom(L); }, BR);
+    await page.waitForTimeout(200);
+    const t = await touch(page);
+    const pts = await centers(page, [0, 1, 5, 9, 13, 12, 8, 5]);
+    await t.down(pts[0]); await t.moveOnly(pts.slice(1, 7));
+    assert.deepEqual((await state(page)).path, [0, 1, 5, 9, 13, 12, 8]);
+    await t.moveOnly([pts[7]]); // von 8 in einem Sprung auf die Brücke 5 (über 4)
+    await t.up();
+    assert.deepEqual((await state(page)).path, [0, 1, 5, 9, 13, 12, 8, 4, 5]);
+  } finally { await browser.close(); }
+});

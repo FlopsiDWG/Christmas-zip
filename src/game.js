@@ -338,6 +338,25 @@ function reject(why, cell) {
 }
 const adjacent = (a, b) => !!dirOf(G.L.n, a, b);
 
+// kürzester Weg aus erlaubten Vorwärtsschritten zum Ziel (höchstens 3 Schritte, ohne Tunnel), sonst null.
+// Genommen wird er nur, wenn er so kurz ist wie der direkte Abstand – Umwege bedeuten „zurückziehen“.
+function forwardWay(target) {
+  let front = [[G.path, []]];
+  for (let d = 0; d < 3; d++) {
+    const next = [];
+    for (const [p, way] of front) {
+      const h = p[p.length - 1];
+      for (const x of [h - G.L.n, h + G.L.n, h - 1, h + 1]) {
+        if (!adjacent(h, x) || canStep(G.B, p, x) !== null || G.B.partner.has(x)) continue;
+        const w = way.concat(x);
+        if (x === target) return w;
+        next.push([applyStep(G.B, p, x), w]);
+      }
+    }
+    front = next;
+  }
+  return null;
+}
 /* Zum Zielfeld bewegen – auch bei schnellen Wischern Feld für Feld */
 function stepToward(target) {
   if (G.won) return;
@@ -349,6 +368,12 @@ function stepToward(target) {
     if (len >= 2 && G.B.partner.get(h) === G.path[len - 2] && target === G.path[len - 2]) return;
     if (adjacent(h, target) && canStep(G.B, G.path, target) === null) { extend(target); lastBad = -1; if (G.B.partner.has(target)) drag = null; return; }
     const idx = G.path.lastIndexOf(target);
+    // Brücke zum zweiten Mal: erst vorwärts versuchen, nur sonst abschneiden
+    if (idx >= 0 && G.B.bridges.has(target) && G.path.indexOf(target) === idx) {
+      const way = target !== G.path[len - 2] && forwardWay(target);
+      const md = Math.abs(Math.floor(h / n) - Math.floor(target / n)) + Math.abs((h % n) - (target % n));
+      if (way && way.length === md) { for (const x of way) extend(x); lastBad = -1; return; }
+    }
     if (idx >= 0) { truncateTo(idx + 1); lastBad = -1; return; }
     const hr = Math.floor(h / n), hc = h % n, tr = Math.floor(target / n), tc = target % n;
     const dr = tr - hr, dc = tc - hc;
@@ -405,7 +430,9 @@ cv.addEventListener("pointerdown", (ev) => {
   ev.preventDefault();
   Audio_.ensure();
   const inGame = $("game").classList.contains("on") && G.board && !G.won;
-  const c = inGame ? cellAtXY(ev.clientX, ev.clientY, false) : -1;
+  // die Figur ragt über das Feld dahinter: wer sie trifft, meint das Kopf-Feld
+  const onSanta = inGame && rayAt(ev.clientX, ev.clientY).intersectObject(G.board.santa.root, true).some((h) => h.object.type === "Mesh" && h.object.visible);
+  const c = inGame ? (onSanta ? head() : cellAtXY(ev.clientX, ev.clientY, false)) : -1;
   if (c < 0) { tapWorld(ev.clientX, ev.clientY); return; }
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
   drag = { id: ev.pointerId };

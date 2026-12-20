@@ -78,3 +78,24 @@ test("24.12.: Festmodus mit Gruß; normaler Tag ohne", async () => {
     } finally { await browser.close(); }
   }
 });
+
+test("Tipp auf Kopf/Oberkörper des Weihnachtsmanns zählt als Tipp auf ihn, nicht aufs Feld dahinter", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: {}, seed: 5 }) });
+  try {
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(1); });
+    await page.waitForTimeout(300);
+    const before = (await page.evaluate(() => window.__game.state())).path;
+    await page.evaluate(() => {
+      const E = window.__engine, b = new E.THREE.Box3().setFromObject(window.__game.santa()), v = new E.THREE.Vector3();
+      b.getCenter(v); v.y = b.min.y + (b.max.y - b.min.y) * 0.8; v.project(E.camera);
+      const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, cv = document.getElementById("gl");
+      for (let i = 0; i < 10; i++) {
+        cv.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: y, pointerId: 6, bubbles: true, pointerType: "touch" }));
+        cv.dispatchEvent(new PointerEvent("pointerup", { clientX: x, clientY: y, pointerId: 6, bubbles: true, pointerType: "touch" }));
+      }
+    });
+    assert.deepEqual((await page.evaluate(() => window.__game.state())).path, before, "Pfad unverändert");
+    assert.equal(await page.evaluate(() => window.__game.dancing()), true);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

@@ -39,3 +39,23 @@ test("Neuladen: gleiche Sturm-Türchen im Kalender", async () => {
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("Sturm nacheinander auf 7×7 und 8×8: Sicht-Maske wächst mit (kein GL-Fehler)", async () => {
+  const init = () => {
+    if (localStorage.getItem("__seeded")) return;
+    localStorage.clear(); localStorage.setItem("__seeded", "1");
+    localStorage.setItem("weihnachtspfad_v2", JSON.stringify({ solved: {}, seed: 4242 })); // Sturm u. a. in 10 (7×7) und 22 (8×8)
+  };
+  const { browser, page, errors } = await openGame({ init });
+  const gl = [];
+  page.on("console", (m) => { if (/GL_INVALID|WebGL: /.test(m.text())) gl.push(m.text()); });
+  try {
+    for (const d of [10, 22, 10]) {
+      await page.evaluate((x) => { window.__setPar(0, 0); window.__game.start(x); }, d);
+      await page.waitForFunction(() => window.__game.storm() > 0.5, null, { timeout: 8000 });
+      await page.waitForTimeout(300);
+    }
+    assert.deepEqual(gl, []);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

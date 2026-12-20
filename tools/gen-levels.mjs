@@ -259,35 +259,70 @@ function placeNumbers(level, elem, R, limitNodes) {
 }
 
 // --- Türchen -----------------------------------------------------------------
-export function generateDoor(door, { candidates = 40, limitNodes = 2e5 } = {}) {
-  const st = stageOf(door);
+// Kandidaten eines Türchens, nach Löser-Knoten sortiert (leicht → schwer)
+export function poolFor(door, { candidates = 40, limitNodes = 2e5 } = {}) {
   const pool = [];
   for (let k = 0; pool.length < candidates && k < candidates * 4; k++) {
     const c = makeCandidate(door, hash(door, k), limitNodes);
     if (c) pool.push(c);
   }
   if (pool.length < 2) throw new Error(`Türchen ${door}: zu wenige Kandidaten`);
-  pool.sort((a, b) => a.nodes - b.nodes || JSON.stringify(a.level).localeCompare(JSON.stringify(b.level)));
-  const C = pool.length;
-  let idx;
-  if (door >= 17) idx = C - 2;
-  else {
-    const span = st.to - st.from, j = door - st.from;
-    idx = Math.round((0.3 + (span ? 0.5 * j / span : 0.25)) * (C - 2));
+  return pool.sort((a, b) => a.nodes - b.nodes || JSON.stringify(a.level).localeCompare(JSON.stringify(b.level)));
+}
+// Auswahl in einem Pool: bis 16 ein Quantil, das innerhalb der Stufe steigt; ab 17 die schwersten
+function baseIndex(door, C) {
+  if (door >= 17) return C - 2;
+  const st = stageOf(door), span = st.to - st.from, j = door - st.from;
+  return Math.round((0.3 + (span ? 0.5 * j / span : 0.25)) * (C - 2));
+}
+const take = (P, idx) => ({ level: P[idx].level, nodes: P[idx].nodes, soot: P[P.length - 1].level, sootNodes: P[P.length - 1].nodes });
+
+// Kurve über alle Türchen (pools[1..25]): je Stufe steigend nach Knoten, Türchen 24 schwerer als alles ab 17,
+// Ruß = schwerster Kandidat des eigenen Pools (wandert beim Sortieren mit seinem Level)
+export function arrange(pools) {
+  const pick = [];
+  for (let d = 1; d <= 25; d++) pick[d] = take(pools[d], baseIndex(d, pools[d].length));
+  const sortStage = (from, to) => {
+    const xs = pick.slice(from, to + 1).sort((a, b) => a.nodes - b.nodes);
+    xs.forEach((x, i) => (pick[from + i] = x));
+  };
+  sortStage(21, 24);
+  // 17–20: schwerster Kandidat, der unter dem Finale bleibt; geht das nicht, wird das Finale der schwerste Kandidat
+  const fit = (cap) => [17, 18, 19, 20].every((d) => pools[d][0].nodes <= cap);
+  if (!fit(pick[24].nodes)) {
+    const best = [21, 22, 23, 24].map((d) => pools[d]).map((P) => take(P, P.length - 1)).sort((a, b) => b.nodes - a.nodes)[0];
+    if (best.nodes > pick[24].nodes) { pick[24] = best; sortStage(21, 24); }
   }
-  const level = pool[idx], soot = pool[C - 1];
-  return { level: level.level, soot: soot.level, nodes: level.nodes, sootNodes: soot.nodes };
+  const cap = pick[24].nodes;
+  for (let d = 17; d <= 20; d++) {
+    const P = pools[d];
+    let idx = 0;
+    for (let i = P.length - 2; i >= 0; i--) if (P[i].nodes <= cap) { idx = i; break; }
+    pick[d] = take(P, idx);
+  }
+  for (const st of STAGES) sortStage(st.from, st.to);
+  return pick.slice(1);
+}
+
+// einzelnes Türchen (ohne Kurve über alle Türchen) – für Tests
+export function generateDoor(door, opts = {}) {
+  const P = poolFor(door, opts);
+  return take(P, baseIndex(door, P.length));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = { levels: [], soot: [], meta: { nodes: [], sootNodes: [] } };
   const t0 = Date.now();
+  const pools = [];
   for (let d = 1; d <= 25; d++) {
-    const r = generateDoor(d);
+    pools[d] = poolFor(d);
+    console.log(`Türchen ${d}: ${pools[d].length} Kandidaten (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  }
+  arrange(pools).forEach((r, i) => {
     out.levels.push(r.level); out.soot.push(r.soot);
     out.meta.nodes.push(r.nodes); out.meta.sootNodes.push(r.sootNodes);
-    console.log(`Türchen ${d}: n=${r.level.n} Zahlen=${r.level.h.length} Knoten=${r.nodes} Ruß=${r.sootNodes} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
-  }
+    console.log(`Türchen ${i + 1}: n=${r.level.n} Zahlen=${r.level.h.length} Knoten=${r.nodes} Ruß=${r.sootNodes}`);
+  });
   writeFileSync(new URL("../levels.json", import.meta.url), JSON.stringify(out));
   console.log("levels.json geschrieben");
 }

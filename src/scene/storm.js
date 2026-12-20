@@ -10,16 +10,16 @@ export function createStorm(scene, engine) {
   const mask = new THREE.DataTexture(new Uint8Array(64), 8, 8, THREE.RedFormat);
   mask.magFilter = THREE.LinearFilter; mask.minFilter = THREE.LinearFilter; mask.needsUpdate = true;
   const cover = new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Vector2() }, r: { value: 1.25 }, k: { value: 0 }, t: { value: 0 }, vis: { value: mask }, hb: { value: BOARD.size / 2 }, off: { value: 0.45 / Math.tan(ELEV) } },
+    uniforms: { c: { value: new THREE.Vector2() }, r: { value: 1.25 }, k: { value: 0 }, t: { value: 0 }, vis: { value: mask }, hb: { value: BOARD.size / 2 }, off: { value: 0.45 / Math.tan(ELEV) }, fill: { value: 1 } },
     transparent: true, depthWrite: false,
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform vec2 c; uniform float r, k, t, hb, off; uniform sampler2D vis; varying vec3 vW;
+    fragmentShader: `uniform vec2 c; uniform float r, k, t, hb, off, fill; uniform sampler2D vis; varying vec3 vW;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
       float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
       void main(){ float d = distance(vW.xz, c); float wob = n(vW.xz*1.7 + vec2(t*1.6, t*0.4))*0.7;
         float a = smoothstep(r, r + 0.9, d + (wob - 0.35) * 0.5);
         vec2 uv = (vW.xz + vec2(0., off) + hb) / (2.0 * hb);
-        float seen = (uv.x >= 0. && uv.x <= 1. && uv.y >= 0. && uv.y <= 1.) ? texture2D(vis, uv).r : 0.;
+        float seen = (uv.x >= 0. && uv.x <= 1. && uv.y >= 0. && uv.y <= 1.) ? texture2D(vis, uv * fill).r : 0.;
         a *= 1.0 - 0.82 * smoothstep(0.25, 0.75, seen);
         vec3 col = mix(vec3(0.86,0.91,1.0), vec3(1.0), n(vW.xz*4. + t*2.)*0.6);
         gl_FragColor = vec4(col, a * k * 0.97); }`,
@@ -39,9 +39,10 @@ export function createStorm(scene, engine) {
 
   // besuchte Felder in die Maske schreiben (n×n)
   function setPath(path, n) {
-    if (st.n !== n) { st.n = n; mask.image = { data: new Uint8Array(n * n), width: n, height: n }; }
+    // feste 8×8-Maske (WebGL2 kann die Texturgröße nicht ändern); n×n liegt in der Ecke, UV wird mit n/8 skaliert
+    st.n = n; cover.uniforms.fill.value = n / 8;
     const d = mask.image.data; d.fill(0);
-    for (const c of path) d[c] = 255;
+    for (const c of path) d[Math.floor(c / n) * 8 + (c % n)] = 255;
     mask.needsUpdate = true;
   }
   addAnim((t, dt) => {

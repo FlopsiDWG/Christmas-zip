@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { countSolutions } from "../tools/solver.mjs";
-import { generateDoor, STAGES } from "../tools/gen-levels.mjs";
+import { generateDoor, STAGES, arrange } from "../tools/gen-levels.mjs";
+import { readFileSync } from "node:fs";
 import { makeBoard, canStep, applyStep, isWon } from "../src/rules.js";
 
 const base = { n: 4, walls: [], blocked: [], tunnels: [], bridges: [], ice: [], oneway: [] };
@@ -64,3 +65,25 @@ for (const door of [1, 9, 13, 17]) {
     assert.equal(JSON.stringify(generateDoor(door, opts)), JSON.stringify(r));
   });
 }
+
+// Schwierigkeitskurve: je Stufe steigend, 24 schwerer als alle Türchen ab 17, Ruß ≥ Level
+function checkCurve(nodes, sootNodes) {
+  for (const st of STAGES) for (let d = st.from + 1; d <= st.to; d++)
+    assert.ok(nodes[d - 1] >= nodes[d - 2], `Stufe ${st.from}–${st.to}: Türchen ${d} (${nodes[d - 1]}) < ${d - 1} (${nodes[d - 2]})`);
+  for (let d = 17; d < 24; d++) assert.ok(nodes[23] >= nodes[d - 1], `24 (${nodes[23]}) leichter als ${d} (${nodes[d - 1]})`);
+  for (let d = 1; d <= 25; d++) assert.ok(sootNodes[d - 1] >= nodes[d - 1], `Ruß ${d}`);
+}
+test("arrange: Kurve aus zufälligen Kandidaten-Pools", () => {
+  let x = 7; const rnd = () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let trial = 0; trial < 30; trial++) {
+    const pools = [];
+    for (let d = 1; d <= 25; d++) pools[d] = [...Array(5 + Math.floor(rnd() * 30))].map((_, k) => ({ level: { d, k }, nodes: Math.floor(rnd() * 2e5) })).sort((a, b) => a.nodes - b.nodes);
+    const r = arrange(pools);
+    checkCurve(r.map((q) => q.nodes), r.map((q) => q.sootNodes));
+    for (let d = 1; d <= 25; d++) assert.equal(stageOf(r[d - 1].level.d), stageOf(d), `Türchen ${d}: Level aus derselben Stufe`);
+  }
+});
+test("levels.json folgt der Kurve", () => {
+  const J = JSON.parse(readFileSync(new URL("../levels.json", import.meta.url)));
+  checkCurve(J.meta.nodes, J.meta.sootNodes);
+});
