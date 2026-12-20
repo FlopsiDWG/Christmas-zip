@@ -16,8 +16,8 @@ test("Tilt-Knopf ohne DeviceOrientationEvent: kein Fehler, Toast", async () => {
 test("Neuladen: gleiche Sturm-Türchen im Kalender", async () => {
   // alles freigeschaltet, damit alle Türchen sichtbar markiert sind
   const init = () => {
-    if (sessionStorage.getItem("x")) return;
-    sessionStorage.setItem("x", "1"); localStorage.clear();
+    if (localStorage.getItem("__seeded")) return;
+    localStorage.clear(); localStorage.setItem("__seeded", "1");
     const solved = {}; for (let i = 1; i <= 24; i++) solved[i] = { t: 1000, s: 3 };
     localStorage.setItem("weihnachtspfad_v2", JSON.stringify({ solved, seed: 4242 }));
   };

@@ -1,6 +1,7 @@
 // Gemeinsame Hilfen für Browser-Tests: einmal bauen, Chromium mit WebGL (SwiftShader) starten
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -17,8 +18,19 @@ export function buildOnce() {
   return built;
 }
 
+// über http statt file:// – bei file:// ging localStorage beim Neuladen unter Last teils verloren
+let served = null;
+function serve() {
+  if (!served) served = new Promise((res) => {
+    const html = readFileSync(buildOnce());
+    const srv = createServer((req, rsp) => { rsp.writeHead(200, { "content-type": "text/html; charset=utf-8" }); rsp.end(html); });
+    srv.unref();
+    srv.listen(0, "127.0.0.1", () => res(`http://127.0.0.1:${srv.address().port}/`));
+  });
+  return served;
+}
+
 export async function openGame({ mobile = true, init, lowfx = true } = {}) {
-  const file = buildOnce();
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const ctx = await browser.newContext(mobile
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
@@ -29,7 +41,7 @@ export async function openGame({ mobile = true, init, lowfx = true } = {}) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  await page.goto("file://" + file);
+  await page.goto(await serve());
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 30000 });
   return { browser, page, errors };
 }

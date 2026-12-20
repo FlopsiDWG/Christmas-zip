@@ -1,0 +1,96 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  kaminPlan, kaminActive, applyKamin, doneMax, starBank, canStake, applyFlight,
+  noteWin, flightReady, secretReady, STAKES, isSoot,
+} from "../src/secrets.js";
+
+const fresh = () => ({ solved: {}, skipped: {}, soot: {}, kamin: {}, starAdj: 0, streak: 0 });
+
+test("Kamin: höchstens 3 Türchen, alle in 5..20, verschieden, deterministisch", () => {
+  for (let seed = 1; seed < 500; seed++) {
+    const p = kaminPlan(seed);
+    assert.ok(p.length >= 1 && p.length <= 3);
+    assert.equal(new Set(p).size, p.length);
+    for (const d of p) assert.ok(d >= 5 && d <= 20, `Türchen ${d}`);
+    assert.deepEqual(kaminPlan(seed), p);
+  }
+});
+
+test("Kamin glüht nur im geplanten, ungelösten, unbenutzten Türchen", () => {
+  const S = fresh(), d = kaminPlan(7)[0];
+  assert.equal(kaminActive(S, 7, d), true);
+  assert.equal(kaminActive(S, 7, d === 5 ? 6 : 4), kaminPlan(7).includes(d === 5 ? 6 : 4));
+  S.solved[d] = { s: 3, t: 1 };
+  assert.equal(kaminActive(S, 7, d), false, "gelöst → verpasst");
+  const T = fresh(); T.kamin[d] = "lost";
+  assert.equal(kaminActive(T, 7, d), false, "benutzt → weg");
+});
+
+test("Kamin gewonnen: aktuelles und nächstes ungelöstes Türchen übersprungen", () => {
+  const S = fresh(); S.solved[9] = { s: 2, t: 1 };
+  const r = applyKamin(S, 8, true);
+  assert.deepEqual(r.skipped, [8, 10]);
+  assert.ok(S.skipped[8] && S.skipped[10] && !S.skipped[9]);
+  assert.equal(S.kamin[8], "won");
+  assert.equal(doneMax(S), 10, "Übersprungenes zählt fürs Freischalten");
+});
+
+test("Kamin verloren: Ruß-Variante fürs Türchen, Kamin dort gesperrt", () => {
+  const S = fresh();
+  const r = applyKamin(S, 12, false);
+  assert.deepEqual(r.skipped, []);
+  assert.equal(isSoot(S, 12), true);
+  assert.equal(kaminActive(S, 1, 12), false);
+  S.solved[12] = { s: 1, t: 1 };
+  assert.equal(isSoot(S, 12), false, "nach dem Lösen wieder normal");
+});
+
+test("Sternekonto und Einsatz", () => {
+  const S = fresh(); S.solved[1] = { s: 3, t: 1 }; S.solved[2] = { s: 1, t: 1 };
+  assert.equal(starBank(S), 4);
+  assert.equal(canStake(S, 3), true);
+  S.starAdj = -2;
+  assert.equal(canStake(S, 3), false);
+  assert.equal(canStake(S, 2), true);
+});
+
+test("Nachtflug-Einsätze wie in der Spec", () => {
+  assert.deepEqual([STAKES[1].obstacles, STAKES[2].obstacles, STAKES[3].obstacles], [12, 20, 25]);
+  assert.equal(STAKES[3].icicles, true);
+  // 1★: +1, Einsatz weg
+  let S = fresh(); S.solved[1] = { s: 3, t: 1 }; S.streak = 5;
+  let r = applyFlight(S, 2, 1, true);
+  assert.deepEqual(r.skipped, [2]); assert.equal(starBank(S), 2); assert.equal(S.streak, 0);
+  // 2★: +1, Einsatz zurück
+  S = fresh(); S.solved[1] = { s: 3, t: 1 };
+  r = applyFlight(S, 2, 2, true);
+  assert.deepEqual(r.skipped, [2]); assert.equal(starBank(S), 3);
+  // 3★: +2, Einsatz zurück
+  S = fresh(); S.solved[1] = { s: 3, t: 1 };
+  r = applyFlight(S, 2, 3, true);
+  assert.deepEqual(r.skipped, [2, 3]); assert.equal(starBank(S), 3);
+  // verloren: Einsatz weg, Ruß-Level
+  S = fresh(); S.solved[1] = { s: 3, t: 1 };
+  r = applyFlight(S, 2, 2, false);
+  assert.deepEqual(r.skipped, []); assert.equal(starBank(S), 1); assert.equal(isSoot(S, 2), true);
+});
+
+test("Fehlerfrei-Serie: 5 in Folge, Fehler setzt zurück", () => {
+  const S = fresh();
+  for (let i = 0; i < 4; i++) noteWin(S, true);
+  assert.equal(flightReady(S), false);
+  noteWin(S, false);
+  assert.equal(S.streak, 0);
+  for (let i = 0; i < 5; i++) noteWin(S, true);
+  assert.equal(flightReady(S), true);
+});
+
+test("Geheimlevel: alle 24 gelöst, Übersprungenes zählt nicht", () => {
+  const S = fresh();
+  for (let d = 1; d <= 23; d++) S.solved[d] = { s: 1, t: 1 };
+  S.skipped[24] = true;
+  assert.equal(secretReady(S), false);
+  S.solved[24] = { s: 1, t: 1 };
+  assert.equal(secretReady(S), true);
+});

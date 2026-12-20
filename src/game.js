@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { engine } from "./engine.js";
 import { makeBoard, canStep, applyStep, cutTo, isWon, dirOf, stormPlan } from "./rules.js";
 import { createStorm } from "./scene/storm.js";
+import { doneMax, starBank, isSoot } from "./secrets.js";
 import { createBoard3D, LOOK_NAMES, LOOKS } from "./scene/board3d.js";
 
 const { LEVELS: DATA, LB } = window.WP;
@@ -35,9 +36,11 @@ const store = (() => {
 })();
 const S = store.data;
 store.save();
-function maxSolved() { let m = 0; for (const k in S.solved) if (+k <= DOORS) m = Math.max(m, +k); return m; }
-function isUnlocked(i) { return i === SECRET ? S.secret : (i <= maxSolved() + 2 || !!S.solved[i]); }
-function totalStars() { let t = 0; for (const k in S.solved) t += S.solved[k].s || 0; return t; }
+for (const k of ["skipped", "soot", "kamin"]) if (!S[k] || typeof S[k] !== "object") S[k] = {};
+S.starAdj = S.starAdj | 0; S.streak = S.streak | 0;
+// Übersprungene Türchen (Kamin/Nachtflug) zählen fürs Freischalten
+function isUnlocked(i) { return i === SECRET ? S.secret : (i <= doneMax(S) + 2 || !!S.solved[i] || !!S.skipped[i]); }
+function totalStars() { return starBank(S); }
 function solvedCount() { return Object.keys(S.solved).filter((k) => +k <= DOORS).length; }
 const levelOf = (i) => DATA.levels[i - 1];
 
@@ -207,16 +210,16 @@ function renderMenu() {
   $("progBar").style.width = (100 * done / DOORS) + "%";
   $("starTxt").textContent = "★ " + totalStars();
   const cal = $("cal"); cal.innerHTML = "";
-  let cur = 1; while (S.solved[cur] && cur < DOORS) cur++;
+  let cur = 1; while ((S.solved[cur] || S.skipped[cur]) && cur < DOORS) cur++;
   const doors = [...Array(DOORS).keys()].map((i) => i + 1);
   if (S.secret) doors.push(SECRET);
   for (const i of doors) {
     const d = document.createElement("button");
-    const sv = S.solved[i], un = isUnlocked(i);
+    const sv = S.solved[i], un = isUnlocked(i), sk = !sv && S.skipped[i];
     const max = hooks.maxStars(i);
-    d.className = "door" + (sv ? " solved" : "") + (un ? "" : " locked") + (i === cur && !sv ? " cur" : "") + (i === SECRET ? " secret" : "") + (hooks.doorClass(i) || "");
-    d.innerHTML = `${i === SECRET ? "★" : i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(Math.max(0, max - sv.s))}</span>` : ""}`;
-    d.setAttribute("aria-label", `Türchen ${i}${sv ? ", gelöst" : un ? "" : ", gesperrt"}`);
+    d.className = "door" + (sv ? " solved" : "") + (un ? "" : " locked") + (i === cur && !sv ? " cur" : "") + (i === SECRET ? " secret" : "") + (sk ? " skipped" : "") + (isSoot(S, i) ? " soot" : "") + (hooks.doorClass(i) || "");
+    d.innerHTML = `${i === SECRET ? "★" : i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(Math.max(0, max - sv.s))}</span>` : sk ? `<span class="st">⏭</span>` : ""}`;
+    d.setAttribute("aria-label", `Türchen ${i}${sv ? ", gelöst" : sk ? ", übersprungen" : un ? "" : ", gesperrt"}`);
     d.onclick = () => { if (un) { Audio_.ensure(); startLevel(i); } else shakeEl(d); };
     cal.appendChild(d);
   }
@@ -264,7 +267,7 @@ export function playLevel(door, L, mode = "normal") {
   G.door = door; G.L = L; G.mode = mode;
   G.B = makeBoard(L);
   G.path = [L.sol[0]];
-  G.hist = []; G.tipUsed = false; G.elapsed = 0; G.running = false; G.won = false;
+  G.hist = []; G.errs = 0; G.tipUsed = false; G.elapsed = 0; G.running = false; G.won = false;
   const look = LOOK_NAMES[Math.floor(Math.random() * LOOK_NAMES.length)];
   G.board = createBoard3D(engine.scene, L, look);
   $("gTitle").textContent = door === SECRET ? "Geheimlevel ★" : door ? `Türchen ${door}${mode === "soot" ? " · Ruß" : ""}` : "Probe";
@@ -281,7 +284,8 @@ export function playLevel(door, L, mode = "normal") {
 }
 export function startLevel(i) {
   i = Math.max(1, Math.min(SECRET, i));
-  playLevel(i, levelOf(i));
+  if (isSoot(S, i)) playLevel(i, DATA.soot[i - 1], "soot");
+  else playLevel(i, levelOf(i));
 }
 
 const head = () => G.path[G.path.length - 1];
@@ -322,6 +326,7 @@ const WHY = {
 function reject(why, cell) {
   if (cell === lastBad) return;
   lastBad = cell;
+  G.errs++;
   shakeEl($("frame"));
   if (why === "order") { let k = 0; for (const c of G.path) { const v = G.B.num.get(c); if (v > k) k = v; } msg(`Erst die ${k + 1} besuchen!`); }
   else if (WHY[why]) msg(WHY[why]);
@@ -426,11 +431,12 @@ cv.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false })
 /* Buttons */
 $("bUndo").onclick = () => {
   if (G.won || !G.hist.length) return;
+  G.errs++;
   setPath(G.hist.pop(), "back");
 };
 $("bRestart").onclick = () => {
   if (G.won) return;
-  if (G.path.length > 1) pushHist();
+  if (G.path.length > 1) { pushHist(); G.errs++; }
   setPath([G.L.sol[0]]);
   msg(`Neustart! Zieh von 1 bis ${G.B.K}.`);
 };
@@ -440,7 +446,7 @@ $("bTip").onclick = () => {
   let k = 0;
   while (k < G.path.length && G.path[k] === sol[k]) k++;
   if (k < G.path.length) { truncateTo(Math.max(1, k)); msg("Hier ging's falsch – ein Stück zurückgenommen."); }
-  G.tipUsed = true;
+  G.tipUsed = true; G.errs++;
   const from = G.path.length;
   G.board.showTip(sol.slice(from, from + 3));
   if (k >= G.path.length) msg("Tipp: Die nächsten Schritte leuchten golden.");
@@ -693,6 +699,7 @@ window.__game = {
   state: () => ({ path: G.path.slice(), won: G.won, door: G.door }),
   level: () => G.L,
   storm: () => storm.k,
+  mode: () => G.mode,
   maxStars: () => hooks.maxStars(G.door),
   cellCenter(c) {
     const v = G.board.cellWorld(c).clone().project(engine.camera);

@@ -156,13 +156,39 @@ Stufen-Tabelle (aus Spec §3, je Türchen):
 - [ ] **Step 3:** `storm.js` aus Prototyp (Schneedecke mit Sichtloch um Santa, besuchte Felder bleiben sichtbar, Wind-Flocken, Nebel, Licht dunkler). Spieler-Seed beim ersten Start zufällig, in `weihnachtspfad_v2` gespeichert; Sturm je Level beim ersten Öffnen festgelegt und gespeichert. Sieg im Sturm: Sterne + 1 (Anzeige ❄).
 - [ ] **Step 4:** Playwright: Tilt-Knopf ohne `DeviceOrientationEvent` → kein Fehler, Toast „Neigung geht hier nicht“; Neuladen → gleiche Sturm-Level im Kalender (❄-Symbol). PASS. Commit `storm: zufälliges Schneesturm-Wetter mit Bonus-Stern`.
 
-## Phase 3: Geheimnisse (grob, eigener Plan vor Umsetzung)
+## Phase 3: Geheimnisse
 
-- Task 7: Kamin-Logik (max. 3 pro Spiel, Türchen 5–20, zufällig, verschwindet) + Mini-Spiel Kamin-Sturz (+2, sonst Ruß-Level aus `levels.json.soot`, Sperre).
-- Task 8: Fehlerfrei-Serie (5), Rudolph-Nase, Einsatz-Auswahl 1–3★, Mini-Spiel Nachtflug mit drei Stufen.
-- Task 9: Geheimlevel 25 über pulsierenden Baumstern (3× tippen), Easter Eggs (Santa 10×, 6.12./24.12.).
+Reine Regeln in `src/secrets.js` (Node-testbar), Mini-Spiele als reine Simulation (`src/mini/*sim.js`) plus 2D-Canvas-Ebene (`src/mini/overlay.js`), Einbindung ins Spiel in `src/extras.js` über `hooks`/`worldTaps`.
 
-## Phase 4: Rangliste, Tests, Doku (grob)
+### Task 7: Kamin-Sturz
 
-- Task 10: `supabase/schema.sql` Level 1–25, Sterne 1–4, `wp_level_n` (5,5,6,6,6×4,7×8,8×9), übersprungene Level nicht melden; `tools/leaderboard-test.mjs` anpassen.
-- Task 11: README neu (24 Türchen, Elemente, Bauen), alte 1000-Level-Teile entfernen.
+- `kaminPlan(seed)` ≤ 3 Türchen in 5..20; `kaminActive(S, seed, door)`; `applyKamin(S, door, won)`: Sieg → nächste 2 ungelöste Türchen ab `door` übersprungen, Niederlage → Ruß-Variante (`levels.soot`) für `door`, Kamin dort verbraucht.
+- `createFall(seed)`: Schacht, Vorsprünge, Rußklumpen, Kekse, 3 Herzen.
+- Tests: `test/secrets.test.mjs`, `test/fall.test.mjs` (gesteuert gewinnbar, Nichtstun verliert, 15–30 s), `test/e2e/kamin.test.mjs`.
+- Test-Befehl: `npm test`
+
+### Task 8: Rudolphs Nachtflug
+
+- Fehler = ungültiger Zug, Rückgängig, Neustart, Tipp; `noteWin`, `flightReady` (5 in Folge); Nase blinkt im nächsten Level, 3× tippen → Einsatz 1–3★ (nur bei genug Sternen) → `createFlight(seed, stake)`.
+- `applyFlight`: 1★ +1 Einsatz weg; 2★ +1 zurück; 3★ +2 zurück; verloren: Einsatz weg + Ruß-Variante.
+- Tests: `test/flight.test.mjs` (Autopilot gewinnt jede Stufe, Nichtstun verliert, 3★ wackelt), `test/e2e/flight.test.mjs`.
+- Test-Befehl: `npm test`
+
+### Task 9: Geheimlevel und Easter Eggs
+
+- `secretReady(S)`: alle 24 gelöst → Baumstern pulsiert, 3× tippen → `S.secret`, Türchen 25 im Kalender.
+- Santa 10× tippen: Tanz + Glockenspiel; 6.12./24.12.: Festmodus.
+- Tests: `test/e2e/secret.test.mjs`.
+- Test-Befehl: `npm test`
+
+## Phase 4: Rangliste, Tests, Doku
+
+### Task 10: Rangliste
+
+- `supabase/schema.sql` Level 1–25, Sterne 1–4, `wp_level_n` aus `STAGES`, übersprungene Level nicht melden; `tools/leaderboard-test.mjs` anpassen.
+- Test-Befehl: `npm test`
+
+### Task 11: README
+
+- README neu (24 Türchen, Elemente, Geheimnisse nur angedeutet, Bauen/Testen), alte 1000-Level-Teile entfernen.
+- Test-Befehl: `npm test`
