@@ -71,8 +71,24 @@ const compact = levels.map((l) => {
 });
 
 fs.writeFileSync(path.join(root, 'levels.json'), JSON.stringify(compact));
+// Ranglisten-Konfiguration (öffentliche Werte): leaderboard.config.json, per Umgebung überschreibbar
+let lb = { url: '', key: '' };
+const cfgFile = path.join(root, 'leaderboard.config.json');
+if (fs.existsSync(cfgFile)) lb = { ...lb, ...JSON.parse(fs.readFileSync(cfgFile, 'utf8')) };
+if (process.env.LB_URL !== undefined) lb.url = process.env.LB_URL;
+if (process.env.LB_KEY !== undefined) lb.key = process.env.LB_KEY;
+if (lb.url && !/^https:\/\/[a-z0-9.-]+$/i.test(lb.url.replace(/\/+$/, ''))) throw new Error('Ranglisten-URL muss https://<projekt>.supabase.co sein');
+if (/service_role|sb_secret_/.test(lb.key)) throw new Error('Niemals den geheimen Schlüssel einbetten – nur publishable/anon!');
+if (lb.key.startsWith('eyJ')) {
+  const role = JSON.parse(Buffer.from(lb.key.split('.')[1], 'base64url').toString()).role;
+  if (role !== 'anon') throw new Error(`JWT-Rolle "${role}" – nur den anon-Schlüssel verwenden!`);
+}
+
+const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : path.join(root, 'index.html');
 const tpl = fs.readFileSync(path.join(root, 'src', 'game.html'), 'utf8');
-if (!tpl.includes('"__LEVELS__"')) throw new Error('Platzhalter fehlt in src/game.html');
-const html = tpl.replace('"__LEVELS__"', () => JSON.stringify(compact.map((c) => c.slice(0, 5))));
-fs.writeFileSync(path.join(root, 'index.html'), html);
-console.log(`${compact.length} Level eingebettet -> index.html (${(html.length / 1024).toFixed(0)} KB)`);
+for (const ph of ['"__LEVELS__"', '"__LB_CONFIG__"']) if (!tpl.includes(ph)) throw new Error(`Platzhalter ${ph} fehlt in src/game.html`);
+const html = tpl
+  .replace('"__LEVELS__"', () => JSON.stringify(compact.map((c) => c.slice(0, 5))))
+  .replace('"__LB_CONFIG__"', () => JSON.stringify({ url: lb.url.replace(/\/+$/, ''), key: lb.key }).replace(/</g, '\\u003c'));
+fs.writeFileSync(out, html);
+console.log(`${compact.length} Level eingebettet -> ${path.relative(root, out) || out} (${(html.length / 1024).toFixed(0)} KB), Rangliste: ${lb.url ? lb.url : 'aus'}`);

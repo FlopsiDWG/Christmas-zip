@@ -17,6 +17,38 @@ und keine Zuckerstangen-Wand überqueren. Jedes Level hat genau eine Lösung.
   Schlittenglöckchen beim Anfassen und Bewegen des Weihnachtsmanns, Glockenspiel beim Sieg
 - Musik, Geräusche und Schnee lassen sich einzeln abschalten
 
+## Online stellen (GitHub Pages)
+1. Repo öffentlich machen (GitHub Pages gibt es im kostenlosen Plan nur für öffentliche Repos):
+   *Settings → General → Danger Zone → Change visibility → Public*.
+2. *Settings → Pages → Build and deployment → Source: „Deploy from a branch“ → Branch `main`, Ordner `/ (root)` → Save*.
+3. Nach ca. 1 Minute läuft das Spiel unter `https://<benutzername>.github.io/<repo>/`. Diesen Link mit Freunden teilen
+   (oder im Spiel auf **Einladen** tippen).
+
+## Globale Rangliste (Supabase)
+1. Kostenloses Projekt auf [supabase.com](https://supabase.com) anlegen.
+2. Im Dashboard unter *SQL Editor* den kompletten Inhalt von [`supabase/schema.sql`](supabase/schema.sql) ausführen.
+3. Unter *Project Settings → API Keys* die **Project URL** und den **Publishable key** (`sb_publishable_…`,
+   oder alternativ den alten `anon`-Schlüssel) kopieren und in `leaderboard.config.json` eintragen:
+   ```json
+   { "url": "https://abcdefgh.supabase.co", "key": "sb_publishable_..." }
+   ```
+   Diese beiden Werte sind öffentlich und dürfen in die Seite. **Niemals** den `secret`/`service_role`-Schlüssel
+   verwenden, `tools/build.mjs` verweigert das auch.
+4. `node tools/build.mjs` ausführen, committen und pushen. Ab dann erscheinen im Menü **Rangliste** und nach jedem
+   Level „Platz x von y“.
+
+So funktioniert sie:
+- Spieler tragen sich mit einem Spitznamen ein. Der bisherige Fortschritt auf dem Gerät wird übernommen.
+- Gewertet wird die Gesamtwertung nach Sternen, dann gelösten Leveln, dann Gesamtzeit; dazu gibt es Bestzeiten je Level.
+- Ohne Verbindung werden Ergebnisse zwischengespeichert und später nachgereicht.
+- Namen ändern oder austreten löscht die Daten.
+- Datenschutz: Gespeichert werden nur Spitzname, Level, Bestzeit und Sterne. Die Tabellen sind per RLS gesperrt und nur
+  über geprüfte Funktionen erreichbar. Jeder Spieler hat ein geheimes Token im Browser, nur dessen Hash liegt in der Datenbank.
+- Schummeln wird nur grob erschwert: Plausibilitätsprüfung mit mindestens 100 ms pro Feld, Levelnummer und Sterne.
+
+Test ohne echtes Supabase: `tools/leaderboard-test.mjs` (lokales PostgreSQL mit `schema.sql`, Playwright leitet die
+API-Aufrufe dorthin um).
+
 ## Level neu erzeugen
 ```bash
 ./generate.sh        # C-Generator auf 2 Kernen -> work/*.jsonl -> index.html + levels.json -> Prüfung
@@ -28,6 +60,7 @@ und keine Zuckerstangen-Wand überqueren. Jedes Level hat genau eine Lösung.
 - `tools/build.mjs`: sortiert je Stufe nach Solver-Knoten, vergibt in jeder Größe abnehmende Zusatz-Hinweise und bettet die Level ein.
 - `tools/verify.mjs`: Abnahme mit einem unabhängigen JS-Solver (Eindeutigkeit, Lösung gültig) und Statistik je Stufe.
 - `tools/mobile-test.mjs`: Playwright-Test im iPhone-Viewport mit echten Touch-Drags.
+- `tools/leaderboard-test.mjs`: Ende-zu-Ende-Test der Rangliste gegen lokales PostgreSQL.
 
 ## Statistik (Ausgabe von `node tools/verify.mjs`)
 | Level | Gitter | Ø Zahlen (min–max) | Ø Wände | Ø Knoten |

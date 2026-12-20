@@ -73,6 +73,34 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 .orn.v .ball{filter:url(#glow)}
 .tipc{animation:tipp 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes tipp{50%{opacity:.35}}
+/* Rangliste */
+.links{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:10px}
+.links .btn{min-height:48px;flex-direction:row;gap:8px;font-size:15px}
+.panel{background:rgba(255,255,255,.08);border-radius:16px;padding:14px;margin-bottom:10px;font-size:15px;line-height:1.4}
+.panel p{margin:0 0 10px}
+.panel small{display:block;margin-top:8px;color:#c9d6ff;font-size:13px}
+.panel form{display:flex;gap:8px}
+.panel input{flex:1;min-width:0;height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font:600 16px var(--font);padding:0 12px}
+.panel input:focus{outline:none;border-color:var(--gold)}
+.panel .btn{min-height:48px;padding:0 16px}
+.lnk{background:none;border:none;color:var(--gold);font:700 15px var(--font);padding:10px 6px;cursor:pointer;text-decoration:underline}
+.err{color:#ffb3ba;min-height:20px;font-size:14px;margin-top:6px}
+.board{list-style:none;margin:0;padding:0;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06)}
+.board li{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07);font-size:16px}
+.board li .rk{font-weight:800;color:#c9d6ff;text-align:center}
+.board li:nth-child(1) .rk{color:var(--gold)}
+.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.board li .sc{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.board li .sc b{color:var(--gold)}
+.board li.me{background:rgba(244,196,48,.18)}
+.board li.gap{display:block;text-align:center;padding:2px;color:#c9d6ff}
+.wrank{margin:-6px 0 14px;font-size:14px;color:#3a4266;min-height:20px}
+.wrank ol{list-style:none;margin:6px 0 0;padding:0}
+.wrank li{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;border-radius:8px}
+.wrank li.me{background:#fff2c2;font-weight:700}
+.wrank .lnk{color:var(--red);font-size:14px;padding:4px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);z-index:70;background:#fff;color:var(--ink);padding:10px 16px;border-radius:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
 /* Gewonnen-Dialog */
 .overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(4,8,20,.55);padding:20px}
 .overlay.on{display:flex}
@@ -98,6 +126,10 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 
   <section class="screen on" id="menu">
     <div class="progress"><span id="progTxt">0 / 1000</span><div class="bar"><i id="progBar" style="width:0"></i></div><span id="starTxt">★ 0</span></div>
+    <div class="links">
+      <button class="btn gold" id="bRank"><span class="ic">🏆</span>Rangliste</button>
+      <button class="btn red" id="bShare"><span class="ic">📨</span>Einladen</button>
+    </div>
     <div class="pager">
       <button class="ibtn" id="pPrev" aria-label="Vorherige Seite">‹</button>
       <div class="lbl" id="pLbl">Level 1–50</div>
@@ -121,13 +153,39 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
       <button class="btn" id="bNextLvl"><span class="ic">➜</span>Weiter</button>
     </div>
   </section>
+
+  <section class="screen" id="rank">
+    <div class="topbar">
+      <button class="ibtn" id="rBack" aria-label="Zurück">‹</button>
+      <div class="info"><b>Rangliste</b><span id="rSub">Alle Spieler · meiste Sterne</span></div>
+      <button class="ibtn" id="rReload" aria-label="Neu laden">⟳</button>
+    </div>
+    <div class="panel" id="rJoin" hidden>
+      <p id="rJoinTxt">Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!</p>
+      <form id="rForm" autocomplete="off">
+        <input id="rName" maxlength="20" placeholder="Spitzname" aria-label="Spitzname" enterkeyhint="done">
+        <button class="btn red" id="rSubmit" type="submit">Mitmachen</button>
+      </form>
+      <div class="err" id="rErr"></div>
+      <small>Gespeichert werden nur dein Spitzname, gelöste Level, Sterne und Bestzeiten. Dein Fortschritt aus diesem Gerät wird übernommen.</small>
+      <button class="lnk" id="rCancel" type="button" hidden>Abbrechen</button>
+    </div>
+    <div class="panel" id="rMe" hidden>
+      Du spielst als <b id="rMyName"></b>
+      <div><button class="lnk" id="rRename" type="button">Namen ändern</button><button class="lnk" id="rLeave" type="button">Austreten</button></div>
+    </div>
+    <ol class="board" id="rList"></ol>
+    <div class="msg" id="rMsg"></div>
+  </section>
 </div>
 
+<div id="toast" role="status"></div>
 <div class="overlay" id="win">
   <div class="card">
     <h2>Ho ho ho!</h2>
     <div class="stars" id="wStars">★★★</div>
     <p id="wTxt">Geschafft!</p>
+    <div class="wrank" id="wRank"></div>
     <div class="row">
       <button class="btn" id="wMenu"><span class="ic">☰</span>Übersicht</button>
       <button class="btn red" id="wNext"><span class="ic">➜</span>Nächstes</button>
@@ -138,6 +196,8 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 <script>
 "use strict";
 const LEVELS = "__LEVELS__";
+// Rangliste (Supabase): URL + öffentlicher Schlüssel (publishable/anon) – wird von tools/build.mjs eingesetzt
+const LB = "__LB_CONFIG__";
 const PER_PAGE = 50;
 const SVGNS = "http://www.w3.org/2000/svg";
 const $ = (id) => document.getElementById(id);
@@ -145,7 +205,7 @@ const $ = (id) => document.getElementById(id);
 /* ================= Speicher ================= */
 const store = (() => {
   const KEY = "weihnachtspfad_v1";
-  let data = { solved: {}, settings: { sound: true, music: true, snow: true }, page: 0 };
+  let data = { solved: {}, settings: { sound: true, music: true, snow: true }, page: 0, player: null, pending: {} };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -154,6 +214,9 @@ const store = (() => {
         data.solved = d.solved && typeof d.solved === "object" ? d.solved : {};
         data.settings = Object.assign(data.settings, d.settings || {});
         data.page = d.page | 0;
+        const p = d.player;
+        data.player = p && typeof p.id === "string" && typeof p.secret === "string" && typeof p.name === "string" ? p : null;
+        data.pending = d.pending && typeof d.pending === "object" ? d.pending : {};
       }
     }
   } catch (e) { /* privater Modus o.ä. */ }
@@ -754,6 +817,8 @@ function win() {
   const rec = { t: prev ? Math.min(prev.t, t) : t, s: prev ? Math.max(prev.s, stars) : stars };
   const newBest = !prev || t < prev.t;
   S.solved[G.L.id] = rec; store.save();
+  queueResult(G.L.id);
+  const lvlId = G.L.id;
   msg("Frohe Weihnachten! 🎄");
   Audio_.stopMusic();
   Audio_.win();
@@ -764,8 +829,173 @@ function win() {
     $("wTxt").innerHTML = `Level ${G.L.id} in <b>${fmt(t)}</b> gelöst${newBest && prev ? " – neue Bestzeit!" : "!"}${G.tipUsed ? "<br><small>(mit Tipp)</small>" : ""}`;
     $("wNext").style.display = G.L.id < LEVELS.length ? "" : "none";
     $("win").classList.add("on");
+    showLevelRank(lvlId);
   }, 900);
 }
+
+/* ================= Rangliste & Teilen ================= */
+const Net = {
+  on: !!(LB && LB.url && LB.key),
+  async rpc(fn, args) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    const headers = { apikey: LB.key, "Content-Type": "application/json" };
+    if (LB.key.startsWith("eyJ")) headers.Authorization = "Bearer " + LB.key; // alter anon-JWT
+    try {
+      const r = await fetch(LB.url.replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers, body: JSON.stringify(args || {}), signal: ctl.signal });
+      const txt = await r.text();
+      let body = null;
+      try { body = txt ? JSON.parse(txt) : null; } catch (e) {}
+      if (!r.ok) { const err = new Error((body && body.message) || "http_" + r.status); err.status = r.status; throw err; }
+      return body;
+    } catch (e) {
+      if (e.name === "AbortError" || e instanceof TypeError) { const err = new Error("offline"); err.offline = true; throw err; }
+      throw e;
+    } finally { clearTimeout(timer); }
+  },
+};
+const ERR = {
+  name_taken: "Dieser Name ist schon vergeben.",
+  name_length: "Der Name braucht 2 bis 20 Zeichen.",
+  name_chars: "Bitte nur Buchstaben, Zahlen, Leerzeichen und . _ -",
+  unauthorized: "Deine Anmeldung ist nicht mehr gültig – bitte neu eintragen.",
+  offline: "Keine Verbindung – deine Ergebnisse werden später nachgereicht.",
+};
+const errText = (e) => ERR[e && e.message] || "Da ging etwas schief – bitte später noch einmal.";
+let toastT = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); }
+
+let flushing = null;
+function queueResult(id) { if (!Net.on) return; S.pending[id] = Object.assign({}, S.solved[id]); store.save(); }
+function flush() {
+  if (!Net.on || !S.player) return Promise.resolve(false);
+  if (flushing) return flushing;
+  const keys = Object.keys(S.pending);
+  if (!keys.length) return Promise.resolve(true);
+  const snap = keys.map((k) => S.pending[k]);
+  const scores = keys.map((k, i) => ({ l: +k, t: Math.max(1, Math.round(snap[i].t)), s: snap[i].s }));
+  flushing = Net.rpc("wp_submit", { p_id: S.player.id, p_secret: S.player.secret, p_scores: scores })
+    .then(() => { keys.forEach((k, i) => { if (S.pending[k] === snap[i]) delete S.pending[k]; }); store.save(); return true; })
+    .catch((e) => { if (e.message === "unauthorized") { S.player = null; store.save(); } return false; })
+    .finally(() => { flushing = null; });
+  return flushing;
+}
+addEventListener("online", () => flush());
+
+function li(cls, cells) {
+  const el = document.createElement("li");
+  if (cls) el.className = cls;
+  for (const [c, t, html] of cells) { const sp = document.createElement("span"); sp.className = c; if (html) sp.innerHTML = html; else sp.textContent = t; el.appendChild(sp); }
+  return el;
+}
+async function loadRanking() {
+  const list = $("rList"); list.innerHTML = ""; $("rMsg").textContent = "Rangliste wird geladen …";
+  try {
+    const d = await Net.rpc("wp_leaderboard", { p_limit: 50, p_id: S.player ? S.player.id : null });
+    $("rSub").textContent = `${d.players} Spieler · meiste Sterne`;
+    if (!d.top.length) { $("rMsg").textContent = "Noch niemand eingetragen – sei die oder der Erste!"; return; }
+    for (const r of d.top) list.appendChild(li(r.me ? "me" : "", [["rk", r.rank], ["nm", r.name], ["sc", "", `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Level`]]));
+    if (d.me && !d.top.some((r) => r.me)) {
+      list.appendChild(li("gap", [["", "⋯"]]));
+      list.appendChild(li("me", [["rk", d.me.rank], ["nm", d.me.name], ["sc", "", `<b>★ ${d.me.stars | 0}</b> · ${d.me.solved | 0} Level`]]));
+    }
+    $("rMsg").textContent = "";
+  } catch (e) { $("rMsg").textContent = errText(e); }
+}
+let joinMode = "join";
+function renderRankHead() {
+  const joined = !!S.player;
+  $("rMe").hidden = !joined || joinMode === "rename";
+  $("rJoin").hidden = joined && joinMode !== "rename";
+  $("rCancel").hidden = joinMode !== "rename";
+  $("rSubmit").textContent = joinMode === "rename" ? "Speichern" : "Mitmachen";
+  $("rJoinTxt").textContent = joinMode === "rename" ? "Neuer Spitzname:" : "Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!";
+  if (joined) $("rMyName").textContent = S.player.name;
+  $("rErr").textContent = "";
+  $("rLeave").textContent = "Austreten"; leaveArmed = 0;
+}
+async function openRanking() {
+  Audio_.stopMusic(); G.running = false;
+  joinMode = "join"; renderRankHead(); show("rank");
+  await flush();
+  loadRanking();
+}
+let leaveArmed = 0;
+$("rForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const name = $("rName").value.trim();
+  $("rErr").textContent = ""; $("rSubmit").disabled = true;
+  try {
+    if (joinMode === "rename" && S.player) {
+      const r = await Net.rpc("wp_rename", { p_id: S.player.id, p_secret: S.player.secret, p_name: name });
+      S.player.name = r.name; store.save(); toast("Name geändert");
+    } else {
+      const r = await Net.rpc("wp_register", { p_name: name });
+      S.player = { id: r.id, secret: r.secret, name: r.name };
+      for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // bisherigen Fortschritt übernehmen
+      store.save(); toast(`Willkommen, ${r.name}!`);
+      await flush();
+    }
+    joinMode = "join"; $("rName").value = ""; renderRankHead(); loadRanking();
+  } catch (e) {
+    if (e.message === "unauthorized") { S.player = null; store.save(); joinMode = "join"; renderRankHead(); }
+    $("rErr").textContent = errText(e);
+  } finally { $("rSubmit").disabled = false; }
+});
+$("rRename").onclick = () => { joinMode = "rename"; renderRankHead(); $("rName").value = S.player.name; $("rName").focus(); };
+$("rCancel").onclick = () => { joinMode = "join"; renderRankHead(); };
+$("rLeave").onclick = async () => {
+  if (!leaveArmed) { leaveArmed = 1; $("rLeave").textContent = "Wirklich austreten? Nochmal tippen"; setTimeout(() => { if (leaveArmed) { leaveArmed = 0; $("rLeave").textContent = "Austreten"; } }, 4000); return; }
+  leaveArmed = 0;
+  try {
+    await Net.rpc("wp_delete", { p_id: S.player.id, p_secret: S.player.secret });
+    S.player = null; S.pending = {}; store.save(); toast("Du wurdest aus der Rangliste entfernt");
+    renderRankHead(); loadRanking();
+  } catch (e) { $("rMsg").textContent = errText(e); }
+};
+$("rBack").onclick = () => { show("menu"); renderMenu(); };
+$("rReload").onclick = () => { flush().then(loadRanking); };
+$("bRank").onclick = () => { Audio_.ensure(); openRanking(); };
+$("bRank").hidden = !Net.on;
+if (!Net.on) $("bRank").style.display = "none";
+
+async function showLevelRank(id) {
+  const box = $("wRank");
+  box.innerHTML = "";
+  if (!Net.on) return;
+  if (!S.player) {
+    const b = document.createElement("button"); b.className = "lnk"; b.textContent = "🏆 In die Rangliste eintragen";
+    b.onclick = () => { $("win").classList.remove("on"); openRanking(); };
+    box.appendChild(b); return;
+  }
+  box.textContent = "Rangliste wird geladen …";
+  await flush();
+  try {
+    const d = await Net.rpc("wp_level_top", { p_level: id, p_id: S.player.id });
+    if (G.L.id !== id) return;
+    box.textContent = d.me ? `Platz ${d.me.rank} von ${d.players} in Level ${id}` : `${d.players} Spieler haben Level ${id} gelöst`;
+    const ol = document.createElement("ol");
+    for (const r of d.top.slice(0, 3)) {
+      const el = document.createElement("li"); if (r.me) el.className = "me";
+      const a = document.createElement("span"); a.textContent = `${r.rank}. ${r.name}`;
+      const b = document.createElement("span"); b.textContent = fmt(r.ms);
+      el.append(a, b); ol.appendChild(el);
+    }
+    box.appendChild(ol);
+  } catch (e) { box.textContent = e.offline ? "Offline – dein Ergebnis wird später übertragen." : errText(e); }
+}
+
+$("bShare").onclick = async () => {
+  const url = /^https?:/.test(location.protocol) ? location.href.split("#")[0] : "";
+  const n = Object.keys(S.solved).length;
+  const text = n ? `Ich spiele Weihnachtspfad: ${n} Level gelöst, ★ ${totalStars()}. Schaffst du mehr? 🎅` : "Spiel mit mir Weihnachtspfad – das weihnachtliche Pfad-Puzzle! 🎅";
+  if (navigator.share) {
+    try { await navigator.share(url ? { title: "Weihnachtspfad", text, url } : { title: "Weihnachtspfad", text }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast("Einladung kopiert – jetzt einfügen und senden!"); }
+  catch (e) { toast(url ? "Link: " + url : "Teilen wird hier nicht unterstützt"); }
+};
 
 /* Einstellungen */
 function applySettings() {
@@ -780,6 +1010,7 @@ $("bSnow").onclick = () => { S.settings.snow = !S.settings.snow; store.save(); a
 applySettings();
 Snow.init();
 renderMenu();
+flush();
 </script>
 </body>
 </html>
