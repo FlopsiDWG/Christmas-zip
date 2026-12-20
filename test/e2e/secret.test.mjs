@@ -7,7 +7,7 @@ const init = (state, extra = "") => `(() => {
   ${extra}
   if (localStorage.getItem("__seeded")) return;
   localStorage.clear(); localStorage.setItem("__seeded", "1");
-  localStorage.setItem("weihnachtspfad_v2", ${JSON.stringify(JSON.stringify(state))});
+  localStorage.setItem("weihnachtspfad_v2", ${JSON.stringify(JSON.stringify({ player: { id: "00000000-0000-4000-8000-000000000000", secret: "test", name: "Testwichtel" }, ...state }))});
 })()`;
 const all = (n) => { const s = {}; for (let i = 1; i <= n; i++) s[i] = { t: 1000, s: 2 }; return s; };
 // Weltobjekt antippen wie ein Finger (Mitte seiner Hülle oder ein Punkt)

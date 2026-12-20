@@ -231,7 +231,7 @@ function renderMenu() {
     d.className = "door" + (sv ? " solved" : "") + (un ? "" : " locked") + (i === cur && !sv ? " cur" : "") + (i === SECRET ? " secret" : "") + (sk ? " skipped" : "") + (isSoot(S, i) ? " soot" : "") + (hooks.doorClass(i) || "");
     d.innerHTML = `${i === SECRET ? "★" : i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(Math.max(0, max - sv.s))}</span>` : sk ? `<span class="st">⏭</span>` : ""}`;
     d.setAttribute("aria-label", `Türchen ${i}${sv ? ", gelöst" : sk ? ", übersprungen" : un ? "" : ", gesperrt"}`);
-    d.onclick = () => { if (un) { Audio_.ensure(); startLevel(i); } else shakeEl(d); };
+    d.onclick = () => { if (un) { Audio_.ensure(); play(i); } else shakeEl(d); };
     cal.appendChild(d);
   }
 }
@@ -501,11 +501,11 @@ $("bTip").onclick = () => {
   startTimer();
 };
 function nextDoor() { return G.door && G.door < DOORS ? G.door + 1 : 0; }
-$("bNextLvl").onclick = () => { const nx = nextDoor(); if (nx && isUnlocked(nx)) startLevel(nx); else shakeEl($("bNextLvl")); };
+$("bNextLvl").onclick = () => { const nx = nextDoor(); if (nx && isUnlocked(nx)) play(nx); else shakeEl($("bNextLvl")); };
 export function toMenu() { $("win").classList.remove("on"); Audio_.stopMusic(); G.running = false; if (G.board) { G.board.dispose(); G.board = null; } for (const f of hooks.onMenu) f(); show("menu"); renderMenu(); }
 $("bBack").onclick = toMenu;
 $("wMenu").onclick = toMenu;
-$("wNext").onclick = () => { const nx = nextDoor(); if (nx) startLevel(nx); else toMenu(); };
+$("wNext").onclick = () => { const nx = nextDoor(); if (nx) play(nx); else toMenu(); };
 
 export function computeStars(t) {
   const par = G.L.n * G.L.n * 1300;
@@ -611,13 +611,20 @@ async function loadRanking() {
   } catch (e) { $("rMsg").textContent = errText(e); }
 }
 let joinMode = "join";
+// Pflicht-Anmeldung: ohne Spitznamen führt ein Türchen erst zur Anmeldung, danach startet genau dieses Türchen
+let gateDoor = 0;
+function play(i) {
+  if (Net.on && !S.player) { gateDoor = i; openRanking(); return; }
+  startLevel(i);
+}
 function renderRankHead() {
   const joined = !!S.player;
   $("rMe").hidden = !joined || joinMode === "rename";
   $("rJoin").hidden = joined && joinMode !== "rename";
   $("rCancel").hidden = joinMode !== "rename";
+  $("rOffline").hidden = true;
   $("rSubmit").textContent = joinMode === "rename" ? "Speichern" : "Mitmachen";
-  $("rJoinTxt").textContent = joinMode === "rename" ? "Neuer Spitzname:" : "Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!";
+  $("rJoinTxt").textContent = joinMode === "rename" ? "Neuer Spitzname:" : gateDoor ? "Bevor es losgeht: Melde dich mit einem Spitznamen an – dann siehst du nach jedem Türchen, wie schnell die anderen waren." : "Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!";
   if (joined) $("rMyName").textContent = S.player.name;
   $("rErr").textContent = "";
   $("rLeave").textContent = "Austreten"; leaveArmed = 0;
@@ -645,11 +652,13 @@ $("rForm").addEventListener("submit", async (ev) => {
       for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // bisherigen Fortschritt übernehmen
       store.save(); toast(`Willkommen, ${r.name}!`);
       await flush();
+      if (gateDoor) { const d = gateDoor; gateDoor = 0; renderRankHead(); startLevel(d); return; }
     }
     joinMode = "join"; $("rName").value = ""; renderRankHead(); loadRanking();
   } catch (e) {
     if (e.message === "unauthorized") { S.player = null; store.save(); joinMode = "join"; renderRankHead(); }
     $("rErr").textContent = errText(e);
+    if (e.offline && gateDoor) $("rOffline").hidden = false;
   } finally { $("rSubmit").disabled = false; }
 });
 $("rRename").onclick = () => { joinMode = "rename"; renderRankHead(); $("rName").value = S.player.name; $("rName").focus(); };
@@ -663,7 +672,8 @@ $("rLeave").onclick = async () => {
     renderRankHead(); loadRanking();
   } catch (e) { $("rMsg").textContent = errText(e); }
 };
-$("rBack").onclick = () => { show("menu"); renderMenu(); };
+$("rBack").onclick = () => { gateDoor = 0; show("menu"); renderMenu(); };
+$("rOffline").onclick = () => { const d = gateDoor; gateDoor = 0; renderRankHead(); startLevel(d); };
 $("rReload").onclick = () => { flush().then(loadRanking); };
 $("bRank").onclick = () => { Audio_.ensure(); openRanking(); };
 $("bRank").hidden = !Net.on;
@@ -685,7 +695,7 @@ async function showLevelRank(id) {
     if (G.door !== id) return;
     box.textContent = d.me ? `Platz ${d.me.rank} von ${d.players} in Türchen ${id}` : `${d.players} Spieler haben Türchen ${id} gelöst`;
     const ol = document.createElement("ol");
-    for (const r of d.top.slice(0, 3)) {
+    for (const r of d.top.slice(0, 5)) {
       const el = document.createElement("li"); if (r.me) el.className = "me";
       const a = document.createElement("span"); a.textContent = `${r.rank}. ${r.name}`;
       const b = document.createElement("span"); b.textContent = fmt(r.ms);
