@@ -2,3 +2,4 @@ generator/gen
 work/
 screenshots/
 node_modules/
+.superpowers/
