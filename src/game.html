@@ -31,6 +31,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 .screen{display:none;flex:1;flex-direction:column;min-height:0}
 #app button,#app input,#app form,.cal,.panel,.board,.progress{pointer-events:auto}
 .screen.on{display:flex}
+#rank.on::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,21,48,.94),rgba(19,34,74,.9))} /* Rangliste: dunkler Grund über dem hellen Dorf */
 /* --- Menü / Adventskalender --- */
 .progress{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .bar{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}

@@ -238,7 +238,7 @@ function renderMenu() {
 function shakeEl(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); Audio_.bump(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }
 function show(id) {
   for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === id);
-  document.querySelector("header").style.display = id === "game" ? "none" : "";
+  document.querySelector("header").style.display = id === "game" || id === "rank" ? "none" : "";
   engine.calm = id === "game";
   requestAnimationFrame(() => engine.layout());
 }
