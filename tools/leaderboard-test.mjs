@@ -182,6 +182,27 @@ await C.page.waitForFunction(() => document.querySelectorAll('#wRank ol li').len
 const wr = await text(C.page, '#wRank');
 check(wr.includes('Elfe Emma') && wr.includes('Wichtel') && /\d:\d\d/.test(wr), 'Gewonnen-Dialog zeigt die Zeiten der Gegner: ' + wr.replace(/\s+/g, ' ').slice(0, 80));
 
+// Konto wechseln: Warnung „von vorne“, neues Konto startet leer, altes bleibt auf dem Gerät und ist zurückholbar
+const nSolved = () => B.page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("weihnachtspfad_v2")).solved).length);
+const before = await nSolved();
+await B.page.click('#rSwitch');
+await B.page.waitForSelector('#rSwitchBox:not([hidden])');
+check((await text(B.page, '#rSwitchBox')).includes('von vorne'), 'Konto wechseln warnt: neues Konto startet von vorne');
+await B.page.click('#rNewAcc');
+await B.page.waitForFunction(() => window.__ready === true && document.getElementById('rank').classList.contains('on') && !document.getElementById('rJoin').hidden, null, { timeout: 30000 });
+check((await nSolved()) === 0, 'Neues Konto startet ohne gelöste Türchen');
+check(await B.page.isVisible('#rSwitch2'), 'Vor dem Anmelden führt ein Link zurück zu gespeicherten Konten');
+await B.page.fill('#rName', 'Rentier');
+await B.page.click('#rSubmit');
+await B.page.waitForSelector('#rMe:not([hidden])');
+const cnt = async (n) => (await db.query("select count(*)::int c from wp_scores s join wp_players p on p.id=s.player_id where p.name=$1", [n])).rows[0].c;
+check((await cnt('Rentier')) === 0 && (await cnt('Elfe Emma')) === before, `Neues Konto ohne Ergebnisse, altes behält seine ${before}`);
+await B.page.click('#rSwitch');
+await B.page.waitForSelector('#rSwitchBox button.acc');
+await B.page.click('#rSwitchBox button.acc');
+await B.page.waitForFunction(() => window.__ready === true && document.getElementById('rMyName').textContent === 'Elfe Emma', null, { timeout: 30000 });
+check((await nSolved()) === before, 'Zurückwechseln holt das alte Konto samt Fortschritt');
+
 // Teilen (Fallback: in Zwischenablage kopieren)
 await B.page.click('#rBack');
 await B.page.evaluate(() => { try { Object.defineProperty(navigator, 'share', { value: undefined }); } catch (e) {} });
