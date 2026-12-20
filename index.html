@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Weihnachtspfad</title>
+<meta name="claude:search" content="Ein weihnachtliches Pfad-Puzzle fürs Handy mit 1000 Leveln: Man zieht einen Cartoon-Weihnachtsmann von Zahl zu Zahl durch jedes Feld eines Gitters, die Spur ist eine Zuckerstange. Nachtblauer Hintergrund mit fallendem Schnee, Christbaumkugeln als Zahlen, Level-Auswahl als Adventskalender. Logikrätsel ähnlich Hamiltonpfad- oder Zahlenpfad-Spielen.">
+<style>
+:root{
+  --night:#0b1530; --night2:#13224a; --green:#1f6b45; --green-d:#0f3d2e; --red:#d62839; --red-d:#9e1b2a;
+  --gold:#f4c430; --gold-d:#b8860b; --snow:#f6f9ff; --ink:#1c2340;
+  --font:"Baloo 2","Fredoka",ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Trebuchet MS",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#1b2d63 0%,var(--night) 60%,#060c1d 100%) fixed;color:var(--snow);font-family:var(--font);overscroll-behavior:none;}
+body{overflow-x:hidden;-webkit-user-select:none;user-select:none}
+#snow,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:0}#fx{z-index:50}
+#app{position:relative;z-index:1;max-width:440px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+h1{flex:1;margin:0;font-size:26px;letter-spacing:.5px;line-height:1.1;color:var(--snow);text-shadow:0 2px 0 var(--red-d),0 0 14px rgba(244,196,48,.35)}
+h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:none;letter-spacing:0}
+.ibtn{width:44px;height:44px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer;font-family:inherit;padding:0}
+.ibtn{position:relative}
+.ibtn.off{opacity:.5}
+.ibtn.off::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:3px;border-radius:2px;background:var(--red);transform:rotate(-45deg)}
+.ibtn:active{transform:scale(.94)}
+.screen{display:none;flex:1;flex-direction:column}
+.screen.on{display:flex}
+/* --- Menü / Adventskalender --- */
+.progress{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:6px}
+.pager{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pager .lbl{flex:1;text-align:center;font-weight:700;font-size:18px}
+.pager .lbl small{display:block;font-size:12px;font-weight:600;color:#c9d6ff}
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:10px;border-radius:18px;background:linear-gradient(160deg,#6b3a1f,#4a2612);box-shadow:inset 0 0 0 3px #8a5530,0 8px 24px rgba(0,0,0,.4)}
+.door{position:relative;aspect-ratio:1;border-radius:10px;border:none;font-family:inherit;font-weight:800;font-size:19px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 3px 0 rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.door:nth-child(odd){background:linear-gradient(150deg,#e2394a,#a51d2d)}
+.door:nth-child(even){background:linear-gradient(150deg,#2f8a5a,#17533a)}
+.door:nth-child(3n){background:linear-gradient(150deg,#2b4f9e,#1a2f66)}
+.door .st{font-size:10px;letter-spacing:-1px;color:var(--gold);line-height:1;margin-top:1px}
+.door.solved{box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 rgba(0,0,0,.35)}
+.door.locked{filter:grayscale(.75) brightness(.6);cursor:default}
+.door.locked::after{content:"❄";position:absolute;right:3px;top:1px;font-size:11px}
+.door.cur{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:inset 0 0 0 3px #fff,0 0 16px rgba(244,196,48,.9)}}
+/* --- Spiel --- */
+.topbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.topbar .info{flex:1;text-align:center}
+.topbar .info b{font-size:20px;display:block;line-height:1.1}
+.topbar .info span{font-size:13px;color:#c9d6ff}
+.timer{min-width:70px;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 6px}
+.frame{position:relative;width:100%;max-width:min(416px,calc(100dvh - 270px));min-width:280px;margin:0 auto;aspect-ratio:1;padding:8px;border-radius:22px;background:linear-gradient(145deg,#2a7d52,var(--green-d));box-shadow:0 0 0 3px var(--gold-d),0 0 0 6px #6a4a06,0 12px 30px rgba(0,0,0,.5)}
+#board{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.msg{min-height:44px;text-align:center;font-size:15px;color:#dfe7ff;padding:8px 4px;line-height:1.3}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
+.btn{min-height:56px;border-radius:16px;border:none;font-family:inherit;font-weight:700;font-size:14px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 4px 0 rgba(0,0,0,.35);background:linear-gradient(160deg,#2f8a5a,#17533a)}
+.btn .ic{font-size:20px;line-height:1}
+.btn.red{background:linear-gradient(160deg,#e2394a,#a51d2d)}
+.btn.gold{background:linear-gradient(160deg,#f6d25a,#c7961a);color:#3a2600}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn:disabled{opacity:.4}
+/* SVG-Klassen */
+.cell{fill:#eef4ff;transition:fill .15s}
+.cell.v{fill:#ffe7c2}
+.orn{transition:transform .2s}
+.orn.v .ball{filter:url(#glow)}
+.tipc{animation:tipp 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tipp{50%{opacity:.35}}
+/* Rangliste */
+.links{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:10px}
+.links .btn{min-height:48px;flex-direction:row;gap:8px;font-size:15px}
+.panel{background:rgba(255,255,255,.08);border-radius:16px;padding:14px;margin-bottom:10px;font-size:15px;line-height:1.4}
+.panel p{margin:0 0 10px}
+.panel small{display:block;margin-top:8px;color:#c9d6ff;font-size:13px}
+.panel form{display:flex;gap:8px}
+.panel input{flex:1;min-width:0;height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font:600 16px var(--font);padding:0 12px}
+.panel input:focus{outline:none;border-color:var(--gold)}
+.panel .btn{min-height:48px;padding:0 16px}
+.lnk{background:none;border:none;color:var(--gold);font:700 15px var(--font);padding:10px 6px;cursor:pointer;text-decoration:underline}
+.err{color:#ffb3ba;min-height:20px;font-size:14px;margin-top:6px}
+.board{list-style:none;margin:0;padding:0;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06)}
+.board li{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07);font-size:16px}
+.board li .rk{font-weight:800;color:#c9d6ff;text-align:center}
+.board li:nth-child(1) .rk{color:var(--gold)}
+.board li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.board li .sc{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.board li .sc b{color:var(--gold)}
+.board li.me{background:rgba(244,196,48,.18)}
+.board li.gap{display:block;text-align:center;padding:2px;color:#c9d6ff}
+.wrank{margin:-6px 0 14px;font-size:14px;color:#3a4266;min-height:20px}
+.wrank ol{list-style:none;margin:6px 0 0;padding:0}
+.wrank li{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;border-radius:8px}
+.wrank li.me{background:#fff2c2;font-weight:700}
+.wrank .lnk{color:var(--red);font-size:14px;padding:4px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);z-index:70;background:#fff;color:var(--ink);padding:10px 16px;border-radius:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+/* Gewonnen-Dialog */
+.overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(4,8,20,.55);padding:20px}
+.overlay.on{display:flex}
+.card{width:100%;max-width:360px;border-radius:24px;padding:22px 18px;text-align:center;background:linear-gradient(170deg,#fff,#e8efff);color:var(--ink);box-shadow:0 0 0 4px var(--gold),0 20px 50px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.card h2{margin:0 0 4px;font-size:30px;color:var(--red)}
+.card .stars{font-size:42px;letter-spacing:4px;color:var(--gold);text-shadow:0 2px 0 var(--gold-d)}
+.card .stars .e{color:#ccd3e6;text-shadow:none}
+.card p{margin:6px 0 16px;font-size:16px}
+.card .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
+<div id="app">
+  <header>
+    <h1>Weihnachtspfad<small>Führe den Weihnachtsmann durch jedes Feld</small></h1>
+    <button class="ibtn" id="bMusic" title="Musik" aria-label="Musik an/aus">🎶</button>
+    <button class="ibtn" id="bSound" title="Geräusche" aria-label="Geräusche an/aus">🔔</button>
+    <button class="ibtn" id="bSnow" title="Schnee" aria-label="Schnee an/aus">❄️</button>
+  </header>
+
+  <section class="screen on" id="menu">
+    <div class="progress"><span id="progTxt">0 / 1000</span><div class="bar"><i id="progBar" style="width:0"></i></div><span id="starTxt">★ 0</span></div>
+    <div class="links">
+      <button class="btn gold" id="bRank"><span class="ic">🏆</span>Rangliste</button>
+      <button class="btn red" id="bShare"><span class="ic">📨</span>Einladen</button>
+    </div>
+    <div class="pager">
+      <button class="ibtn" id="pPrev" aria-label="Vorherige Seite">‹</button>
+      <div class="lbl" id="pLbl">Level 1–50</div>
+      <button class="ibtn" id="pNext" aria-label="Nächste Seite">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+  </section>
+
+  <section class="screen" id="game">
+    <div class="topbar">
+      <button class="ibtn" id="bBack" aria-label="Zur Übersicht">☰</button>
+      <div class="info"><b id="gTitle">Level 1</b><span id="gSub">4×4</span></div>
+      <div class="timer" id="timer">0:00</div>
+    </div>
+    <div class="frame" id="frame"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="msg" id="msg"></div>
+    <div class="controls">
+      <button class="btn" id="bUndo"><span class="ic">↶</span>Zurück</button>
+      <button class="btn red" id="bRestart"><span class="ic">⟲</span>Neustart</button>
+      <button class="btn gold" id="bTip"><span class="ic">💡</span>Tipp</button>
+      <button class="btn" id="bNextLvl"><span class="ic">➜</span>Weiter</button>
+    </div>
+  </section>
+
+  <section class="screen" id="rank">
+    <div class="topbar">
+      <button class="ibtn" id="rBack" aria-label="Zurück">‹</button>
+      <div class="info"><b>Rangliste</b><span id="rSub">Alle Spieler · meiste Sterne</span></div>
+      <button class="ibtn" id="rReload" aria-label="Neu laden">⟳</button>
+    </div>
+    <div class="panel" id="rJoin" hidden>
+      <p id="rJoinTxt">Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!</p>
+      <form id="rForm" autocomplete="off">
+        <input id="rName" maxlength="20" placeholder="Spitzname" aria-label="Spitzname" enterkeyhint="done">
+        <button class="btn red" id="rSubmit" type="submit">Mitmachen</button>
+      </form>
+      <div class="err" id="rErr"></div>
+      <small>Gespeichert werden nur dein Spitzname, gelöste Level, Sterne und Bestzeiten. Dein Fortschritt aus diesem Gerät wird übernommen.</small>
+      <button class="lnk" id="rCancel" type="button" hidden>Abbrechen</button>
+    </div>
+    <div class="panel" id="rMe" hidden>
+      Du spielst als <b id="rMyName"></b>
+      <div><button class="lnk" id="rRename" type="button">Namen ändern</button><button class="lnk" id="rLeave" type="button">Austreten</button></div>
+    </div>
+    <ol class="board" id="rList"></ol>
+    <div class="msg" id="rMsg"></div>
+  </section>
+</div>
+
+<div id="toast" role="status"></div>
+<div class="overlay" id="win">
+  <div class="card">
+    <h2>Ho ho ho!</h2>
+    <div class="stars" id="wStars">★★★</div>
+    <p id="wTxt">Geschafft!</p>
+    <div class="wrank" id="wRank"></div>
+    <div class="row">
+      <button class="btn" id="wMenu"><span class="ic">☰</span>Übersicht</button>
+      <button class="btn red" id="wNext"><span class="ic">➜</span>Nächstes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const LEVELS = [[4,2,"RDLLULDDDRURDRU",[0,2,4,8,12,15],[]],[4,13,"LURULURRRDLDRDL",[0,2,4,5,8,12,15],[]],[4,12,"RULUURDRURDDLDR",[0,2,3,8,11,14,15],[]],[4,6,"URDDDLLLUUURDDR",[0,1,3,5,8,13,15],[]],[4,8,"RULURRRDLDRDLLL",[0,2,3,6,10,12,15],[]],[4,8,"DRRRUUULLLDRRDL",[0,3,6,10,14,15],[]],[4,8,"DRRRUUULLLDRRDL",[0,6,10,14,15],[]],[4,15,"LLLURRULLURRRDD",[0,2,6,9,12,15],[]],[4,3,"DDDLULDLUUURRDL",[0,2,5,9,13,15],[]],[4,7,"ULDDRDLLLURUULD",[0,7,15],[]],[4,7,"ULLLDDDRRRULULD",[0,3,6,10,14,15],[]],[4,11,"UULDLULDDDRURDR",[0,4,5,9,13,15],[]],[4,15,"UUULDDDLUUULDDD",[0,1,5,6,8,11,15],[]],[4,7,"ULLLDRRDRDLLULD",[0,3,6,12,14,15],[]],[4,2,"RDLLDRRDLLLUUUR",[0,4,9,12,15],[]],[4,12,"RURDRUUULDLULDD",[0,2,3,7,11,15],[]],[4,1,"RRDDDLUULDDLUUU",[0,2,4,8,12,15],[]],[4,12,"UUURDDDRUUURDDD",[0,1,5,6,9,12,15],[]],[4,5,"ULDDDRURDRUUULD",[0,1,3,9,15],[]],[4,10,"LDRRUUULDLULDDD",[0,1,5,9,15],[]],[4,6,"DRUULLLDRDLDRRR",[0,1,5,9,15],[]],[4,5,"RRDDLULDLUUURRR",[0,1,7,11,15],[]],[4,5,"DDLUUURRRDLDDRU",[0,1,11,12,15],[]],[4,6,"DDRUUULLLDDDRUU",[0,1,2,14,15],[]],[4,4,"RRDLLDRRRUUULLL",[0,1,2,4,15],[]],[4,6,"DLULURRRDDDLLLU",[0,2,9,15],[]],[4,8,"UURRRDDDLUULDDL",[0,7,11,15],[]],[4,10,"UURDDDLLUUULDDD",[0,1,2,10,15],[]],[4,9,"RRDLLLUUURDRRUL",[0,2,9,15],[]],[4,10,"UULLDRDLDRRRUUU",[0,2,6,15],[]],[5,4,"LLLLDDDDRUUURDRURDDDLLUR",[0,4,6,9,12,14,16,19,22,24],[]],[5,14,"DDLLLLUUUURRRRDLDDLUULDD",[0,2,5,8,11,15,17,19,21,24],[]],[5,4,"LDRDDDLUULLDRDLLUUUURDRU",[0,1,5,9,11,13,15,18,20,23,24],[]],[5,8,"URDDDDLLURULUULLDRDLDRDL",[0,4,6,9,11,13,16,19,23,24],[]],[5,24,"LLLURRRULLURRULLLLDRDLDD",[0,2,4,6,9,10,13,17,21,24],[]],[5,24,"LLULDLUUUURDDRUURRDLDDRU",[0,4,6,9,11,14,16,19,23,24],[]],[5,8,"RULLDDRRDDLULDLLUUUURDDD",[0,1,3,5,7,10,13,16,20,24],[]],[5,8,"LDDDRRULURUULLLLDRDLDDRU",[0,3,6,9,11,14,18,21,24],[]],[5,8,"LLDDRDLLUUUURRRRDDDDLUUL",[0,3,6,11,16,19,22,24],[]],[5,0,"DDRRRULLURRRDDDDLLLLURRR",[0,3,5,9,12,15,18,22,24],[]],[5,8,"DDRUUULLDLULDDRRDLLDRRRR",[0,2,5,7,9,11,13,16,20,24],[]],[5,24,"LLLLUUUURRRRDDDLLLUURRDL",[0,3,7,11,15,17,20,22,24],[]],[5,10,"UURRDLDRRUURDDDDLLLLURRR",[0,2,5,7,11,16,19,22,24],[]],[5,4,"DDDDLLLLUUUURDDDRUUURDDD",[0,5,8,11,14,17,21,24],[]],[5,0,"DDDDRUUUURRRDLLDDDRRUULD",[0,3,6,9,11,13,14,17,20,23,24],[]],[5,0,"DDRDLDRRRRUULDLUURRULLLD",[0,4,6,9,13,15,19,21,24],[]],[5,10,"UURDDRUURRDLDRDDLULLLDRR",[0,4,5,7,10,13,18,24],[]],[5,20,"URDRRRUUUULLDRDDLULLUURD",[0,2,4,7,12,17,20,24],[]],[5,2,"DLULDDDRURDRUUURDDDDLLLL",[0,1,4,7,10,11,17,20,24],[]],[5,0,"DDDDRURDRUUULDLUURRRDDDD",[0,3,7,12,15,18,21,24],[]],[5,20,"RRRRULLLLUUURRRRDDLULDLU",[0,3,6,7,12,18,21,22,24],[]],[5,6,"RULLDDDDRUURDDRRULUUURDD",[0,1,4,7,11,14,17,20,24],[]],[5,10,"RULURRRRDLLDRRDDLLLLURRR",[0,1,5,10,12,13,17,21,24],[]],[5,8,"LURRDDDDLUULDDLUUUULDDDD",[0,2,4,7,11,13,18,21,24],[]],[5,12,"RULLDLUURRRRDDDDLULDLLUR",[0,1,5,7,10,14,19,24],[]],[5,14,"LURULLDDDLUUULDDDDRRRURD",[0,1,3,6,9,13,18,23,24],[]],[5,8,"URDDLLDLUURULLDDDDRRRURD",[0,1,4,7,11,15,19,23,24],[]],[5,10,"DDRRULURRULLLURRRRDDDLDR",[0,5,6,9,12,17,20,23,24],[]],[5,14,"UULLLLDRRRDLLDRRRDLLLLUU",[0,4,9,11,13,17,20,24],[]],[5,20,"RRRRUUUULDDDLLLUUURRDDLU",[0,5,10,13,16,20,22,24],[]],[5,12,"ULDDRRDRUULURULLLLDDDDRR",[0,1,4,7,11,16,20,24],[]],[5,8,"DLLDRRDLLLUUUURDRURRDDDD",[0,3,6,11,14,17,21,24],[]],[5,18,"UURDDDLLLLUURDRUULLURRRR",[0,3,6,9,13,15,19,21,24],[]],[5,20,"URDRRRUULDLULLURRRRULLLL",[0,2,5,9,10,14,16,19,24],[]],[5,18,"DRUULURULLLLDDDDRRULUURD",[0,5,10,13,16,19,23,24],[]],[5,12,"URDRUULLLLDDDDRRRRULLLUU",[0,2,3,7,11,15,20,24],[]],[5,14,"LDRDLLULDLUURULURRRRDLLD",[0,1,4,7,13,19,24],[]],[5,16,"RRRDLLLLUURRRULLLURRRRDD",[0,2,6,11,13,17,20,24],[]],[5,18,"ULLUULDDDDRURDRRUUULLURR",[0,2,5,9,13,17,21,24],[]],[5,0,"DDRDLDRRRRULLUULURRRDDLU",[0,4,6,9,13,17,22,24],[]],[5,18,"LDRRUUUULLLLDRRRDLLDDLUU",[0,1,5,9,10,13,17,23,24],[]],[5,6,"LDRDLDRRURDRUUUULDDLUULL",[0,2,5,10,15,20,24],[]],[5,18,"UURULLLLDRRDDLULDDRRRRUU",[0,5,10,13,15,19,24],[]],[5,4,"DDLLURULLLDRDLDDRURDRRUL",[0,4,7,12,15,18,24],[]],[5,10,"UURRRRDLDRDDLULUULDDLDRR",[0,4,8,9,13,17,24],[]],[5,12,"RDLLLDRRRRUUUULDLULLDDRU",[0,2,4,10,13,17,23,24],[]],[5,6,"RRRULLLLDDDDRRRULLURRRDD",[0,2,4,7,11,15,19,24],[]],[5,10,"DDRRRRULLLUULURRDDRUURDD",[0,5,10,15,19,21,24],[]],[5,20,"RULURULURRRRDLLDRRDDLLUR",[0,1,6,10,14,16,17,23,24],[]],[5,20,"UUUURDDDDRURDRUULLUURRDL",[0,3,6,11,14,20,22,24],[]],[5,8,"LDRDLDRRUUUULLLDDDDLUUUU",[0,1,4,6,9,13,18,24],[]],[5,14,"UULLLLDDRURDDLLDRRRRULUU",[0,8,10,15,19,24],[]],[5,6,"DRURDRUULLLLDDDDRURDRURD",[0,1,4,5,6,12,18,22,24],[]],[5,18,"ULLURRRDDDLLULDLUUUURRRR",[0,3,6,13,18,23,24],[]],[5,6,"ULDDDRURUURRDLDRDDLULDLL",[0,1,5,9,15,19,24],[]],[5,22,"RRULLURULLDDDLUUUURRRRDD",[0,5,7,12,18,24],[]],[5,0,"RRRDLLLDDDRRULURRDDRUUUU",[0,3,7,12,15,19,24],[]],[5,12,"LDRRDRUULURULLDLULDDDDRR",[0,1,8,15,19,24],[]],[5,20,"RRRRULLLLUURDRRRUULDLULL",[0,3,6,11,16,21,24],[]],[5,10,"RULURRRRDDDDLUUULDDDLLUR",[0,1,6,11,16,24],[]],[5,6,"RRULLLDDDDRUURRDLDRRUUUU",[0,2,7,12,15,18,24],[]],[5,0,"RRRRDLLLLDDDRRULURRDDRUU",[0,2,8,14,17,22,24],[]],[5,18,"ULDLLDRRRRUUUULDLULLDDRU",[0,2,4,10,17,23,24],[]],[5,8,"RULLDLULDDRRRRDLLLLDRRRR",[0,3,5,8,11,15,19,24],[]],[5,10,"RDLDRRURDRUULLULLURRRDRU",[0,3,7,11,17,23,24],[]],[5,6,"DDDLUUUURRRRDDLULDDDRURD",[0,3,8,14,17,23,24],[]],[5,10,"RULURRDRURDDLLDLLDRRRURD",[0,7,9,14,19,23,24],[]],[5,8,"LLLURRRRDDDDLLLURRULLLDD",[0,2,8,14,15,19,24],[]],[5,22,"RRULLLDLUUUURRRDLLDRRRUU",[0,1,8,15,19,24],[]],[5,16,"LDRRRRULLURRUULDLULLDRDL",[0,5,8,16,24],[17,21,27]],[5,6,"ULDDDDRUURDDRRULURUULLDR",[0,4,9,11,13,17,24],[2,20]],[5,0,"DDDDRRRRULLLURRRUULDLLUR",[0,7,13,18,24],[10,27]],[5,16,"LDRRURDRUUUULDDLLLUURRDL",[0,1,5,9,14,17,24],[26,13,14]],[5,18,"DRUUUULLLDRRDLLDRDLLUUUU",[0,9,13,18,24],[30,44]],[5,24,"ULDLLLUUUURRRRDLLLDDRURR",[0,7,15,21,24],[15,46]],[5,4,"DLULDLULDDDDRRRRUULDLLUR",[0,5,11,18,24],[33,30,6]],[5,0,"RDLDRDLDRRUURDDRUUULLURR",[0,2,7,13,15,22,24],[21,22]],[5,10,"DDRRURDRUULLURRULLLLDRDD",[0,6,7,12,18,24],[36,11,17]],[5,24,"LLURRULURULLLLDDDDRUUURD",[0,7,13,19,24],[25,22,37]],[5,16,"DLUUUURDDRUURRDLDRDDLLUR",[0,1,2,5,9,16,24],[32,19,14]],[5,6,"RRDLDRDLLLURULUURRRRDDDD",[0,6,9,13,17,24],[7,15,27]],[5,4,"DLULDDLUULDDDDRURRURDDLL",[0,6,9,14,20,24],[30,19]],[5,24,"LLLLUUURRDLDRRRULURULLLL",[0,4,9,12,17,24],[35,14]],[5,6,"ULDDDDRRRRULLLURUURRDDLU",[0,4,9,17,22,24],[12,2,20]],[5,18,"RDLLULDLUURRRRUULDLULDLU",[0,1,5,6,13,18,24],[30,0,15]],[5,18,"ULDLUULURRDRURDDDDLLLLUU",[0,2,3,12,18,24],[37,20,35]],[5,18,"UULLDDDLUUUURRRRDDDDLLUU",[0,5,18,24],[30,32]],[5,16,"RRRDLLLLUUUURDDRUURRDLDR",[0,14,17,18,23,24],[25,37,33]],[5,6,"DLUURRDRURDDDDLLLLURRURD",[0,1,19,22,24],[3,4,23]],[5,20,"UUUURRDLDDDRRRUUUULDDDLU",[0,13,19,23,24],[30,4]],[5,8,"DDLUULDLUURRRRDDDDLLLULD",[0,2,5,13,22,24],[16,10,3]],[5,24,"UUUULDDLUULLDDDDRRRULLUU",[0,8,19,23,24],[25,26]],[5,16,"UURRULLLDDDDRRUURDDRUUUU",[0,4,8,16,24],[30,33,44]],[5,2,"RRDDLLLDRRRDLLLLUUUURDRR",[0,5,6,11,24],[2,16,30]],[5,0,"DRURDDRDLLULDDRRRRUUULUR",[0,1,3,7,11,24],[30,14]],[5,14,"UULDDLDRRDLLLLURUURULLDD",[0,4,10,20,24],[35,22,20]],[5,8,"URDDLDRDLLLLURRULURULLDD",[0,17,19,24],[35,34]],[5,20,"RRRRULLURRUULDLULLDRDLDR",[0,9,15,24],[29,4]],[5,24,"UUUULDLULLDRDLDDRURDRUUL",[0,8,14,24],[26,4]],[5,2,"DLULDDRDLDRRURDRUUUULDDL",[0,13,23,24],[14,22]],[5,8,"DDLUULDDLUUURRRRDDDDLLLL",[0,6,9,15,24],[20,26,24]],[5,10,"RULURRDDDLLDRRRRULUUURDD",[0,7,10,21,24],[12,14]],[5,2,"DDRUURDDDDLULDLLUUUURDDD",[0,3,5,13,24],[20,36]],[5,8,"LLURRRDDDDLUULDDLLURULUU",[0,9,13,15,24],[0,33,21]],[5,24,"UUUULDDDDLULDLUURRULLURR",[0,11,12,19,24],[36,11]],[5,18,"UULURRDDDDLLLLUUUURDDRDL",[0,5,18,23,24],[7,37]],[5,8,"DDLLURULLURRRRDDDDLLLLUU",[0,2,7,13,24],[25]],[5,16,"DLUURULURRRRDDDDLUUULDDD",[0,5,16,19,24],[36,5,16]],[5,12,"URDDRUUULLLLDRDLDDRURDRR",[0,4,16,22,24],[3,12,7]],[5,16,"ULDDRRRRULLUULLURRRDDRUU",[0,1,4,13,14,24],[30,29,14]],[5,14,"LLURRULLLLDRDDRRRDLLLLUU",[0,2,4,16,24],[3,27]],[5,24,"LLURRULLULDDDLUUUURRRRDL",[0,4,7,24],[42,5,19]],[5,22,"RRUUUULLDDLUULDDDDRURRUU",[0,10,18,24],[7,2,23]],[5,6,"ULDDRDLDRRURDRUULLUURDRU",[0,16,17,24],[21,27,19]],[5,16,"LDRRUUULDLUURRRDDDDRUUUU",[0,6,9,19,24],[10,22]],[5,14,"DLUURULLLLDDRURDDLLDRRRR",[0,12,13,19,24],[3,37]],[5,8,"LDRDLLUUULDDDDRRRRUUUULL",[0,1,2,11,24],[26]],[5,18,"DRUUUULDDLULDDRDLLUUUURR",[0,11,15,24],[33,25]],[5,4,"LLLLDDRURRRDDDLUULDLLDRR",[0,10,14,24],[21,34]],[5,18,"ULDLUUULDDDDRRRRUUUULDLU",[0,3,7,13,24],[4,15]],[6,32,"ULDLUURRRDDRRULURULLURRULLLLLDDRRUL",[0,2,4,7,10,13,16,20,23,27,31,33,35],[]],[6,29,"DLLUULLDRDLLUUURRULLURRRDDRUURDDDLD",[0,3,7,9,12,16,17,20,23,26,29,35],[]],[6,1,"LDRRURDDRUURDDDLLDRRDLLLLLURRUULLDR",[0,4,8,11,14,17,20,22,25,29,31,35],[]],[6,29,"DLUURUUULLDRDLLLURULLDDDRRRDDLLLURR",[0,5,11,13,16,19,22,26,29,33,35],[]],[6,1,"LDDDDDRRULURRRDLDRRUUULURULLLDRDLLU",[0,4,8,11,14,16,19,23,25,28,32,35],[]],[6,30,"UUUUURDDDRDLDRRRRULLURRUUULDDLUULDD",[0,3,7,11,13,16,18,21,25,27,30,33,35],[]],[6,34,"RUULDLDLULDLUURRUULDLUURRRDRURDDLLD",[0,4,7,10,12,15,18,21,24,27,32,35],[]],[6,31,"LURRDRRRUULDLULLLUUURRDLDRRUURDDRUU",[0,5,8,11,13,18,23,25,27,29,33,35],[]],[6,16,"LDRDLDRRUUUUULDLULDLULDDDDDRRULUURD",[0,1,3,6,8,11,16,20,25,30,34,35],[]],[6,14,"UURDRURDDDLULDDRRDLLLLLURRULUUULDDD",[0,4,7,10,13,15,18,22,27,30,35],[]],[6,34,"RUUULLLLURRRRULLLLLDDDDDRRRURULLDLU",[0,4,8,13,17,21,29,34,35],[]],[6,2,"LLDDRURDDDLULDDRRRURDRUUULDLUURRULL",[0,2,4,6,10,12,15,19,22,26,28,32,35],[]],[6,18,"DDRUURULLUURDRURDDRUURDDDLLDRRDLLLU",[0,2,5,8,11,14,18,21,23,26,30,35],[]],[6,1,"LDDDRDLDRRRRRULLLURRRULLLLURRRRULLL",[0,3,6,8,11,15,17,21,24,27,30,35],[]],[6,12,"UURDRURDDLLDRRDRUUUURDDDDDLLLULDLUU",[0,2,5,8,11,15,20,25,28,31,35],[]],[6,24,"DRUULUUURDDRDDDRRRULLURRULLULURRDRU",[0,2,5,10,14,17,20,21,26,30,34,35],[]],[6,19,"DRDLLUUUUURRDLDRDRRDLDRRUUUUULDDLUU",[0,2,4,7,12,15,19,21,26,31,33,35],[]],[6,5,"DLULDDDRURDDDLULDLUUULDDDLUUUUURRDL",[0,1,5,8,9,12,16,18,21,24,28,33,35],[]],[6,12,"DRDLDRRUURRDLDRRUUUUULLDLULLDRDRRRU",[0,3,5,8,11,14,16,19,24,29,33,35],[]],[6,30,"UUUUURDRDLDDDRRULURURDDDRUUUUULDLUL",[0,4,9,12,15,18,20,24,28,33,35],[]],[6,33,"UULURULLDDDRDLLUUUUURRRRRDLDRDLDDRU",[0,3,5,9,13,20,24,28,35],[]],[6,10,"LLURRRDDLDRDLLLURULLUULDDDRDLDRRRRR",[0,2,6,10,12,15,18,22,27,31,35],[]],[6,15,"RDLLLLUUURDDRUURDRURDDDDDLULDLULDLU",[0,1,5,9,13,17,19,22,27,31,35],[]],[6,28,"RDLLUUURDRUUULDLLDDLDRDLLUUURULURRR",[0,1,5,7,9,14,17,20,23,26,30,35],[]],[6,33,"LLLUURDRRRDRUULURULLDDLUULDLUURRRRR",[0,3,6,10,15,17,23,25,28,31,35],[]],[6,26,"DLLURULURULURRDRURRDLDLLDRRDLDRRUUU",[0,7,11,15,17,25,28,29,35],[]],[6,23,"ULDLULURRRULLLLLDRDLDRRDLLDRRRRRULL",[0,1,3,6,10,14,19,21,22,27,31,35],[]],[6,32,"RULLDLUURRRULULDLUURRRDRURDDLDRDLDR",[0,1,4,7,11,14,17,23,30,33,35],[]],[6,15,"LLLDRDLDRRRULURRDDRUUULURULLDLULDLU",[0,3,6,11,14,17,23,29,33,35],[]],[6,3,"DDDRUUURDDDDDLULDLLLUUUUURRDDDDLUUU",[0,4,7,11,16,21,27,31,35],[]],[6,30,"RRRRRUULDLULLURRURDRUULLLDLULDDDDRR",[0,4,8,10,13,17,20,27,31,35],[]],[6,10,"DDRUUULLLLLDRRRDLDRDRRDLLLULUULDDDR",[0,3,7,12,15,18,21,25,30,35],[]],[6,10,"RULLDDDDRUURDDDLLLULDLUUUUURRDLDRDL",[0,4,8,11,19,24,29,32,33,35],[]],[6,32,"RURDRUULURUULDLULLLDDDRUURDRDLDLDLU",[0,2,8,13,18,22,26,29,31,35],[]],[6,35,"UUUUULDDLUULDLULDDDDDRUUURDRRDDLLUR",[0,3,7,8,13,16,20,25,28,33,35],[]],[6,35,"UUULURULLLDRDDRDLLLURULUULDDDDDRRRR",[0,4,7,11,16,19,22,25,30,35],[]],[6,4,"RDLLULLLDDRURDRRRDDDLULDLULDLUURRRR",[0,5,10,12,17,22,26,31,35],[]],[6,5,"LDDDDLLLUURDRUUULDLULDDDDDRRRRRUUUU",[0,5,11,13,16,19,27,35],[]],[6,23,"DDLLLURRULUURDRUULLLDDDLUUULDDDDDRU",[0,5,9,12,14,19,25,27,31,35],[]],[6,22,"URDDDLULDLLLUUURDDRURULULLURRRDRRUL",[0,1,6,11,16,19,21,26,30,35],[]],[6,35,"LLLURRRUULDLLLDDLUUURULURRDDRUURRDL",[0,4,9,13,16,21,22,25,29,32,35],[]],[6,10,"LURRDDLLLDDLUUURULLDDDDDRRRUURDDRUU",[0,1,3,7,11,16,20,24,29,31,35],[]],[6,32,"LLUUURDDRUUULLURRRDRDLDRDLDRRUUUUUL",[0,5,9,13,16,20,23,24,26,30,35],[]],[6,30,"RULURRRURDDLLDRRRUUUUULDLULLDRDLLUU",[0,1,5,9,13,16,19,25,28,31,35],[]],[6,28,"RDLLLLLURULUUURDDRUURDDRUURDDDLLLDR",[0,3,6,9,13,16,20,23,26,30,34,35],[]],[6,5,"LLLLLDDDRRULURRDDDRUUURDDDDLLLULDLU",[0,4,7,10,13,18,22,27,32,35],[]],[6,34,"RULURULURULLLLLDRRRDDDDLUUULDDDLUUU",[0,3,7,12,15,18,22,27,31,35],[]],[6,3,"LLLDDDRUURDRURURDDDDDLULDLLLURRURRU",[0,3,6,9,11,17,23,26,30,35],[]],[6,26,"UUURDDDRUURDDDLLLLLURULURULURRRRDRU",[0,3,7,10,15,21,25,29,33,35],[]],[6,8,"DRURRULLLLLDRDLDDDRRULURRDRUURDDDLL",[0,1,4,8,13,17,20,23,26,29,35],[]],[6,0,"RRRDRURDDDLULDLDLUURULLDDDDRRRRRULL",[0,4,7,10,13,16,21,26,31,35],[]],[6,30,"URDRRRRUUUUULDDDDLLURULLURRULLLDDDR",[0,1,7,10,14,20,22,24,28,35],[]],[6,0,"RRDDRUURRDLDRDLLLLDRRRRDLLLLLUUURUL",[0,4,6,12,18,21,25,29,34,35],[]],[6,5,"LDRDLDDLUUUULDDLUULDDDRRDLLDRRRRRUU",[0,2,7,10,14,15,18,25,27,31,35],[]],[6,30,"RULURRULLUURDRURRRDDDLUULDDDRRDLLLU",[0,1,6,9,14,17,21,24,29,32,35],[]],[6,30,"UUUUURDRURRRDLDRDLLDRRDLLLLURULURRU",[0,3,7,10,14,20,24,27,30,31,35],[]],[6,34,"RULLDLUURRRUUULLDRDLLLURULLDDDRDLDR",[0,4,9,13,17,18,22,25,32,35],[]],[6,16,"DLULDLLDDRURDRURDRUUUUULDLLLDLUURRR",[0,2,3,8,12,16,22,25,29,35],[]],[6,18,"URDRURRULLLLURRRRRDDDDDLUULDDLLLURR",[0,2,3,7,11,16,22,26,30,35],[]],[6,9,"DRUURDDDDDLUULLDRDLLLURULURRULLURRR",[0,1,6,9,12,15,18,24,28,31,35],[]],[6,22,"LUULDDLDRDLLUUURULURRRRRDLDRDDLLDRR",[0,3,7,10,13,17,22,27,32,35],[]],[6,28,"URDDLLLLLUUUUURDDDDRRULUUURRRDDLLUR",[0,2,5,9,16,21,25,28,33,35],[]],[6,10,"DDRUUULLDDDDRRDLLLLLUURDRUULURULLDD",[0,3,7,10,13,17,22,25,28,31,35],[]],[6,3,"DLLDRRDLLDRRRUUUURDDDDDLLLLLUUUUURR",[0,3,6,10,17,21,26,35],[]],[6,18,"UUURDDRUURRRDLLDDLLDLDRRURRUURDDDLL",[0,5,6,11,14,18,23,29,35],[]],[6,5,"LLLDRRRDDDDLULDLULDLUUUUURDDDRRRULL",[0,4,8,13,17,21,26,33,35],[]],[6,35,"LLLURRRULURUULDLULLLDDDDDRUUUURDRDL",[0,4,9,16,20,24,31,34,35],[]],[6,3,"DRURDDDDDLLURUULDLLDRDLLUUUUURDDRUU",[0,2,6,11,15,20,22,25,28,32,35],[]],[6,31,"LURURRRDLLDRRRUUUUULLLLLDRRRRDLLLLD",[0,3,7,12,17,23,30,35],[]],[6,35,"ULDLUURRULURULLLDRDLLUULDDDRRDDLULD",[0,1,2,6,10,17,19,23,27,32,34,35],[]],[6,35,"UUULDDDLULDLLURURRUURRULLLLLDRRDLLD",[0,4,10,13,17,22,26,30,32,35],[]],[6,21,"RRDDLULDLUUURRRUULDLULLLDDDDDRUUUUR",[0,2,7,10,14,20,25,30,35],[]],[6,7,"ULDDDDDRRRRRULURUUULLLDRRDLLDRDLLUU",[0,7,14,18,23,25,28,31,35],[]],[6,25,"UURDDRDLLLUUUUURDRURDRURDDLLDRRDLDR",[0,3,6,11,14,17,21,24,28,34,35],[]],[6,5,"LDRDLLUULLLDDDDDRRRRRUULLLUULDDDRRR",[0,1,2,8,13,19,23,27,28,35],[]],[6,1,"LDRRURRRDDDLDRDLLLLLUUURRDLDRRUUURD",[0,6,9,13,18,25,28,33,35],[]],[6,3,"LLLDRDLDRRUURRURDDLLDDRURDDLLLULLDR",[0,5,6,11,16,22,24,29,35],[]],[6,30,"RULURULUURDRURDRURDDLLLDDDRRRUULLDR",[0,1,5,10,15,17,21,25,30,33,35],[]],[6,3,"RRDDDLLDRRDLLLULDLUURRURRULLULLDDRU",[0,3,7,10,16,21,26,33,35],[]],[6,9,"DDRDLLLLDRRRRRUUULURULLLDLULDDDRURD",[0,3,8,13,19,25,32,34,35],[]],[6,30,"URDRURDRRULULLLLUUURDDRRULURRRDLDRD",[0,2,5,8,14,21,24,27,33,35],[]],[6,16,"ULDLDRDLLUULDDDRRRRRULURUUULLLDLLUR",[0,1,4,7,11,17,23,27,35],[]],[6,13,"URDRUULLLDDDDDRRRRRULLLLURRRRULURUL",[0,2,3,8,13,18,25,32,35],[]],[6,22,"LLLURRRULLURRRDDDDDLULDLULDLUUUUURD",[0,3,7,10,15,21,26,35],[]],[6,8,"LLDDDDRRRRRUUULDDLULDLUURRURRULLLLL",[0,4,8,15,18,19,22,29,35],[]],[6,17,"UULLLLLDRDLDRDLDRRRULUUURRDLDRDDRUU",[0,5,10,14,20,27,29,32,35],[]],[6,35,"LURUULDLDDLULDLUUURDRURURRULLLDLULD",[0,1,6,12,16,21,26,30,35],[]],[6,28,"LLLURRRUULLLLURRRRRDDDDDLLLLLUUURRR",[0,4,12,17,23,33,35],[]],[6,16,"RDDDLUULLLDRRDLLLUUUUURDRURRRDLLDLL",[0,3,10,13,18,24,31,35],[]],[6,8,"LDDDDLUUUUURRRDDLDDDRRRULLURRUUULDD",[0,5,11,16,22,27,32,35],[]],[6,20,"DLUURRRRDDDLUULDDLLLUUUUURDRRRRULLL",[0,2,7,10,15,22,30,35],[]],[6,3,"DRURDDDDDLUUULLUULDDDRRDDLULDLUUUUU",[0,1,8,12,17,22,28,35],[]],[6,4,"LLLLDDDDDRURDRURDRUUULDLLLUURDRURRU",[0,5,11,16,21,28,31,35],[]],[6,35,"UUUUULLLLLDDDRRRDLLLDRRRRUUUULLLDRR",[0,7,14,16,19,32,35],[]],[6,10,"RULLDLULLDRDLDDDRUURRRDLLDRRRUUULLL",[0,5,10,15,22,26,30,35],[]],[6,25,"RRRDRUULURUULDLULDDRDLLUUULDDDDDRRR",[0,8,10,15,21,28,35],[]],[6,20,"UULDDDRRRULUURDRDDDLLLLLUUUUURRRRRD",[0,2,9,13,21,22,28,35],[]],[6,35,"UUUUULLLLLDRRRRDLLLLDRRDRURDDLLLLUR",[0,4,9,16,22,24,26,35],[]],[6,20,"URDDDLULDLUURUURRRDDDDRUUUUULLLLLDD",[0,2,5,16,23,29,35],[]],[6,10,"RULLLLLDRRRDDRURDDDLULDLLLUUURDDRUU",[0,7,14,15,22,29,33,35],[52,9,7,5,23]],[6,0,"RRRDRURDDDLULDDRRDLLLLLUUUURDDDRUUU",[0,10,13,19,25,32,35],[24,40,21,47]],[6,24,"DRURDRUULURRDDDRUUUUULDLULDLULDDRDL",[0,12,14,24,35],[38,39,66,6]],[6,32,"LLURULURRULLURRRDRURDDLLDLDRDRRUULD",[0,13,20,27,33,35],[50,27,21,20,15]],[6,23,"DDLUULDDLUULDDLUUUUURDDRUURDDRUURDD",[0,1,5,7,12,14,24,29,35],[32,33,28,2]],[6,21,"DRURDDLLLUULDDLUUURULURRRDRURDDLLLU",[0,4,8,12,14,19,26,32,35],[40,52,55,21]],[6,17,"UULDLULDLULDDRRDLLDDRURDRRULUURDRDD",[0,5,10,15,17,23,26,31,35],[45,2,19]],[6,9,"RDLLUURRRDDDLDRDLLUULDDLLURULURULUR",[0,6,13,16,22,28,31,35],[9,64,20,31]],[6,6,"URDDLDDDRRULURUUURDDDRUUURDDDDDLLUR",[0,10,15,21,25,33,35],[2,36,28]],[6,8,"URRRDDDDDLULDLUURRUULDLLUULDDDDDRUU",[0,12,21,28,35],[24,14,2,66,50]],[6,5,"LLDRRDLLDLULURULLDDDDDRRRRRUULDLLLU",[0,12,15,22,29,35],[53,41,55,19,9]],[6,18,"RRDLLDRRRUURDDRUUULLURRULLLDDLUULDD",[0,2,5,11,13,20,25,30,35],[7,24,16]],[6,11,"ULDLULDLULDDDDDRRRRRULLURRULLLLDRDL",[0,3,13,23,26,34,35],[36,17,55]],[6,24,"DRRRRRULLUUULLDRDDLULUUURRRRRDDDLUU",[0,7,14,19,32,35],[55,48]],[6,33,"UURDDRUUUUULLDRDLLUULLDRDLDDRURDDLL",[0,3,5,14,16,25,35],[29,3,51,26]],[6,14,"LURULLDDDRDLDRRUURRDLDRRUUULLUURDRU",[0,1,3,11,12,17,19,24,29,35],[18,52,21,23]],[6,10,"LLDDDDLLURULURULURRRRRDDDDDLLURULUR",[0,9,11,21,32,34,35],[5,13,3,64,56]],[6,5,"LLLDRDRURDDLLLDRRRDLLLLLURULUUURDDR",[0,3,9,15,19,30,35],[18,53,32,31,50]],[6,23,"DDLUUURUULDLULDLDRRDLDRDLLLURULUUUR",[0,10,21,22,30,35],[42,27,54,66,17]],[6,12,"DDDRURDRUURDDRUUULLURRULLLDDDLUUULD",[0,11,23,30,35],[23,66,62,21,33]],[6,31,"LURRDRURULLLLUUURDDRUURRRDLLDRRDDDL",[0,10,17,24,29,35],[56,41,29,2]],[6,31,"LURUUURRDLDDDRRRULLURRULURULLLLLDDD",[0,17,35],[17,50,18,45,26]],[6,4,"RDLDRDLLLLDRRRRDLLLLLUUUUURRRDDLLUR",[0,10,15,21,28,33,35],[33,53,18]],[6,20,"LLDDRURDRRRULLURRUUULLLLLDDRURRRDLL",[0,12,13,19,26,33,35],[25,7,52,41,57]],[6,17,"LURULLDLULLDRDLDDDRUURURDDRURDDLLLU",[0,10,21,26,29,35],[17,26,27,36]],[6,10,"RULLLLLDRRRDLLLDDDRRRURDRUUULDLLLDR",[0,6,11,16,22,29,35],[17,66,48]],[6,3,"RRDLDRDLDRDLLLURUUULLDRDLDDLUUUUURR",[0,8,9,15,21,23,35],[62,27,7,18,5]],[6,15,"LURRRULLLLLDRDLDRRRDLLLDRRRRUUURDDD",[0,4,11,19,23,31,35],[55,27,19,13]],[6,28,"LLLLDRRRRRUULURUULLLLLDDDRUURDDRUUR",[0,13,26,28,32,35],[35,42,57,39]],[6,35,"UUULURULLDLULLDRDLDRDLDRRRULUURDRDD",[0,13,26,30,35],[26,23,50,19]],[6,9,"DDDDRRULURULURULLLDDLUULDDDRRDDLULD",[0,1,9,16,24,29,34,35],[9,18,16,42,14]],[6,23,"LDRDLLLLLUUUUURDDDDRRULUUURRRDDLULD",[0,6,12,22,31,35],[12,30,47]],[6,24,"RULUUURDDRUURRRDLLDRRDLLLDRRRDLLLLL",[0,1,6,11,18,25,28,35],[51,7,31,2]],[6,6,"URDRURRRDDDDDLLUULLDRDLLUUURRRURDDD",[0,8,16,19,21,35],[15,17,42,9]],[6,1,"LDDDDDRRRRRULLLLURRRRULURULLLDLDRRU",[0,8,12,17,25,31,35],[16,55,30]],[6,26,"LURRRULURURDDDDDLULDLLLUUUUURDDRUUR",[0,7,17,19,25,32,35],[56,32,52,12,48]],[6,13,"UULDDDDDRUURUUURDRURDDLLDRDLLDRRRUU",[0,7,13,19,26,30,35],[24,19,40,16]],[6,22,"DDRUUULURULLLDRDDDDLUUULDDDLUUUUURD",[0,1,9,18,22,28,35],[52,28,7,23,50]],[6,23,"UUULLDRDLLLURULLDDDDDRRRULLURRRDRDL",[0,11,23,28,35],[57,24,4,20]],[6,31,"RRRRUULDLLLURRUURDRUULLLDDLUULDDDDD",[0,6,11,18,26,35],[41,12,14,9]],[6,32,"LLURRURDDRRULURUUULDDLLLURRULLLDDDR",[0,1,9,14,19,24,28,35],[3,18,52]],[6,26,"RRUURDDDLLLLUURRULURRRULLLLLDRDLDDD",[0,5,13,17,21,28,35],[53,41,13,14]],[6,32,"URDRRULURULLDLLDDLUUURRULLURRRDRRUL",[0,1,2,17,26,35],[16,29,57,5,27]],[6,23,"UUULLLDRRDLLLUULDDDRRDRURDRDLLLLULD",[0,6,10,15,25,35],[33,44,37,53]],[6,27,"ULDLULURRRULLLURRRRRDLDRDLDRDLLLLLU",[0,3,11,14,23,29,35],[37,31,54]],[6,35,"LLUUUURDDDRUUUULLLDDDLUUULDDDDDRRUL",[0,6,10,24,33,35],[2,48,44,28,26]],[6,22,"DDRUUULURULLLDRDDDDLLLURRULLUUURDDR",[0,14,21,26,32,35],[66,42,18]],[6,2,"RDRURDDLLDRRDDLULDLLURULURULULDDDDD",[0,3,11,14,20,24,35],[6,66,36]],[6,7,"RDLLUURRRDDDDRUUUURDDDDDLLLLLURRULL",[0,13,18,33,35],[44,3,53,16,5]],[6,35,"UUUUULLLLLDRDLDRDLDRRRRUUUULLDRDLDR",[0,13,16,29,33,35],[55,32,7,30]],[6,19,"DDLUUURULURRRRRDDDDDLLLURRULLUURRDL",[0,7,28,29,35],[7,56,19,50,57]],[6,32,"LLUURDRUULLUURDRURRRDDDDDLUUUULDDDD",[0,24,30,35],[48,25,53,2]],[6,27,"RRDLLLULDLUUUUURDDDRRULUURDRURDDLDR",[0,13,22,24,34,35],[2,6,45,62]],[6,15,"LLURRRRULLLLLDDDDDRRULURRDDRRULUURD",[0,7,20,23,33,35],[27,57,42,17]],[6,27,"LURULLURRRDRUULLLLLDDDRDLDRRRRUURDD",[0,1,6,12,35],[42,7,33,50]],[6,28,"UUUURDDDDDLLUUULLURRULLLDDDRDLDRRUU",[0,2,3,16,17,21,35],[37,52,64]],[6,9,"RDLDDLUULDLUUURDRURRRDDDLDRDLLLLLUR",[0,5,10,17,25,35],[50,12,19,38]],[6,7,"ULDDDDDRUUURUURRRDLLDRRDDDLULDLUURR",[0,6,11,28,33,35],[28,7,23]],[6,13,"DDDLUUUUURDRURRRDDDLUULDLDRDRRDLLLU",[0,1,2,25,30,35],[32,30,7]],[6,16,"LUULDDDDLUUUULDDDDDRRRUURDDRUUUUULD",[0,7,13,24,28,35],[38,28]],[6,7,"RULLDDRRDLLDDRURDRUUUUURRDLDRDDDLUU",[0,1,3,9,10,16,35],[9,54,30]],[6,32,"ULDLUURRRDRUULLLLUURDRURDRURDDDDDLL",[0,10,16,35],[19,62,2,25]],[6,0,"RRDRURRDLDRDDDLLURULULLULDDRRDLLDRR",[0,3,13,19,24,35],[52,18,39,51]],[6,7,"RRULLLDDDDDRRRRRULURUUULDDLDDLLURUL",[0,2,6,18,25,35],[53,28,36]],[6,35,"UULDDLLLLURURDRUUURDRUULLLDDLUULDDD",[0,2,12,18,21,27,35],[27,55,14]],[6,30,"UUURDDDRRRRUUULDDLUUURRULLLLLDRRDDD",[0,4,14,18,30,35],[7,16]],[6,2,"DDRUURDDDDLULDLUUUULDDDDDRRRRRUUUUU",[0,10,19,35],[20,4,31,52,51]],[6,28,"UUUURDDDDDLLLLLURRRULLLURULURRRDDLU",[0,3,25,28,33,35],[57,39,54]],[6,0,"DRURRRRDDDDDLLURULURULLDDLULDDDRURD",[0,1,14,20,27,35],[43,33,62,26]],[6,22,"LURULURRDDDDDLULDLUULDDLUUURRUULDLU",[0,4,6,21,23,29,35],[19,15,45]],[6,35,"LLLLLURRRULLLUUURRDLDRRRULURRDDDDLU",[0,3,9,19,24,27,35],[37,44,17]],[6,0,"DDDRDLDRRRULURRDDRUUUUULDDLLLURRULL",[0,10,12,17,29,35],[37,32,5]],[6,13,"DLUUURDRDDRRDLLLLDRRRRRUUULLURRULLL",[0,12,14,25,29,31,35],[53,38,24]],[6,20,"LLUUURDDRUURRRDLLDDDRUURDDDLLLLLURR",[0,7,9,13,20,24,35],[53]],[6,30,"UUUUURDDRUURRRDDDDDLUUUULDDDDLLUURD",[0,21,25,28,34,35],[20,12,14]],[6,32,"ULDLUUURDRURDDDRRULUUULLLLURRRRRDDD",[0,11,18,26,35],[41,5,15,39]],[6,26,"LLDRRRRRULLUUURDDRUUULLLLLDDDRUURDD",[0,28,32,35],[39,9,47,42]],[6,25,"RRRRDLLLLLUUURULURRRRRDDDLUULLDRDLL",[0,4,14,26,31,35],[29,7,3]],[6,19,"RUUURRRDLLDDDRUURDDDLLLULDLUUURUULD",[0,7,13,16,35],[48,7,27,41]],[6,13,"URDDDRDLLLURULUUURRRDDDRUUURDDDDDLU",[0,2,6,18,25,26,35],[44,38]],[6,35,"LURULLDDLLLUURDRUURURDRUULLLDLDLUUR",[0,1,5,14,20,23,35],[31,12,38]],[6,2,"RDLLULDDDRURRDLDLLDRRRURDRUUUUULDDD",[0,2,32,35],[45,15,44,37,42]],[6,10,"DDDLUUULLLURRRRRDDDDDLLLUUULLDRDLDR",[0,3,8,21,26,35],[3,37]],[6,9,"LLLURRRRDDLLLLDRRDLLDRRRRRULLURRUUU",[0,11,18,27,30,35],[29,51,15,19]],[6,20,"UULDDDRRURDDLLLLUUUUURRRDDRUURDDDDD",[0,2,9,25,35],[56,18,31]],[6,27,"RRDLLLLLUUUUURRRRRDLLLLDDDRURRRULLL",[0,17,27,30,35],[45]],[6,20,"DLUURRDRURDDDLULDLLLUUUURRRRRULLLLL",[0,1,7,9,16,35],[48,21,3]],[6,5,"LLLLLDRRDLLDRDLDRRUURUURRDLDDLDRRUU",[0,14,23,31,35],[3,35,15,38]],[6,27,"LDRRRULURUUULLDRDLDLLDDLUUURULURRDD",[0,14,17,33,35],[62,26,20]],[6,25,"RRULUULLURRRRRDLLDRRDLDRDLLLLLUURUL",[0,14,23,35],[41,25,15,21]],[6,8,"LDRDDDLLURULUUURRRDDDRDLDRRUUULUURD",[0,2,5,11,24,35],[5,37,56]],[6,14,"UULLDRDLDRRDLLDRRRRRULLUUURDDRUUULL",[0,19,27,30,35],[39,37,26,28]],[6,22,"RUUULDDLDDRRDLLLLLUUUUURDDDDRUUUURD",[0,3,10,22,29,35],[55]],[6,30,"UUUUURDRURDRURDDDLULLLDDRURDRRDLLLL",[0,18,25,30,35],[21,19,17,52]],[6,35,"UUUUULLLDRRDLLDLDRRURDDLLLLUUURUULD",[0,8,12,16,21,35],[44]],[6,27,"URDDRUUULLLDDLUUURRRRULLLLLDDDDDRRR",[0,2,13,23,35],[48,19,54]],[6,19,"RRULLURRRDDRUUULLLLLDDDDDRRRRRULLLL",[0,2,5,13,30,35],[32,3,55]],[6,22,"LURUURDDDDDLULDLLLUURDRUUURULLDDLUU",[0,1,6,21,27,35],[45,38,12]],[6,9,"RDRUULLLLLDRRDRDLLULDDDRURRRURDDLLL",[0,35],[53,13,35]],[6,27,"RUULDLDLULUUURDDRUURDRURDDDDDLLLLLU",[0,3,12,18,35],[19,14,51]],[6,35,"UUUUULLLLLDDDDDRUURDDRRUUUULLLDRRDD",[0,18,23,30,35],[52,36]],[7,48,"LLLLLURURDRURDRUULLURRUULDLULDDDLULURULLDDDRDLDD",[0,5,9,11,15,19,21,24,27,33,35,38,43,48],[58,8,78]],[7,42,"RRRRURDRUULURULLURRULLLLLLDDDRUURRDLDRRDLDLULDLU",[0,7,15,23,31,35,37,40,42,47,48],[67,72,25,64]],[7,6,"DDDDDDLLLULDLUUURDRURDDRUUUUULDDLUULLLDRRDLLDDDD",[0,5,11,15,19,21,24,28,33,37,42,48],[58,38,88,36]],[7,0,"RRRRDDDLLURULLLDRDLDRDLDRRRULURRDDRRULURULUUURDD",[0,3,7,10,12,17,22,27,30,33,39,43,48],[50,29,22]],[7,40,"RDLLLURURRUUUULDDDLULLURRULLLLDRDLDRRRDLLLDRRDLL",[0,5,9,13,19,22,26,33,37,41,46,48],[63,45,15,69]],[7,6,"DLULLLDDRURDRRDLLLLDDRURDRURDDLLLLLLUUUUUURDDDDD",[0,1,8,11,14,21,25,27,31,35,39,43,48],[39,14,58,51]],[7,28,"RRULLUUURDDRUURDDRUURRDLDRDDLDRDLLLLLLURRRRULURR",[0,2,7,12,17,23,30,34,39,44,45,48],[2,32,16,36]],[7,14,"DDDDRRULURULURULLURRRDDRDLDDDRUURDDRUUULUULURRDD",[0,6,9,10,13,17,20,24,28,31,37,40,44,48],[36,41,78,17]],[7,48,"LLUULDDLULDLUUURDRUUULDLUURRRDDRUURRDLDRDDDLUULL",[0,4,7,10,16,18,24,27,31,34,39,43,48],[30,61]],[7,4,"LLDDLUULDDDDDDRURDRURDRUULLLLURRRULURRURDDLDRDDD",[0,4,7,16,21,26,30,33,36,42,48],[63,86,41]],[7,44,"URDRRRUUUULURULLLDRDLDRRDDLULLULDDDLUUUUUURRDDLU",[0,3,6,12,18,20,23,27,31,35,41,44,48],[63,16,49,9]],[7,34,"LLDRRDLLLUUURULURRDDRUUULLLLLLDRRDDDLUULDDDRRDLL",[0,3,5,10,15,21,25,29,37,39,45,48],[17,3,35]],[7,38,"URRUUUURDDDDDDLULDLLLLURRULLUUUURDDDRUUURRDLDRDL",[0,3,7,12,17,21,25,29,34,37,43,45,48],[80,36]],[7,46,"ULDLUULDDLUUUURDRUULLURRRDDRDLDRRUUULURRDDDDDLDR",[0,2,7,11,15,17,21,29,33,38,42,47,48],[18,86,35]],[7,2,"DDDRUUURDDRUURDDDLLDDRURDDLLLLLLURRRULLUUUULDDDD",[0,3,6,10,13,17,21,23,29,36,43,48],[76,28,34,77]],[7,44,"URDRRRUULDLULLLDDLUUUURDRUURDDRRRULLURRULLLLLDLU",[0,1,5,9,10,17,21,25,27,31,35,36,42,48],[17,9,15]],[7,30,"LUUUULDDDDDDRURDRRRULLURRUULDLLURULURRDRURDDDDDD",[0,5,8,12,19,22,28,31,35,40,43,48],[66,51,2,61]],[7,0,"RDLDDDRUURDDDLLDRRRUUUUULURRDDRUURDDDDLULDDDRURD",[0,2,6,11,15,20,26,30,34,39,41,47,48],[48,42,8]],[7,48,"LURUULDLULDLDRRDLLLLUUUUUURRRRRRDDLULDLULLDRDLDD",[0,5,10,16,23,27,31,37,38,43,48],[39,63,83]],[7,14,"UURRRRRRDLLLDRDRURDDLLDRRDLLLUUULUULDDLDRRDLLDRR",[0,6,9,13,15,17,22,28,35,41,45,48],[47,60,67,9]],[7,26,"UULDDLLLULDDDDRUURRDLDRRRRULLURRUUUULLLLLLDRRRDL",[0,4,5,10,15,20,22,26,30,37,44,46,48],[9,81,56]],[7,48,"ULDLLLLLUUUUUURDDDDDRRRULLUURDRUULLURRRRDDDDLUUU",[0,4,8,12,16,23,28,31,36,44,48],[36,94]],[7,0,"RRRRRRDLLLLDDRURDRURDDDDLUULDDLLLLURRRULLLURULUR",[0,3,7,13,15,21,24,28,33,39,45,48],[66,53,25]],[7,12,"LURRDDLDRDDDLUULUULDDLDRRDLLLLUUUURULURRRDLDDLDD",[0,1,7,14,18,22,26,30,34,42,48],[16,41]],[7,28,"RDLDRRRULURULLLURRULLURRRRRRDDDDDDLLURUUUULLDRDD",[0,7,10,11,14,18,22,27,31,36,45,48],[80,52,58,3]],[7,34,"DDLLULDLLLURRURULLDLUUUURDDRUURRDLDRRUURDDDLLDRD",[0,3,7,11,15,20,27,30,32,33,39,46,48],[18,65,59,28]],[7,12,"DDDDLUUUULDDLUULDDDDDLUUUUUURRRRRRDDDDDDLLLLURUL",[0,4,9,15,19,23,27,31,39,45,48],[32,50,48,76]],[7,30,"RDLLLDRRRRRRULLUURDRUULLURRULLLLLLDDDDRUURDRUULL",[0,4,7,11,18,20,24,27,34,41,44,48],[42,81,62]],[7,22,"RRUUURRRDLLDDDDRUUURDDDDLLLUULDDLLURULUUUURRDLDR",[0,7,11,15,19,24,29,31,39,43,48],[4,20,72,14]],[7,6,"LLDRRDDDDDLLLLLLUURDRRRRUUULLLURULLLDRDLDRRDRURD",[0,9,14,19,24,30,33,39,44,48],[37,35,11]],[7,16,"ULDDLUUURRRDDRUURRDLDRDDDDLUUULDLDRDLLULDLUURRUR",[0,4,8,12,18,23,28,31,36,39,41,44,48],[52,5,27]],[7,40,"ULLULDDLDLUURULURULURRDDRUURDRURDDLLDRRDDDLLULDL",[0,8,12,17,22,29,31,36,40,45,48],[18,81,60,43]],[7,40,"LURULLLURRRULLLURRRRDDDDDDLLLUULDDLLURULURULUURD",[0,4,9,11,15,19,23,27,31,33,39,42,48],[35,67,51]],[7,30,"LUUULDDDDDRURDRURDRRULURULLDLULURRURDRUULLLDLULL",[0,5,11,17,22,26,31,35,40,45,48],[41,11,61,48]],[7,30,"DLUUULDDDDRRRUURDDRRULURUULDLLLURRURRULLLDLULLDR",[0,1,5,10,15,17,21,25,33,39,43,48],[44,27,64]],[7,22,"DLUUUURDDRRULURRDDDLLDDLLDRRRUURDDRRULURULURUULD",[0,1,6,11,13,19,26,31,33,39,40,44,48],[2,19,36]],[7,14,"UURRDLDDLDDDRUURRDLDRRRRUULDLUULLURRRDRUUULDLULD",[0,4,7,11,18,22,27,34,39,45,48],[56,77,64]],[7,4,"RRDLLDRRDLLDDLUUUUULLLDRRDDLULDDRRDLLDRRRRRRULUR",[0,7,13,17,21,26,30,35,37,42,48],[25,30,9,69]],[7,48,"LLLLLLURRURDRRRUUUUULDDDDLULLLDLUURRULLURRRRDLDR",[0,8,14,21,26,31,37,39,44,47,48],[42,74,31]],[7,26,"UULDDLULDDDLLDRRRUURRDLDRRUUUUUULLLDLULDDDDLUUUU",[0,7,12,16,21,24,30,36,43,48],[0,9,36,49]],[7,40,"DRUUUULDDLDDLUUURUURRULLLDDLDDLDRDLLUUUUUURRDLDD",[0,7,11,16,21,31,33,40,48],[62,4,92,70]],[7,12,"LLDRRDLLDDLDRRUURDDRUUUUUULLLLLLDRRDDDLUULDDDDRU",[0,3,5,12,16,19,25,31,37,42,48],[62,42]],[7,20,"DDLUULDDDRRDLLLLURUUUURRRULLLLLLDRRDLLDRRDLDDLUU",[0,6,11,16,23,31,36,38,41,45,48],[64,52,25,69]],[7,0,"RRRRRRDLLDRRDLLDLUUULDDDLDRRRRURDDLLLLLLUUUUURDD",[0,5,10,16,21,26,31,38,45,48],[7,73,37,56]],[7,46,"LLURRULLLDDLUUURRRRUURDDDDDRUUUUUULLLDDLUULLDRDL",[0,5,9,15,21,26,33,40,48],[56,16,3,77]],[7,48,"UUUULDDDDLLLLLUUURDDRRRULLUULLUURDRURRRRDLLLDRDL",[0,4,11,18,24,31,39,46,48],[79,17,31]],[7,42,"RRULLURRULLURRULLURRRRRRDDDDDDLLLUURDRUULLUURDRU",[0,2,4,12,14,17,26,35,38,43,48],[80,9,43,39]],[7,48,"ULDLULDLLLURRULLUURDRRDRURDRUUUULLLDRRDLLLUULDLU",[0,2,6,9,13,18,24,28,35,39,43,47,48],[16,75,39]],[7,14,"UURDDDLDDDRUURDDRUURRDLDRRUUULLLLURRRRUULDLULDLU",[0,4,9,15,18,21,24,29,34,38,47,48],[47,2,8]],[7,0,"DDDDDDRRUUUURDRURDDLLDDRURDRUUUUUULDLULDLULDDDDD",[0,6,13,14,16,20,30,41,48],[74,8,67]],[7,4,"LLDDLUULDDDRDLDDRURDRURDRRULURUUUULDLDRDLDLLURUU",[0,3,11,20,37,45,48],[38,43,14,63]],[7,2,"LLDRDLDRRRDDRUURUULDLLURURRRDDDDLDRDLLLLUULDDLUU",[0,6,12,18,22,28,34,42,48],[24,48,30,72]],[7,20,"LLURRULLLDDDRDLDRRUURDDDLLLLLLUUUUUURDDDDDRUUUUU",[0,2,5,10,16,20,27,34,43,48],[2,50]],[7,44,"ULDLUURRRRRDLLDRRRUUULLLLLLURULURRDDRRULURRDDRUU",[0,2,6,11,14,23,32,38,41,48],[49,24,61,15]],[7,32,"ULDDRRDLLLULDLUURRUULDLUUURDRURDDRRULURRDDDLDRDD",[0,7,13,20,23,29,35,38,44,48],[19,77,35,61]],[7,8,"RULLDDDDDDRUURRDLDRRUUULLLURRUURRRDLLDRRDLDRDDLU",[0,1,9,13,17,23,26,31,37,42,48],[62,80,25,64]],[7,40,"LLURULLDDLLDRRRRRRUULURUUULDDLLLURRULLLDDDDLUUUU",[0,3,4,10,15,21,26,32,36,43,48],[81,22]],[7,38,"ULLURRRRUULDLUULLLDRRDLLDDDDRURDRRUURDDRUUUUUULL",[0,3,10,17,22,29,36,42,48],[80,31,20,86]],[7,46,"RRULLULDDLUUULDDDLUUUUUURRRRRRDLLLLLDRRDRURRDDLU",[0,4,8,14,16,22,28,36,41,48],[33,11,69,76]],[7,46,"ULDLLLUUUUUURRRRDRURDDDLULDLLURULLDDDDRURRRRDDLU",[0,2,12,23,26,30,32,40,48],[47,42,23,58]],[7,12,"DDLUUURRDDDDDDLUULDDLLLLURULURRDDRUUULLLUURDRRUL",[0,2,6,11,17,22,28,35,40,46,48],[60,72,66]],[7,32,"ULLDRDRDLLULDLUURULUUURDDRUURRRRDDDDDDLUUUULLURR",[0,4,8,13,18,21,26,33,40,45,48],[52]],[7,26,"LULDLDRDLDRRUURDDRUUUULURULLDLULDDLDDDDLUUUUUURD",[0,8,9,14,16,22,29,38,43,48],[58,16,48]],[7,2,"RRDLLDRRRUURDDDDDDLULDLULDLLUUUUUURDDDRRRRDLLLLD",[0,5,12,20,27,35,42,48],[72,38,61,7]],[7,2,"LLDDDDRUUURDDDDLLDRRRUUUURRULLURRRDDDDDLUULDDDRR",[0,6,10,17,22,27,30,36,43,48],[78,66]],[7,22,"DDRRRDLLLLUUUURULURRRRRRDLLLLDRRRDLLLDRRRDDRUUUU",[0,6,11,16,22,28,30,33,38,48],[75,7,66]],[7,6,"DDDDDDLLLUULURULLDDDRDLLUUUUUURDRURDRURDDLDRDDLU",[0,6,12,15,22,27,33,43,48],[51,18,81]],[7,48,"LLLLLLUUUURULURRRRRRDLDRDLLDRRDLLLLLUURDRUURULLD",[0,11,17,23,29,35,41,45,48],[48,65,31]],[7,4,"DRURDDDDDDLUUUULDDDDLLLURRUUUUULDLULDDDRURDDLLDD",[0,4,9,15,23,31,39,42,48],[62,20,19,8]],[7,26,"LLULDDDLULDDRRRUURRDLDRRUUUUUULDDLUULDLULLDRDLDR",[0,4,9,14,19,21,29,34,41,48],[53,73,21]],[7,40,"LLLLLDRRRRRRUUULDLLURURRUULDLULDDLDDLLUUUURRDLDD",[0,5,10,16,20,24,29,33,37,44,48],[46]],[7,10,"RDDRDDDLLLLLUUURDDRRRULLURULULDLUURRRRRRDLDRDDDD",[0,8,16,22,27,29,35,42,48],[14,75,49,3]],[7,38,"DRURDRUUUULURULLDDLDRRDLLLUUURULLLDRDLDRDDRDLLUU",[0,5,11,17,23,31,37,44,48],[67,49,30,37]],[7,10,"DLULDLUURRRRDRURDDDDDDLUULLLLDRRRDLLLLUUURRRRRUL",[0,5,13,21,30,34,40,47,48],[66,65,35,3]],[7,6,"DDLUULLLLLDDRURDDRUURDDRRDDDLUULLDRDLLLURULULDDD",[0,3,7,12,17,20,23,27,30,36,39,44,48],[60,30,47]],[7,2,"RRRRDDDDDDLUUUUULLLDLUULDDDRRDRUURDDDDLLLLUURDRR",[0,7,17,27,33,38,44,48],[21,66,46,16]],[7,22,"DLUUUURDDRUURDDDLDDLLDRRRRRRULLLURRRUUULDDLUUURR",[0,2,8,14,20,26,33,39,43,48],[79,2]],[7,12,"URDDDDDDLLURULLDDLULDLUURULURULURRRRDDRDLLUULDDD",[0,10,12,18,25,32,39,44,48],[51,16]],[7,16,"LLDDRURDRRULURURDDDDLLLLLDRRRRRRUUUUUULLLDLULDLU",[0,4,7,15,25,36,42,48],[79,0,50]],[7,2,"DDDDRUUUURRRDDLULDDDRURDDDLULLLLUUUUULDDDDDDRRRR",[0,4,14,20,22,29,36,42,48],[2,9]],[7,16,"DDRURRUULDLULLDDDLUUUURRRRRRDDDDDDLUULDDLULLLDRR",[0,2,9,17,25,33,37,42,48],[9,59,20]],[7,44,"ULDLUUUUUURRDLDRRDLLDRRDDRUUUURDDDDRUUUUULLLURRR",[0,9,18,20,27,31,35,40,45,48],[18,14,59]],[7,40,"LURUULDLUULDDDRDDRRRUUUUUULDLULLLLDRDLDRDLDRRDLL",[0,6,10,17,22,28,36,45,48],[38,67,44,15]],[7,28,"DDRRRUURRDLDRRUUUUUULLLDDLLURULLDDDRDDRUURRRULUR",[0,5,11,19,27,30,38,47,48],[73,81,52,66]],[7,42,"RRRRUUUULLURRRDDDDDRUUUUUULLLLLLDRDLDDDRUURRDLDR",[0,10,18,28,33,39,45,48],[30,63]],[7,36,"UURRRULLURRRDDDLLLDDLLUUUURULURRRRRRDDDDDDLULLDR",[0,5,8,16,25,27,37,48],[58,5,56,88]],[7,6,"LLLLLLDDDDDDRRRURDRRULURULLLLURRRRULLLLLDDDDRURR",[0,8,16,22,29,36,44,48],[78,90]],[7,12,"DRUULLDDDDLLLDRRRRUURDDDLLLLLLUUURRRULULDLUURRRD",[0,6,13,20,28,37,42,48],[24,73,30,36]],[7,16,"UULLDRDLDRRDDLULDDRRRUURRDLDRRUUUULLURRULLLDDDRR",[0,1,7,13,16,25,27,33,40,42,48],[27,25,30]],[7,46,"URDRUUUUUULDLULDDDRURDDLLDDLLLUUUURDDDRUUUUULLDR",[0,6,12,16,25,34,39,44,48],[49,67,23]],[7,30,"LDRRRULURRRULLLLDLUURRRRRULLLLLLDDDDDDRRRRRRUULD",[0,5,11,17,25,30,36,47,48],[3,56]],[7,8,"DDDDRRRULLUUUULLDDDDDDRRRRRUUUULDLUUURDRURDDDDDD",[0,7,13,18,25,33,40,48],[23,50]],[7,40,"LLLLLDRRRRRRUUUULLURRULLLLLLDDDDRURDRRRULLUULLDR",[0,7,12,18,21,27,34,40,48],[14,67,42,33]],[7,0,"DDDRURULURRRRRDDDLULDDLDRRURDDLLLLULDLUURRURUURR",[0,3,7,13,19,28,35,37,42,48],[45,38,5]],[7,40,"UULDDLDRRRUUUUUULDDLLDDLUULDDDRDLLUUUUUURDRRRULL",[0,2,7,12,17,26,31,39,48],[32,62,7]],[7,48,"UUUUUULDDDDDDLLLLLURRRRUUUUULDDDDLLLUUURDDRUUULL",[0,7,17,22,28,34,41,43,44,48],[3,20]],[7,8,"DRRDLLLUUURRDRURRRDDDLUULDDDLLDRRRURDDLLLLLUULDD",[0,3,11,20,21,25,30,36,42,48],[21,70]],[7,24,"ULDDLUULDDDDRURDRRRRULLLURRRULLUULLLLURRRRRDDRUU",[0,5,7,15,24,28,33,38,46,48],[46,61,67]],[7,12,"DDDDLDRRUUUUUULLLDRDDLULDDDLUUUURULLDDDDDDRRRUUR",[0,6,12,18,27,34,41,48],[42,49]],[7,8,"ULDDDDRUURUURRDLDDLDDLLDRRRUURUURUURDDDLDRDLLDRR",[0,5,6,15,23,29,35,40,46,48],[39,23,50]],[7,0,"RDLDDRURDRUULURRDDRUURDDDLLDDRURDDLLLLURULLLDDRU",[0,2,9,14,18,23,28,38,41,48],[70,43,55,17,81,22,86]],[7,44,"ULDLUUURDRUULLUURDRURDDDRUUURRDLDRDDDDLULDLUURRU",[0,8,10,14,19,24,28,34,40,44,48],[52,32,2,61,22]],[7,6,"LDRDDDDDLUUUULDDDDLLLLURRRUUULLURRRULLLLDDDDRURD",[0,4,8,13,21,28,31,36,42,48],[46,25,92,33,42,22]],[7,18,"RULLDLULDDDRURDDDRURDRUULLURRUUULLLLLLDDDDDDRRUL",[0,1,5,7,13,19,22,27,37,48],[56,55,39,61,60,74]],[7,8,"RDDDLDRRUUUURULLLLDDRDLDDDRRRRUURDDRUUULLURUURDD",[0,5,12,13,22,32,35,41,48],[5,29,75,44,8,34]],[7,24,"ULDDDLUUULDDDDRRRUURDDRRULURULLURRUULDLULLLLDRRR",[0,5,9,14,19,23,27,31,39,48],[42,5,46,25,41]],[7,14,"RRDRUULLLURRRRRRDDLULDDDRURDDDLULDLUULDDLLUUURDD",[0,3,9,13,18,24,26,32,39,46,48],[34,62,92,36,74]],[7,40,"DRUULLDDLLLLUUUUUURRRRRRDLDRDLLLULDDRDLLUUUURRRD",[0,6,13,26,37,44,48],[34,53,19,77,92,51]],[7,14,"RULURRRDLDRDLLLDDDRUURDDRRRRULLLURRRUUUULLDRDLDR",[0,8,9,15,21,27,32,37,42,46,48],[47,16,29,56,48,38]],[7,34,"DDLLLLULDLUURRULLUUURRRDLLDRRRRULURRDDDLDDLUULDD",[0,6,12,24,27,31,34,46,48],[76,28,50,86,64,61,45]],[7,6,"LLLLDLULDDRDLDRDLDRRRULURULURURRRDLLDRRDDDLLURUL",[0,5,13,17,22,27,32,35,44,48],[35,9,58,30,66,45]],[7,48,"LLLURURDRUULLLDLUUURDRURDRUULLLLLLDRDLDRDLDDRURD",[0,3,9,19,22,26,31,37,48],[7,78,30,11,44]],[7,36,"RURDRDLLLLUURULURRDRRDRDDRUUULUULDLULLLURRRRRRDD",[0,3,8,13,21,30,39,48],[74,9,77,19,20,78]],[7,36,"DLUUUUUURDRURDDDLULDDRRDLDRRUURDDRUUULLURULURRDD",[0,8,16,19,25,31,33,38,44,48],[48,2,56,86,23,61]],[7,10,"DDDLDDLLURULUURDRUULLURRRRRRDDLULDDDDLDRRRULURUL",[0,5,11,18,24,30,33,38,43,48],[32,73,53,69,42,5]],[7,28,"DDRRRUULDLUULURULURRDDDRUUURRRDDDDDDLLUUUUURDDDD",[0,8,10,16,23,36,37,44,48],[4,30,18,32,70]],[7,0,"RDLDDDDRURULURRULURRRRDDDLUULDDLDRDRURDDLLLULDLL",[0,2,7,13,19,25,28,33,40,48],[45,19,64,53,7]],[7,48,"LLURRUULDLULDDDLLLUURDRUULLURULURRDDRUURDDRRULUR",[0,2,8,14,21,22,31,36,42,48],[22,18,73,15,8,65]],[7,46,"URDRUULLUURDRUUULDLULDDDDLUUUULLDRDLDRDLDDRURDRU",[0,11,17,19,24,30,35,41,48],[63,38,92,55,44]],[7,18,"RRUULDLULDDLDLUURULLDDDDRRDLLDRRRUUURDRURDDDLLUR",[0,3,13,18,27,33,40,46,48],[3,75,65,8,74]],[7,22,"DLUURULURRDDRUURRRDLLDDLLDRRDRUUURDDDDLLLULDLULD",[0,5,11,12,18,25,33,40,48],[63,76,57,79,20]],[7,20,"UULLDRDDRDLLUULUULLLDRRDLLDRRRDLLLDDRURDRURRRDLL",[0,11,19,24,31,39,48],[31,43,41,61,79,6]],[7,28,"RDLDRRRRRRULLURRULLLDDLUUUURDRURDRUULLLLLLDDDRUU",[0,2,13,16,23,30,34,41,48],[44,36,51,9,43,7,69]],[7,8,"RULLDDRDLDRDLDRRRRRRUULDLLLURRURRULURULLLDRDLDLU",[0,1,7,15,23,28,42,48],[17,22,47,48,36,58,37]],[7,46,"RRULLLDLLLUUUUUURRDLDRDRRRUULDLUURRRDDDDLLLLDLUU",[0,12,25,28,31,45,48],[18,38,28,69,65]],[7,46,"LLURRRDRUULLLLULDDDLUUUUUURDDRRDRUULLURRRRDLDDRU",[0,3,11,19,33,47,48],[49,19,67,33,46,16]],[7,14,"UURRDLDRRUURDRURDDLLDRRDDDLLLLLLUUURDDRUURDDRRUL",[0,5,7,21,35,38,41,47,48],[33,24,41,23,25]],[7,34,"DDLUULURRUUULLLDRRDLLLLURULLDDDRRRDDRDLLUULLDRDL",[0,1,14,19,28,38,42,48],[47,4,53,28,45,71]],[7,32,"URDDDRUUUUUULDDLUULLDRDLLDDDRUURDDRDLLLLUUUUURUL",[0,14,16,18,30,32,40,48],[20,35,2,73,77,39,66]],[7,36,"UUURDRDLDDLLUUUUUURDRURRDLDRRUURDDDDDDLLLURUURDD",[0,4,7,15,24,27,42,45,48],[23,80,18,14,24,17]],[7,48,"ULDLLLLLURRRRURRUULDLULDDLLLUUUURDDDRUUURDRURRDL",[0,2,7,12,18,21,27,37,48],[28,62,16,23,45]],[7,10,"RRRULLLLLLDDDDDDRUUUUURDDDDDRRULURULURRRDLDRDDLU",[0,2,8,15,22,34,37,48],[18,44,60,92,50]],[7,36,"LDRRRRRULULDLULLUURDRUULLURRRDDDRUUURRDLDRDLDRDD",[0,7,13,18,21,27,37,48],[39,49,51,36,77,20]],[7,38,"UULDLUUULURRDDRUURRRDLLDRRDDDDLUUULDDDLLULDLUUUU",[0,11,22,24,29,34,48],[42,74,3,39,35,61,4]],[7,42,"URDRUUURDDDRURDRUULLURRUUULLDRDLLUULLLDRRDLLDRDL",[0,10,21,28,31,47,48],[20,59,35,17,74,65,62]],[7,22,"UUULDDDDDDRRRRRRULLLLLURUUUURDDRDLDRRRULURUULLDR",[0,7,14,18,30,32,35,48],[56,63,28,50,6]],[7,2,"LLDDRURDRRULURRRDLDRDDDDLUUULDDDLLLLUUURDDRRUULD",[0,5,14,23,28,39,41,46,48],[36,73,30,39]],[7,6,"DLULDLULDDRRRRDLLDRRDDLULDLLULDLUUUUUURDDDDRURDD",[0,5,9,16,23,30,39,44,48],[67,60,56,10,65,53]],[7,4,"LLLLDDDDRURDDLLDRRRUURDRUUULDLULLURRRRURDDDDDDLL",[0,11,22,23,28,34,48],[33,74,46,5,59,34,42]],[7,40,"UULDDDRRUUUUUULDDLUULLLLDDDDRDLDRRRULURUUULLDRDL",[0,3,4,10,17,30,36,38,48],[3,19,8,32,63]],[7,40,"LLUULDDLULDDRRRRRRUULLURRUUULLDRDLLUULDLULDDDRUR",[0,3,10,16,22,30,33,40,46,48],[32,58]],[7,42,"RRRRRRULLLLULDLUURULUURDRURRRRDLLLDLDRDRUURRDDLU",[0,5,15,22,29,40,48],[60,45,64,69,35,29]],[7,2,"DRURDDLLLUULDDDRRRRDLLDLULDDRRRURDRRULURULURULUR",[0,5,11,22,25,36,47,48],[63,25,45,47,75,4]],[7,34,"LLURRUUULDDLLURULLDDLDDRURDDRRRDLLLLULDLUUUUUURD",[0,2,13,16,30,39,48],[35,2,37,38,61,59]],[7,22,"DRURDDDRRRULLURRUUUULLDRDDLULLLURRULLLDDDDDRRDLL",[0,4,9,16,23,31,35,45,48],[38,67,31,24,44,79,53]],[7,24,"URULLLLURRRRRRDLDRDDLULDDRRDLLLUULUULLDRDLDRRDLL",[0,4,12,20,22,26,38,41,48],[5,88,19,21,36]],[7,48,"UUUUULLDRDDDDLUUULLDRDDLULDLUURULURULURRDDRUURRR",[0,9,19,28,31,43,48],[76,52,66,94,34,30]],[7,4,"LLLLDRRDLDRDDRUUUURDDRUUURDDDDDDLUULDDLLLLURULUU",[0,8,13,19,22,35,48],[76,52,92,33,53,72]],[7,12,"URDDDLULUULDDLLURULLDDDRDDRUURRDLDRRURDDLLLLLLUU",[0,5,6,12,19,26,38,48],[43,60,14,3,4,49]],[7,6,"DDLUULLLDDLUULDDDRRRUURDDDDRUURDDDLLLUULLLDRRDLL",[0,2,10,14,20,27,30,41,48],[31,34,62,32,73]],[7,24,"UURRDLDRRUUULLLLLLDDRURDDDRRDRURDDLLLULDLUUULDDD",[0,4,7,20,31,39,48],[79,44,63,29,5]],[7,24,"RDLDRDLLLLUUUURDDDRUUURULLLURRRRDDRUURDDDDDDLUUU",[0,1,5,16,27,33,39,44,48],[19,74,42,56,65,73,15]],[7,26,"LLULURRDRUURDDDDLDRDLLLURULLULDDRDLLUUUURULURRRR",[0,5,14,24,26,34,48],[5,46,22,24,64,15]],[7,30,"DRURDDLLLLURULUUUURRDLDDRURDRUULURRRDDDDDDLUUUUU",[0,1,4,13,28,36,44,48],[47,36,4]],[7,34,"DDLUUURULURULLLLLLDRDLDRDLDDRURDRRULURUUULLDRDLD",[0,12,24,34,40,48],[65,30,33,92,22]],[7,46,"URDRUULLLLDRDLLLURULURRURRRULLLLDLUURRRRRRDDDLLL",[0,11,13,20,27,34,48],[80,9,65,57]],[7,30,"LUUURRRDLLDRDRURDDLDRRUUUULURULLLLLLDDDDDDRURDRU",[0,3,11,29,48],[37,11,81,90,27,59,21]],[7,40,"URDDLLLLLLURRULLUURDRUULLURRRRDLDRRUURDDDLLLDRDL",[0,12,13,18,21,30,39,47,48],[32,22,17,80,38]],[7,6,"DDDDDDLULDLUULLDRDLLUUUUUURRRRRDDDDLUUULLLDDRRUL",[0,8,17,26,35,41,46,48],[76,33,30,88,56]],[7,8,"DDLUUURRDDDDRUURDDRDLLLLULDDRRRRRRUUULURUULDLULD",[0,3,13,15,25,36,48],[65,25,79,30,41]],[7,46,"URDRUULLLDDLLURUURURDRRULURULLDLULDDLUULDDDRDLDD",[0,9,13,20,34,48],[65,43,11,74,14,48,6]],[7,26,"LUULDDDDDRUURDDRUUUULURULLLLLLDRRDDLULDDRDLDRRUU",[0,3,9,21,31,41,44,48],[42,45,78,66,15]],[7,16,"DLULDDDDRRULURRDDRRRULLUULURULLLLURRRRRDDDDRUUUU",[0,9,19,27,34,44,48],[73,76,22,36,45,42,70]],[7,42,"RRUULURRDRDLDRRRULURULLURRUULDLULDDLLURULLDDDDDR",[0,11,13,25,37,39,48],[20,72,8,39,78,42]],[7,8,"ULDDDDDDRRULURULURUURRRRDDDDDDLLLUUURDDRUUUULLDR",[0,10,14,17,26,36,41,47,48],[37,64,61,60]],[7,20,"LURULLDDDRRDDLULDLUUUUULLLDRRDLLDDRURDDLLDRRRRRR",[0,1,3,14,21,28,31,34,48],[34,32,73,59,78,58,79]],[7,2,"DRURDDLLLUULDDDRDRURRRUUURDDDDDDLLURULLDDLULDLUU",[0,8,17,34,37,48],[36,61,19,8,16]],[7,42,"UURRRDLLDRRRURDRUUUULDDLULLLLUUURRDLDRRRURRULLLD",[0,5,13,21,34,38,43,48],[20,28,61,35,50,84,67]],[7,42,"RRRRRRUULDLLURULLLDRDLLUUUUURDDRRRULLURRRRDLDDRU",[0,9,19,30,34,38,48],[11,56,59,19,74,55]],[7,40,"LURUUUURDDDDDDLLLUULDDLLUUUUUURRRRDLDRDLLUULDDDD",[0,7,20,27,35,39,43,48],[81,72,67,18,62]],[7,10,"RULLDLULDDRDLDRRRDLLLDRRRRRRULLUULLURRRUURDDDLDR",[0,1,9,18,27,36,47,48],[23,75,77,44,24,47]],[7,42,"UUUUUURDRURDDDDDLUUULDDDDRRRRRULLUUUUURRDLDDDRUU",[0,8,16,20,29,35,45,48],[60,77,34,20,2]],[7,26,"LLDRDLDLLLUURDRUUULDLUUURDRURDDRRULURRDDDDLDRDLL",[0,4,11,19,21,33,35,43,48],[53,75,70,60,19]],[7,10,"LDRDRURDDDLULDLLLDRRRRRRUUUUUULDLULLLLDRDLDDRURD",[0,2,4,6,13,23,33,48],[30,7,42,81,16,57]],[7,16,"RULLDDRRRUURRULLLLLLDDDDDDRUURRDLDRRUURDDRUUULUR",[0,1,7,12,25,32,39,46,48],[78,77,62,20]],[7,38,"RRUUURDDDDLLLLLLURRULLUUUURDDDRRDRUUURRULLLLDRDL",[0,6,17,28,33,44,48],[47,9,34,73,57]],[7,38,"LLULDDRRRRRRUULDLULURULURRDDRUUULLLLLLDDDRUURDDD",[0,20,41,44,48],[18,53,51,50,79,45]],[7,48,"LLLLURRUULDLLDDLUUUUUURRDLDDRURRRDDDRUUUULLLURRR",[0,10,17,25,29,37,45,48],[52,70,64,77]],[7,2,"DLULDDRDLDDDRUURRDLDRRRRULLURULLLURRRULLURRRDDDD",[0,7,18,29,34,48],[38,61,11,23,4,62,86]],[7,24,"RRRULLLURRRULLLLLLDDDDRUUURDDDRRRRDDLULLLLLDRRRR",[0,3,13,23,27,33,43,48],[46,23,9,27]],[7,2,"LLDDDDRUUURRURRRDDLULDDLULDDRRRURDDDLULLLLLDRRRR",[0,6,12,18,25,33,44,48],[44,36,51,34]],[7,30,"ULLURRRULLLURRRRDDRDLLDDLLULDDRRRRUURDDRUUUUULUR",[0,6,13,20,26,37,48],[19,13,70,33,78,80]],[7,44,"ULDLUURULURULURRRDLDDDRDDRURDRUUULDLULURRRUULDLU",[0,7,17,25,34,36,39,48],[24,65,70,8,16,25]],[7,44,"RRRRULLLLLDLUUUUUURDDDDRURDRUULLUURDRRDDDRUUUULL",[0,6,12,18,28,34,42,48],[36,30,75,59,60]],[7,30,"ULDDRDLLUUUURRRDDRRDLLDRRRUUULLURRULLLLLLURRRRRR",[0,2,6,12,19,22,32,41,48],[79,51,23]],[7,12,"DDDDDRUUUUUULLLLLLDRRRRDDDLLURULLLDRDDRRRDLLLLUU",[0,7,17,28,31,39,48],[77,61,63,92]],[7,0,"DDDDDDRRRUURDRUUULDLULDDDLUUUUURDRURDRURDDDDDDLL",[0,12,17,26,37,48],[70,8,14,21,34,81]],[7,46,"URDRUULLLLLDRRDLLLUUUUUURDDDRRRRRUUULDDLULDLUURR",[0,7,16,25,35,44,48],[63,56,9,90,67,22]],[7,0,"DDDDRUUUURDRURRRDDDDLUUULDLLDRRDDRRDLLLUULDLLDRR",[0,5,12,20,28,34,48],[74,47,57,9,19]],[7,12,"LDRDDDDLLLLLUURDRURDRUULLLLUUURRDLDRRUURRRDDDDDD",[0,7,14,21,29,35,48],[18,20,35,11,75,47,25]],[7,36,"ULDDRRURDRURDRUULURULURULLLLDRRDLDRDLLULLUUURDDR",[0,1,9,17,29,45,48],[21,80,7,88,27,50]],[7,24,"LLDRRRURRULURULLLLDRRDLLLUULDDDDDDRURDRRRRUULDLL",[0,2,18,19,27,37,48],[9,36,11,21,61,55]],[7,14,"RULURRDRURDDLLDLLDRDLDRRUURURDDRUUUUURDDDDDDLLLU",[0,9,19,20,29,31,40,48],[4,22,37]],[7,42,"UURDDRUURDDRRRUULDLUULLLLURULURRRDLDRRRULURRDDDL",[0,9,16,25,34,36,41,48],[70,72,23,81,30]],[7,40,"LLUUUULURRDDDDRUUUURDDDDDDLLLLLLUUURDDRUUULLURUL",[0,8,15,25,35,39,48],[74,52,22,1,79]],[7,14,"DRUULURRDDDDDLULDDRRRRULUUUUURRDLDDDRDDRUUULURUU",[0,6,13,15,22,31,39,48],[16,44,30,41,45]],[7,36,"RULURRRDLDRDLLLLUUUUUURRRDLLDRRRRDDDDRUUUUULLURR",[0,2,7,10,17,25,36,48],[52,33,78,11,19,47]],[7,6,"DDDDDDLLLLLLURULUURRRDDRUUULLLLURRRRRDDDDDLLLUUL",[0,7,14,22,30,44,48],[15,63,52]],[7,8,"RRRRDLLLDDRURDDRURDDLLLULDLLURULURULUURRRRRRDDDL",[0,4,11,15,17,25,36,48],[44,35,17,11,62]],[7,30,"DDLLURULUUUURDDDRUUURRRRDDDLUULLDRDLDDDRRRULLURR",[0,2,14,27,43,48],[45,32,36,16,24,67,57]],[7,40,"LDRRUULLURRUUULDDLLURULLDLULDDDDRUURDRDDDLLLURRU",[0,9,19,22,36,48],[67,74,38,19,42,65,76,53,22,57]],[7,22,"RDLDRRUURDRRDDLULDLLLLUUUUUURDDRURDRURDDRUUULLLL",[0,9,21,33,40,48],[65,46,77,76,35,56,28,31,36]],[7,46,"URDRUUUUUULLLLLLDRRRDLLLDDDDRRRUULDLUURRRUURDDDL",[0,16,33,36,48],[19,38,65,76,5,17,36]],[7,0,"RDLDRRRRRDLLLLLDDDRRULURRDDRUURDDRUUUUUULDLULDLU",[0,8,26,29,38,48],[37,61,88,53,1,4,66,23,56,31]],[7,0,"RDLDRRUURRDLDRRUURDDDDLULLLLLDDDRRURDRRRULLULLLD",[0,10,22,35,37,48],[67,33,52,47,24,7,56,2,37,18]],[7,46,"UULDDLLLURRULLUUUURRRDDLULDDRRRUUURRDLDRDDDDLUUU",[0,12,23,29,38,48],[50,78,42,3,6,22,76,59]],[7,28,"UUUURDRURDDLLDRRRDLDLULDLDRRRRURDRUULURULLURRULL",[0,8,17,20,22,37,48],[33,37,67,80,73,19,35,28,27,25]],[7,36,"LDRRRRRRULLLLURRRULLLLDLUURULURRRRRRDLLLLDRRRRDD",[0,17,35,42,48],[39,51,81,77,57,49,63,15]],[7,6,"DDDDLDRDLLUUURUUULLDRDLLLURULLDDDDRURRDLDLLDRRRU",[0,6,13,20,34,48],[9,19,36,62,22,73,59,4,69]],[7,20,"DDLULDDRRDLLLUUUURRURULLDLULDDDLUUULDDDDRRDLLDRR",[0,11,19,33,48],[16,67,23,60,52,75,59,45,64]],[7,16,"RULLDDDRURRRDDDRUUUUUULDDLUULLLLDDDDDDRURDRRUULD",[0,11,26,37,48],[56,86,61,92,60,51,22,64,35,34]],[7,38,"RDLLUURRRDDRUUUULDLUURRULLLDDDLUUULLDRDLDDDDRUUU",[0,12,19,23,31,39,48],[72,20,78,52,30,66,65]],[7,12,"DDDLULURUURRDDDDDDLULDLUULLDRDLLUUURRULLUURDRRUL",[0,4,11,29,48],[49,36,37,56,31,17,65,88,20,46]],[7,18,"URRULLLDLULDDDRURDRDRUURDDDDLULDLUULDDLLURULUUUU",[0,9,10,17,32,48],[88,27,9,74,50,67,25,72]],[7,12,"LDRRUULLLLLLDRRRDLLLDDRRDLLDRRRURDRRULURULLDLULL",[0,1,7,16,25,43,48],[7,42,64,90,17,48,75,20]],[7,38,"RULURRRDLDRDLLLLULDLUURRUULDLUUURDRURDDRUURRDDLU",[0,5,16,27,35,47,48],[70,36,45,44,60,64,86,51,6,37]],[7,4,"LDRRURDDDDDDLLLLLLURRRRRULLURRULLLDLUURULLDDDDRR",[0,17,31,48],[42,14,80,30,63,4,37,59]],[7,42,"UURDDRUURDDRRRULLURRUUUULDDDLUUULLLLDDDRUURDDRUU",[0,9,13,18,26,29,48],[48,20,8,5,32,70,30,74,45]],[7,0,"RRRRDLLDLULDDDDDRUUURRURDRUUURDDDDLDRDLLLLUURDRU",[0,16,24,42,47,48],[32,74,53,1,16,22,5,69]],[7,12,"LDDLUUULDLULDDDDDDRUUUURDDDDRRULURRDDRUUULURUULL",[0,16,23,30,33,48],[6,20,41,86,17,78,49]],[7,36,"LDRRRRURDRUULLURRUUULLDRDLLUULDLULDDRDLDRRDRUULU",[0,13,14,22,41,48],[67,38,24,77,60,48,44,6]],[7,0,"DDDDRURDDLLDRRRUURRDLDRRUUULLLUULDLUURRRDRURDDLL",[0,17,21,35,36,48],[49,14,23,80,57,31,74,32]],[7,36,"LDRRUUUUULDDDLUUUURRRRDLDRDLDDDRURDRUUUUUULDDDDL",[0,9,13,48],[38,18,50,66,5,67,8,57]],[7,0,"DDDDDDRRRRURDRUULURUUULLLLLDRRRRDLLLLDDDRRULURRD",[0,11,27,33,39,48],[50,75,42,21,58]],[7,30,"LLDDRURDRUUULLLURULURRDDRUURDDRUURDDDLLDRRDDLLUR",[0,2,6,31,33,48],[47,67,55,3,53,76,16,35,34]],[7,20,"LURULLDDLLDRRRRDDDLLULDLULDLUUUUUURRRDLLDDDRRRRD",[0,11,25,37,48],[35,65,66,78,86,36]],[7,0,"DDDDRDLDRRRULURULLURRULLURRRDDRUURDDDDLULDDRRDLL",[0,15,30,38,40,48],[0,76,79,63,33,57,8,19]],[7,0,"DRURRRDDRUURDDDLLDLUUULDDLULDDRRDRRRURDDLLLLLULD",[0,10,18,22,37,48],[60,24,45,72,42,59,15,37]],[7,42,"RRUURDDRURDRUUULDLUULDLUULDDDDLUUUUURRRDRURRDLDR",[0,15,20,23,48],[6,18,58,74,30,67,71,50]],[7,14,"RULURRRRRRDDDDDDLUUUUULDLULDDDLULDDDRURDRRULURUL",[0,18,30,42,48],[37,32,29,20,11,16,86,64,44]],[7,10,"LURRDDRUURDDDDDDLUUULDDDLUULDDLLURULUUUURDDDRRUL",[0,7,14,21,35,48],[92,14,7,62,45,42,38,88,57,47]],[7,2,"RDLDRDLLUUULDDDDRDLDRRRRRRULLLLURRUURDDRUUUULLDR",[0,3,28,36,40,46,48],[33,64,72,63,65,28,5,30]],[7,0,"RDLDRRUURRRRDDLDRDLDRDLLLLLLURULURRRDLDRRUUULURR",[0,2,21,30,48],[31,78,62,7,75,63,50,32,72,1]],[7,28,"DDRUURRUUULLDRDLLUUURRRRDDRUURDDDDDDLUUULDDDLLUR",[0,9,15,35,40,46,48],[63,19,22,20,32,56]],[7,0,"RDLDRDLDDDRRRRULLLURRULUUURRRRDDLULLDRDDRDDRUUUL",[0,15,26,37,48],[29,47,80,39,61,16,41]],[7,28,"UURULURRDDDLDRDLLDRRRUUUUUURDRURDDLLDRRDLLDDRURD",[0,8,15,34,36,48],[46,59,73,42,25,67,69,51,15]],[7,22,"DDRRRRURDDLLLLLLUUUUUURRRRDRURDDDLULLULLDRDDRRUL",[0,5,29,41,44,48],[42,64,49,53,8]],[7,18,"UULDDLDRRRUUURDDDDLDRDLLUULLLUUURULLDDDDDDRURDRU",[0,20,29,38,45,48],[74,18,51,69,22,44,34,4]],[7,30,"DRRDLLLLURULUURDRUURDDDRURDDDRUUUULLURRULLLLLDLU",[0,48],[5,78,27,25,15,32,65,72,64,46]],[7,10,"ULLLDRRDLLDRRRURURDDLDDLULLLDDRURDRRRRULURUUUULL",[0,17,26,48],[69,61,21,17,79,31,5,20]],[7,32,"UUURDDRDLDRDLLULDLLLUURDRURULLLURULURRDDRUURRRDD",[0,3,23,27,29,48],[15,90,3,20,16,75,35]],[7,18,"RULLDLULLURRRRRRDDDLDRDDLULDLLLLURRRULLLUURDRRRD",[0,48],[33,76,11,59,37,55,15,50,47,38]],[7,44,"RULLDLUUUURDDRRRURDDLDRRUUUULLURRULLLLLLDRRRDLDR",[0,18,22,30,48],[49,80,17,19,76,25,35,30]],[7,12,"LDRRUULLLLLLDRRRDDRRRDDDLUULDDLLLLUURULURRDDRDLL",[0,2,7,11,29,39,45,48],[70,31,39,53,77,92,43]],[7,48,"UUULDDDLUULLLDRRDLLLUUURRRRUURDRUULLLDDLUULDDLUU",[0,13,17,40,48],[49,41,14,73,30,11,94,76,18]],[7,6,"LLDLULDDLUULDDDRDLDDRURDRRULULURURRDLDRDDRUUUUUL",[0,17,31,48],[48,13,16,18,77,6,52,66,44]],[7,12,"LDRDDDLLURULLLLURULURRDDRUURRRDDDDDDLLLLUULDDLUU",[0,17,19,25,48],[11,66,60,25,80,86,72,64,4]],[7,0,"RDLDDDDDRUUUURDDRUUULURRRRDDDDDDLUUUUULDDDDLLDRR",[0,13,17,29,39,48],[24,19,56,78,16,28,77]],[7,20,"DDDDLLURUUUURULLLLLLDDDRUURRRDDDLDDLLLUURDRUUURD",[0,24,40,46,48],[28,60,52,80,73,81,44]],[7,32,"DRUUUULLDRDLDLLDDLUUURRUULDLUURRRRRRDDDDDDLLLLUR",[0,10,16,27,48],[46,18,29,11,5,81,86,50]],[7,48,"UUUULURULLLLLLDDDRUURRRDLDRRDLDRDLLLLLUURDRRULUU",[0,18,29,40,48],[73,75,19,39,36,67,94,62,32]],[7,32,"RRUUUULDDDLUUULDDLUULLDRDLDRRRDDRRRDLLLLUULLDRDL",[0,17,20,32,48],[79,36,59,15,3,8,72,69,86,4]],[7,24,"LDRRURDRUUUULDDLLLLURRRULLLLDDDRDLDDRURDRRRRULLL",[0,1,7,19,23,48],[49,59,8,58,74,69,37]],[7,48,"LURUUUUULLLLLLDRRDLLDRRDRDLLULDDRRRRUURUUULLDDRU",[0,19,25,29,41,48],[45,31,18,83,36,15]],[7,2,"RRDRURDDDDDDLLLLULDLUUURDRUULLUURDRRDRRDDDLLUURD",[0,23,31,48],[64,80,44,29,25,35,60,59,46]],[7,36,"RURDDLLLUURULURRDRUULLLURRRRRRDDLDRDLDRDLLUUUUUR",[0,37,40,44,48],[50,62,7,20,17,49,73]],[7,2,"LLDRRDDLULDDDDRUURRRULURULURRDDDDDLLLDRRRRUUUUUU",[0,7,10,26,38,48],[56,66,46,21,5,49]],[7,6,"DDDDDDLLURUUUUULDDDDLDDLLLURRUUULDDLUUUURDRURDDD",[0,5,15,22,31,36,48],[81,20,19,75,73,17]],[7,2,"RDLDRRUURRDLDRDLLDDRURDDLLLUUULDDDLLURULURULUURD",[0,2,21,31,48],[48,44,58,64,22,53,27,5]],[7,40,"URDDLLUULLURRUURDDRUUULLLLLLDDDDDDRRRULLUUUURDRU",[0,1,10,18,38,48],[58,50,30,11,35,51,64]],[7,0,"RDLDDDRDLDRRRRULLUULURRDDRUUURDDDDDRUUUUUULLLLDR",[0,29,37,48],[75,16,20,64,21,19,72,48,42,77]],[7,10,"LLDDDLUUUURRRRDRURDDLLDRRDLLLDRRRDLLLLLLURRUURUL",[0,5,24,29,39,48],[41,3,5,79,25,34]],[7,18,"DRUULLDLLDLUUURDRURRRRDDDDLDRDLLUULULDDRDLLUULDD",[0,10,17,36,48],[18,53,81,36,72,64,90,45,34]],[7,16,"UURDDRRULURRDDDDLULLLDRRDRRDLLLULDLLURULURULUURD",[0,4,7,16,23,48],[72,11,33,44,24,67,88,61]],[7,40,"RDLLUULDDLLLURRULLURRRRRDRUULURULLDDLLLLURRRULLL",[0,11,16,19,25,48],[17,27,19,22,6,76]],[7,0,"DDDRURRULLURRRDRURDDLLDDDLUULDDLULDDRRRRRRUUULDD",[0,7,11,33,45,48],[33,23,28,60,75,62]],[7,24,"LUULDDDRRRDLLDRRRRULURUUUULDDDLULURULLLLDDDDDDRU",[0,3,21,33,48],[70,48,72,61,38,63,69,22]],[7,28,"RRUUULDDLUUURRRRRRDDLLDRRDLLDRRDLLLLLLURRRUUUURR",[0,5,9,25,48],[25,69,59,67,9,39]],[7,0,"RRDLLDRRDDRDLLUULDDDRRRRURDRUUULDLULUUURRDLDRRUU",[0,11,16,41,44,48],[62,75,1,67,66,29,18]],[7,24,"UULLDRDLDRDDRRRRULLLURRRULLUURDRUULLLLLLDDDDDRDL",[0,4,18,21,26,48],[20,11,71,9,24,31,51,56]],[7,10,"RRDDLULDDLULDDRRDLLLUUUURRULLURRRRRRDDDDLLDRRDLL",[0,4,15,41,48],[15,90,56,76,63,48,52,33,79]],[7,44,"UULURULURRDRDLDRRDLLDRRRUUULURUULDLULLLLDDDDDDRU",[0,12,21,29,48],[20,46,3,65,42,14]],[7,40,"RDLLULDLULDLUUUUUURRRDDRRDLLLUULDDDRRRRRUUUULLDR",[0,25,31,39,48],[63,11,30,47,65,90,86]],[7,38,"RRRDLLLLULDLUURRULLUUURRRDLLDRRDDRRRUULDLUUURDRU",[0,25,29,38,41,48],[74,63,67,43,45,25,59]],[7,32,"LDLULDDLUUURULUURDRURDDLDRRURULURRDDDLDRDDLULDLL",[0,12,22,25,48],[86,14,24,80,75,72,6]],[7,10,"LURRDRURDDLDRDLDRDLLLLURRUUULDDLLDDLUUURRULLUURD",[0,22,28,34,48],[14,56,23,70,69,41,31,2]],[7,24,"LDDDRRRRULLLURRRUULURULLLLDLULDDDDDDRUUUURRURDDR",[0,19,39,45,48],[70,39,77,60,2,79,51,49]],[7,26,"LLLDDLLDRRRRRRULLLURRRUUUULLLDRRDLLLUULLDRDLDRDL",[0,13,28,33,48],[4,74,44,57,15,67]],[7,12,"DDLUULDDLUULDDLDDDRRULURRRDLDRRRULURUUUULLLLLLDD",[0,20,23,29,48],[51,45,47,63,69,22,18,7,30]],[7,20,"DDLLDLUUURDRUURULLDLULLLDRRDLLDRRDDLULDDRRRRRURD",[0,5,12,48],[60,11,75,15,69,33,45,48,23]],[7,46,"RRUUUUUULDLULLLLDDDDDDRRRUULDLUUUURRDRRDDDLUULLU",[0,10,21,34,41,48],[47,81,75,3,49]],[7,46,"RRUUUUUULLLLLDDDRUURRRDDDDLUUULDDLLDRRDLLLUUUUUU",[0,18,27,30,35,38,48],[45,90,16]],[7,26,"UUURDDDDLDRDLLLLLLUURDRRRUULDLUURRUULDLULLDRDDLU",[0,48],[3,22,35,73,64,46,4,63,43]],[7,10,"LURRRRDDDDLLURUULDLDDDRRRDLLLLLLURRUUULDDLUUUURD",[0,12,16,22,48],[69,44,2,20,74,79,57,28]],[7,8,"LURRDDLLDRRDLDRRRRUUUULDDDLUUUURRRDDDDDDLLLLLLUU",[0,7,22,27,48],[60,79,61,73,15]],[7,4,"RRDLDRDLLLLLUURDRRULULLLDDDDDDRUURDDRRRRULLLURRR",[0,12,19,48],[79,30,45,81,51,70,27,72,60]],[7,22,"RRDLLDRRRUURDDDRUUUULURULLLDRDLLUULLDRDLDDDDRRRR",[0,2,4,21,28,30,48],[70,78,31,37,16,3]],[7,18,"UURRDLDRDDDDLUUULLLLUURDRUULLLDDDDDDRUURRRDLLDRR",[0,3,11,22,25,48],[36,61,45,86,63]],[7,32,"UURDDDDRUUUUUULDLULLLLDDDRRULURRDDDLLLDRRRRDLLLL",[0,27,30,48],[45,66,64,50,20,8,78,61,75]],[7,4,"RRDDDDDDLUULDDLLLLUURDRRULURRRUULDLLURULLDDDLUUU",[0,12,21,32,48],[16,52,45,62,28,30,78,0]],[7,4,"DDRUURDDDLLLULURULLLDRDLDDRURDRRRDLLLLLDRRRRRRUU",[0,14,17,33,39,48],[15,42,77,22]],[7,22,"URDRUURULLDLULDDDDRRRRRULURUURDDDDDDLULLLLLDRRRR",[0,5,12,25,43,48],[32,18,8,51,44]],[7,16,"DRRRRDLDRDLLLLLLUUUUUURRRRDRURDDLLLULLDDDDRRRULL",[0,5,8,33,48],[51,63,5,56,58,8]],[7,6,"LLLDRRRDDDDLUUULLDRDDLULLURULURULLDDDDDDRURDRRRR",[0,4,10,17,21,28,48],[74,83,14,42,3,61]],[7,8,"RRDLLDDDRRULURRRRUUULDDLUULLLLDDDDDDRRRRUURRDLDR",[0,3,10,16,19,41,48],[39,62,42,8,83,49]],[7,30,"ULDDDLUUUUUURDDRRRRDDLULDDLDRRURDRUUUUUULDLLLURR",[0,21,23,32,48],[56,86,66,31,28,7]],[7,36,"UURRDLDRDLLLUUUUUURRDLDRRUURDDDDDDRUUUUUURDDDDDD",[0,4,7,21,23,27,35,44,48],[3,38,75]],[7,10,"DLULDDRRDRRRUULDLUURRULLLLLLDDDDRRDLLDRRRURDRURD",[0,3,12,19,48],[36,27,48,11,57,65,18,94]],[7,12,"LLLLDDRURRRDLLDRRDLLDLLLURRULLUUUURRRRRRDDDDDDLL",[0,6,11,13,25,27,48],[73,65,45,14,79]],[7,26,"ULLDRDRDLLULLURUURRRURDDDDDDLLLLULDLUUUURULURRRR",[0,4,13,25,37,48],[23,61,5,24,15,66]],[8,31,"ULDLLDRRRDLDRDLLUULLDRDLLLLURRUURULLDDLUUURULURRDDRUURRRRDLLLDR",[0,8,17,21,23,28,34,39,45,51,57,62,63],[35,59,75,106,17,20,99,31]],[8,31,"LLLDRRRDLLLDRRRDLLLLUULURULLDDDRDLLUUUUUUURDDRUURDDRRRRULLLURRR",[0,4,6,11,16,21,26,33,39,46,54,63],[109,82,13,48,6,36,85,2,45]],[8,30,"LURULURRDDDDDLULDDRRDLLLLLURRUUULDDLLDDLUUUURDRUURRUULDLULLDDRU",[0,7,14,15,20,26,31,36,40,45,50,55,61,63],[69,70,96,28,21,60,8]],[8,23,"DLUURULLLDRDLLDLUURULLLDRDLDRDLDDDRRULURURDDDRRRRULLURRULLULDDD",[0,9,12,15,20,28,36,44,52,59,63],[116,100,75,61,95,85,34,84]],[8,44,"DDRURDRUUULDLULURRRULURULLLDRDLLUULDLULDDRRDLLDRRDLLDDRURDRUUUU",[0,5,11,13,17,21,27,30,34,38,45,49,56,63],[96,35,68,114,83,54,33,2]],[8,62,"RULURUUUUULLLLLLDRRDDDRUUURRDLDRDLDDDLLLLLURRRRULLULDLUURRULLUU",[0,8,16,22,29,36,44,48,54,59,63],[72,22,59,106,82,40,73]],[8,59,"UURDDRURDRUULLUURDRUULLLLURRRRULLLLLLLDDRURDDRRDLLLULDDDDRRULUR",[0,7,8,15,22,25,30,38,47,53,59,62,63],[73,77,25,60,3,74,33,69]],[8,63,"LURUUULDDLUUUURDRUULLLDDLUULDDLUULDDDDDDDRUURDDRUUULLURRRDDDRDL",[0,7,8,14,17,24,29,34,39,45,47,54,63],[55,84,37,32,122,96,18,6]],[8,49,"ULDDRRUUURDRUULLUULDDDLUUUURRRRRRRDLLLLDRRDRURDDLLDRRDDLULDLULD",[0,2,6,13,18,22,26,31,40,43,45,54,63],[9,70,122,56,11,118,93,77,84]],[8,49,"DLUUUUURRULLURRRDDRRULURRRDLDRDLDRDLLDRRDLLLLLURRULULDLUURRRDRU",[0,9,12,20,23,29,35,41,47,52,55,63],[107,74,93,31,104]],[8,24,"UUURRRRRDLDRDLDRRUUUURDDDDDLDRDLLLURULLLURULURULLDDDLDRDLDRRRUL",[0,9,15,21,26,32,43,44,47,55,63],[75,21,101,95,90,41,118,38]],[8,53,"LDRRRULURULURULURULLDDDDDLUUULURULLDLULDDDDDRRDLLDRRRUUUULULDDR",[0,5,11,13,15,25,35,46,49,56,63],[100,102,56,19,8,32,81,31,101]],[8,36,"DRURDDDRUUUULLURRUULDLLLLDRRDLLDRDLDRRRDLLLLLURULURULURULURRRRR",[0,7,14,20,26,28,35,39,43,48,52,56,63],[91,57,29,55,90,66,86]],[8,2,"RRDLLLULDDRRDLLDRRDDLULDDRRRUUUUURDDDDDRURDRUUUULDDLUUUUURDDRUU",[0,10,20,23,28,34,41,48,57,60,63],[92,35,93,65,72,51,7]],[8,13,"RRULLLLLDLULDDRDLDRRUURURDDLDRDLLLLDDRURDRURDRRRUULDLUUUURRDDLU",[0,9,18,25,30,34,40,47,60,61,63],[16,31,29,108,109,114,33,68,89]],[8,16,"UURRRRDLLLDRRRDRDLLULDLULDDDDRUURDDRUURRRDLLDRRRUUULURUUULLDDRU",[0,5,10,17,23,29,35,41,45,56,61,63],[114,8,75,100,68,50,98,63,73]],[8,31,"LDLDDLUUURULLURRRDRUULLLLLLLDDRURDDRDLLULDDDDRUURRDLDRRRRRULURU",[0,5,13,19,28,37,41,46,51,57,63],[72,50,80,95,3,16,98]],[8,31,"DLULDLUULDDDRRRRDDLULDLULDLLLUURDRUULLUUUURDDDRUUURDRURDDRRULUR",[0,1,8,14,21,25,34,44,47,55,63],[43,96,45,6,26,101,56,67,91]],[8,2,"LLDRDLDRDLDDDRRULURRDDRRRRUULDLLURURRUUUULLDRDDLULUULDLDDDRRULU",[0,8,15,18,21,26,32,43,48,54,60,63],[34,79,102,55]],[8,39,"ULDLLURURRUULDLULLDRDLLUULLDRDDDDDRUUURDDDRURDRURDDLLLLLLLUUUUU",[0,9,15,24,29,34,38,44,53,63],[109,9,103,18,47,20,54]],[8,55,"DLULDLULDLUULDDLUUUUUUURRRRRRRDDDDDLUUUULDLULDLULDDDRURRRDDLLUR",[0,10,21,31,42,46,53,56,61,63],[95,3,58,74,11,98,89,76,9]],[8,53,"RUUULDLLDDDLLLUURDRUUULDLUUUURRRDLLDRRDRUUURDDRUURDDDDDDDLLLUUR",[0,6,19,26,33,36,40,45,47,55,63],[74,118,90,65,28,82,84,35]],[8,5,"LLLDRRRDLDRDLLDRRRUUUUURDDDDDDDLULDLULDLULDLUUURDRUURULLUULDDDR",[0,8,14,19,25,31,38,42,47,49,54,63],[92,83,18,122,54,74,21]],[8,43,"DRUUUUURDDDRURDDLLDRRDLLLLLULDLUURRURULLDLUUUURDDRRULURRRRRDLDR",[0,7,17,22,28,29,37,42,48,51,54,63],[31,48,75,109,88,105,45]],[8,12,"RRDRUULLLLLLLDRRRDRRDRRDDDDLULDLLURULLLDRDLLUUURULURRDDRURDRRDL",[0,3,12,19,24,29,34,39,41,47,53,63],[22,73,56,76,70,105,66,71]],[8,51,"RRRRDLLLLLLLUURDRUULLURRUULDLUURRRDRURRRDLLDRRDLDRDLLLURULULDDD",[0,3,15,17,26,35,44,54,57,59,63],[36,87,35,34,74,25,51,29]],[8,30,"DLUUULLURRRRDLDRDDDDDLLLURRULLLLLDRRDLLLUUUURDRURDRUULLUULLDDRU",[0,1,7,15,23,28,33,36,43,51,57,63],[13,118,34,69,31,33,37]],[8,15,"ULDDRDLDRDDDLUULLLDRRDLLLUUURRRUULLLURRRULLLLLDRDLDDDDDRUUUURRR",[0,9,18,21,29,37,39,46,54,63],[73,26,17,75,106,58,18]],[8,33,"DLUURRDDRUURRUURDDDDDLUULDDLLLLDRRRRRRRUUUUUUULLLLLDRRDLLLLUURD",[0,7,15,22,24,37,44,51,55,63],[19,82,68,83,85,2]],[8,54,"RDLLUULLURRRDRUULLLLURRRRUULDLULDLULLLDRRDLLDRRDDLULDDDRRRRULLL",[0,8,12,20,25,30,35,40,43,49,51,59,63],[93,41,3,10,25,47,76]],[8,3,"RRRRDLDRDDDLUULUULDDLDRRDLDRRRDLLLLLURULULURURULULLDRDLDDDDDRUU",[0,10,17,25,30,36,47,55,63],[95,4,48,114,102,26,103]],[8,6,"LLLDDLUULLDRDLDRDLDDDRRULURRRDLDRRUURDDRUUUULDLLLLURRRULURRDRUU",[0,7,14,21,29,32,35,39,45,49,61,63],[20,75,69,50,38,96,4,17,99]],[8,16,"RULURRRRDLLDRDLDRRDLLLUULDDDDRURDRURDRRRUUUUULDDDDLUUULURUURRDL",[0,8,16,19,24,34,39,45,52,56,63],[3,114,5,90,17,38,87,18,24]],[8,33,"URDRUURDDRRULURRDDDLLLDRRRDLLLLUULLDRDLLUUUUURRULLURRRDRURDRRUL",[0,6,10,14,22,26,35,37,43,50,63],[59,102,5,69,37,6,19]],[8,37,"UURUURDDDLDRDDDLLURULLDDLLURULUURDRUUURULLLDRDLLUULDDDRDLDRDLDR",[0,16,24,33,44,46,50,63],[10,50,81,63,102,104,56,91,38]],[8,16,"DDDDDRRRUULDLUURRRRDLDDRURDRUULURUUUULLLDDRURDDLLLLLURRUULDLULD",[0,10,13,27,34,42,47,52,63],[32,93,104,13,21,79,19,74,102]],[8,21,"DDRUUULURRDDDDDDDLLURULLLDRDLLULDLUUURDRURRULLUURDRUULLLLDDDRUU",[0,7,22,30,38,44,46,50,60,63],[120,36,72,66,108,83,58]],[8,63,"LLLLURRULURRDDRUUUUUULDDDLLULDDDLLDRDLLUUURRULLURRULLURRRDRURDD",[0,4,9,15,24,34,36,49,63],[49,3,20,23,54,106,19,26,52]],[8,58,"RRULLLDLUUURDRRULURULULDDLUUURRRDRURDRURDDDLULLDRDLDRRURDDDLLUR",[0,2,11,15,25,38,45,52,61,63],[43,10,34,58,63,93,54]],[8,17,"UULDDDRRRRUULDLUURRRDDRUURDDDLDRDLDRDLLLLLLLURULURRDDRUURDDRUUU",[0,9,15,30,38,46,53,56,59,63],[38,10,16,26,106,20,98,74]],[8,11,"ULDLULDDRRDLLDRRRRULURRRULLURRRDDDLLDRRDLDRDLLUULDDLUULLLDDRRUL",[0,12,18,25,28,36,46,56,61,63],[77,55,21,36,120,90,86,35]],[8,54,"DRUUULDLLDRDLLLURULLDDLUUUURDRUUULDLUURRRRDLDDDRUURUURRDLDRDLLD",[0,6,11,17,22,28,30,36,43,48,53,63],[34,73,75,5,103,114,16,26,91]],[8,29,"DLLDLDRRURDRUUURDDDDLLLLLLLURULURRULLUUURRDLDRRDRURRRULLLLURRRR",[0,6,15,24,34,39,45,54,63],[57,27,4,82,73,109,55]],[8,21,"RULLLURRRRDDDDDDDLUUUULDLUULDLDRDLDRRURDDLLLLLURULURULURRUULDLU",[0,5,10,16,27,35,39,49,60,62,63],[69,122,18,76,50,74,75,66,44]],[8,18,"ULDDRRDLDRDDLULDLUURULUUUURRRDDRDDRDLDDRURDRUULURULLUULURRRDDLU",[0,8,15,21,28,36,38,48,55,63],[51,122,45,42,85,5,53,6]],[8,50,"DLLURULUUURULURRDRURRRRDDDDLUUULLDRDDDLDRRURDDLLLLUULURRULULDLD",[0,14,28,31,44,52,60,63],[53,81,102,116,3,11,72,4]],[8,27,"RDLDDLLURULLDDDRRRRUURRDLDRRUUULLUUURDDRUUULLLDDLUULLLDRRDDLULD",[0,7,10,23,36,40,49,59,63],[92,77,55,17,36,120,22]],[8,41,"DRUUUULUULDDDRDLDDDRRRRRURDRUULLLDLUURRRRULLURRUULLLLLDRDDRUURR",[0,8,15,23,31,35,44,53,55,63],[61,52,38,22,101,59,96,93,45]],[8,52,"UULURRDRUURDDDDDLUULDDLLUULLDRDLLUUUUUUURDDDDRUUUURRRRRDLLDLLUR",[0,3,10,19,28,30,37,44,56,61,63],[102,69,106,72,64,32,75,108]],[8,46,"DLULDDRRRUUULLLURRRULURULLLDRDLLDLLDDRURDDDLULDLUUUUUUURDDRURUL",[0,5,13,21,28,37,40,49,59,63],[16,64,90,5,25,75,85,43]],[8,6,"LLLLDLULDDDRURDDLLDDDRUURDDRUURULURULURRRDLDRDLDDLDRRRULURUUUUU",[0,6,11,13,19,25,26,33,41,45,51,63],[80,51,106,72,67,57,40,45]],[8,30,"RDLLLURUURDRUULLLLLLLDDDDDRUURULURRRDLDDLDRDLLLDRRRRRULURRDDRUU",[0,9,12,18,25,31,37,42,54,56,63],[81,59,101,13,45,36,102,122,32]],[8,49,"URDDLLUUUURDRUULLUURDRURRRRRDDLULDLULDDDRURDDLLDDRRRRUUUULDDDLL",[0,2,12,17,23,34,36,42,48,58,63],[68,28,71,80,11,19,33]],[8,2,"DLULDDRRRDLLLDDDDRUUURRRUURDRUULLLURRRRDDDDDLULDLLLDRRRRRDLLLLL",[0,8,16,29,35,43,52,57,63],[72,33,19,90,95,56,37]],[8,15,"ULDDRDLLUUULLDRDLLLURULLDDDRDLDRDLDRRRULURULURRDRDLDDRURUURDDDL",[0,14,19,22,30,39,45,54,63],[81,61,74,49,23,82,24]],[8,2,"LLDRRDDLULDDRRDRRRDLLLLULDDRRRRRRRULURUULDLULDLUURULURRRRDLLDRR",[0,7,9,19,24,35,37,43,50,63],[73,36,31,3,24,23,47,11]],[8,51,"UULDDLUULDDDRRRRUURRDLDRRUUULLLURURDRUUULDLULDLULLLDRRDLLDRRRUR",[0,2,5,8,20,22,28,35,37,45,53,59,63],[24,103,75,25,10,5]],[8,3,"RRRRDLLLDRRRDDDDDLLURULURULLDDLDRDLLLLUURDRUURUUULULDDRDLDLUUUU",[0,5,9,14,19,26,31,34,41,43,53,63],[32,38,21,77,35,0,48,108]],[8,4,"RDLLULLLDDDDDDDRURDRRRRRUULDLUUURDRUUUULDDLLLDRDDDLUULDLUUUURDD",[0,1,9,18,25,32,38,51,56,63],[53,27,32,3,109,60,77,36]],[8,12,"DRURRULLLLLDRDLLUULDDDRDLDRDLDRRRRUULDLUUURDRURRURDDLLDDDRUURDD",[0,5,14,24,30,37,42,49,56,63],[82,2,24,59,108,101,21,73,22]],[8,54,"LURULLURRUULDLULDLULDDLUUURRRRRRRDDDDDDDLLLLURULUULDLLDRRDDLLUR",[0,1,9,17,31,46,50,54,60,61,63],[54,3,11,32,75,105,38,41]],[8,37,"UULDDDDLUUUULURULLLDRDLDRRDLLDRRDLLDRRRRRRRULLURRULURULURULLLDR",[0,2,7,16,26,28,33,36,49,56,63],[58,3,109,6,93,34,23]],[8,53,"RURDDLLLUURURRULLURRUULDLULLLLLDDRURRRDDDLLLDRRDDLULDLUUUURRRUL",[0,13,17,25,33,44,46,54,63],[10,91,54,114,27,69,79]],[8,63,"LLLLLLLUUUURDDDRUUUULLUURDRURDDRRULURRRDLDRDDLLDRRDLLLLURULURRR",[0,12,16,22,28,35,48,55,59,63],[91,25,42,72,11,22,19]],[8,59,"UUURDRURDDLLDRRRUUUUUUULLLDRRDDLULDLLURUULDLULDDDDDRDLDRRUUULUU",[0,3,12,24,30,37,41,54,63],[21,42,84,89,25,61,28,22,81]],[8,14,"RULLDDLUULDDLLURULLDDDDDRRULURRRRRURDDDDDLLLUURDRUULLLDDDLLLURR",[0,13,26,35,41,46,49,56,63],[4,13,53,8,24,99,16]],[8,43,"LDRDLLLURULURRURDRDDDRRRULLUURDRUULLLURRULLLDLLDLUUURDRURRRRRDD",[0,3,16,26,37,40,49,56,63],[61,98,76,87,19,95,102]],[8,0,"DRURDRURRRRDLDRDLLUULDLLDLULDDDRDLDRRUURRDLDRRRRUUULDDLUULULDLL",[0,6,14,20,26,38,42,51,55,63],[11,100,56,70,48,42,0,34,82]],[8,24,"UUURDDDDLDDDRUURDDRURDRURDRUUUUULLURRULLLLLDRRDLLDRRDRURDDLLLUL",[0,8,17,34,43,46,49,55,63],[118,108,98,91,56,29,2]],[8,37,"DDRUUULURULURRDDDDDDDLLLULDLLLUURDRURRULLUULDDLUUUURDRURRDLDRDL",[0,7,20,33,39,47,54,61,63],[24,44,19,32,118,82,90]],[8,49,"RRRRULLURRULLUURDRRDRUUULDLULLLLLDRRDLLDRRDDLULDDDRRRRRRRULURUL",[0,5,7,9,13,20,28,37,50,63],[51,38,35,66,106,17,29]],[8,45,"URDDLLDRRRUUUUULDLUURRULLLLLLLDDDDDRRDLLDRRRUURUULDLLURULURRRDL",[0,11,22,29,37,49,54,62,63],[21,76,61,118,31,83]],[8,23,"DDLUUURULLDDLUULDDDDRURDDRRDDLLLLULDLLURULURULUUURRDLDRDDDRRDRR",[0,6,12,15,23,29,35,44,51,63],[109,91,73,26,16,60,87]],[8,59,"LLLUUUUURULURRRDDDRUUURDDRUURDDDDDDDLUUUULDDDDLULLLURRRULLLURUU",[0,9,18,22,28,35,41,53,63],[45,90,71,80,26,69,48,10,18]],[8,23,"DDDLDRDLLLLLLLUUUUURRRULLLURRRRRRRDLLLDRRDDLULLLLDDDRRRRULULDLU",[0,11,17,23,27,37,39,41,53,56,63],[106,72,48,85,86]],[8,28,"UULURRDDDRUUURDDDDLLLLUULDLUURULLDDDDRRDLLDDRURDRRRULLURRRRDLDR",[0,3,10,13,19,26,30,42,54,63],[52,84,111,68,65,85,105]],[8,20,"LDRDDDLLLURRULUUULDDLUUURRRDRURDRURDDLLDRRDLLDRRDDLULDLLLLLUUUR",[0,10,20,29,38,43,53,63],[93,79,5,16,86,88,27,6,52]],[8,27,"DRRRUUUURDDDDDLDRDLLLLURRULLLULDDRDLLUUUUUUURDDDRURRDRUUULDLLUR",[0,11,18,25,39,53,63],[28,116,53,51,106,107,2]],[8,42,"LDRRRDLLLLUUUUURDDRRDRUULLUULLURRRRRDLLDRRDRDLDDDRRULURUUUUULDD",[0,6,15,21,28,35,40,48,53,58,63],[5,26,60,96]],[8,60,"UULDDLULDLUUUUUUURRRRRRRDLLLLLLDDDDRUUURRRRRDLLLLDRRDDDRRULUURD",[0,12,25,36,44,53,63],[68,21,80,27,104,61,71,83,41]],[8,42,"DLUURRDDRRRULLURULURRUURDDDLDRDDDLLLLLLLUUUURULUURDRDDRUURRULLL",[0,2,7,11,18,32,39,47,55,63],[45,27,28,53,10,74,63,70,33]],[8,41,"DLDRRUUUURRDLDDDRUURDDRRULURUULDLUULURRDRUULLLLDDLLURULLDDDRDLD",[0,5,11,16,26,36,41,51,54,63],[76,102,95,82,106,50]],[8,16,"DDDDDRRULUUUUULURRRRDDLULDDRDLDRDDRURDRRULURULLDLUURRRUUULLDDRU",[0,7,14,21,31,45,59,61,63],[95,109,53,91,120,61,7]],[8,2,"DDLUULDDDDDDDRUURDDRRRULLURRURDDDRUUUULLURULLDDDLLLURRUUURRRRDD",[0,5,11,22,26,33,42,52,63],[16,55,56,114,90,98,18]],[8,2,"RRRRRDDDDDDDLUULDDLLLLLURRRRULLLLURRULURRRDLDRRRULURULLLLLULDDD",[0,7,14,15,22,29,38,48,55,63],[67,2,45,57,44,52,39]],[8,37,"LLLULDDRRDDLULDLUUUUUUURRRRRRRDLDRDDDDDLULDLUURRUULUULDDLULLURR",[0,5,12,19,33,46,53,60,63],[71,76,83,38,102,122]],[8,33,"UULDDDDDRRRRULUUURDDRUUUURDDDDDLDRRUUUUUUULLLDDLUULLLDRRDDDDLDR",[0,3,13,24,33,44,55,63],[22,13,86,56,104,36,41,80,120]],[8,19,"RUURRRDLLDRRDDDLDRDLLUULLLDRRDLLLLURULUUURDDRRRRRULLLLUURULLLDR",[0,10,18,27,30,39,49,63],[6,101,75,17,48,106,90,29,98]],[8,31,"UUULDDDDRDDDLUULULDDLULDLUUURDRURRUUULDDLUULLLDRRDLLDDDDDRRRRRU",[0,14,21,29,36,41,48,50,63],[26,48,82,108,86,59,100,52]],[8,54,"UUULLDRDLDDLLLLUURDRRULURULLDLUURULURRRDLDRRRULURRRDLDRDDDDDLLU",[0,5,18,26,33,40,46,48,55,63],[34,45,90,48,37,86,26]],[8,51,"UURDDRRDLLLLLLURRULLUURDRURRULLLLUURDRURDRURRRDDDDLUUULDDDDRRDD",[0,3,7,17,28,33,41,50,55,63],[83,69,64,2,67,23]],[8,56,"UUURDRUULLUUURDDRRDDDDLLDRRRRRRUUUUUUULDDDDDDLLURULURULURULLDLU",[0,12,19,26,40,47,54,63],[21,83,49,35,101,9,59,74]],[8,19,"RDDLULDLUURUURDRURDDRUURDDDDDDDLUUUULDDDDLLURULLLDRDLLUUUUUUURD",[0,3,7,12,18,29,37,43,49,52,63],[36,122,19,28,45,88,23]],[8,52,"UULULLUUULDDDDDDDRUUURDRDLDRRRUUURULLULLUURDRURRRDLLDRRDDDLDRDL",[0,9,18,21,27,39,51,63],[23,40,102,29,43,106,59,32]],[8,37,"RULUULDLULLDRDDRURDDDDRUURDDRUUUUULURULLLLLLLDDDRDLDDDRURDRUULL",[0,11,15,25,43,52,62,63],[66,85,60,122,40,22,26,41,118]],[8,40,"URDDLDRRRRUULDLUURULLLUUURDDRUURDDRDDRRULURULLURRRDDDDDDDLLURUL",[0,7,15,18,27,29,31,37,43,47,59,63],[99,77,109,91,40,51,101,60]],[8,60,"ULDLULDLUURRRRRDDRRUUUUUUULLLDLULLLDDRURDRRDLLLLDRRRRRUUURDDDDD",[0,18,27,37,44,49,56,63],[96,13,11,34,87,83,120,25]],[8,39,"UULDDDRDDLULDLLURURUULDLDLULURRURRURRULLLDLULLLDRRDLLDDDDDRRULU",[0,3,15,28,37,43,53,63],[100,55,43,116,17]],[8,37,"LURUULDLDDLLLDRRRRDLLLLDRRRRRUURDDRUUULURULURULLLLLLLDRDLDRRUUR",[0,1,5,14,18,21,32,43,53,63],[99,34,122,5,36]],[8,56,"RRRRRRRULLLURUURDDRUUUUULDDLUULLLDDLDRRUURDDDLDDLUULDDLUUUUURUL",[0,7,14,28,36,41,49,63],[74,82,19,102,80,56,1,95,26]],[8,13,"DDRDLDRRUUULURULLLLLLLDRRRRDLLLLDRRDRURDDDRRRDLLLLLLURRULLULDDD",[0,6,13,21,27,31,41,52,56,63],[80,60,39,107,52,31]],[8,18,"LDLUUURDRURDDRUURRRDDLULDDRRDDDDLLURUULDLLLLDRRRDLLLLUUURRURRDL",[0,2,11,21,23,34,38,44,48,55,63],[41,55,24,19,73]],[8,12,"DRURRULLLLLLLDRRRDLLLDRRDRURDRURURDDLDLLLLDLUULDDDRRRURDRURDRUU",[0,4,9,21,33,39,46,55,63],[37,5,73,52,82,22,122]],[8,21,"DLUUULLLLDRRRDLDRDLLUULDDDDDRURDRRRRRUUUUUUULLDRDDDDDLUULDDLULL",[0,4,14,22,30,36,42,54,63],[24,19,105,39,59,34,88]],[8,27,"DDDRUUURDDDRUUURDDDDLLLLLLLURRULLUUUUURRRRRDRURDDLLLLLDDLUUURRR",[0,11,16,23,30,40,50,55,63],[88,50,9,84,29,99,105,43]],[8,37,"LDDLLURULLLDRDLDRRRRRUURUULLLLLLURULURRRDLDRRUURRRDLLDRRDDDDDLU",[0,5,11,14,27,34,41,49,54,63],[18,99,92,3,6,70]],[8,46,"URDDDLULULDLLURULUUURDDRDRUULURRDDRUUULLLLLLLDRDLDRDLDRDLDRRRRR",[0,10,20,25,30,34,48,63],[87,3,104,49,92,82]],[8,13,"RDLDLUUURRRDDDLDRDLDRDLLLLLLLUUUURRULLUURDRURDDDDRRDLLLULDDRRRR",[0,5,8,21,35,51,57,63],[91,63,19,22,27,35]],[8,27,"LLUURDRURRRDDDLUULDDLLLDDRURDRURRRUUUUULLLLLLLDDDDDDDRRRRRURDRU",[0,4,13,25,28,43,53,63],[72,77,56,39,105,93]],[8,10,"ULLDRDLDDDDDRRRRRRRUUUULDDDLLLURRULLURRUURDRUULLLLDRDLLDLDRDDLU",[0,24,31,34,36,49,63],[41,64,40,13,45,101,80,9]],[8,28,"LLURRURULLDLULLDDDDDRDLDRRUURDDRRRRUUUUUUULDDLDRDDDLLURULLLLUUU",[0,2,7,17,28,43,50,56,63],[86,56,4,82]],[8,30,"LULDDRRDDDRUUUUULURULLDLULDDDDDDRURDDLLLULDLUUUURDDRUUULURULLDD",[0,3,9,23,34,46,59,63],[100,35,86,114,66,32,84]],[8,54,"LURUULDLDDLULLLDDRURDRRRRRUUUUUUULDDLLDLLURURRULLLDLULDDRDLDRRR",[0,6,15,25,35,41,47,63],[34,104,70,83,2,105]],[8,58,"RRULLUULDDDLUUUUUUURDRURRRRRDDDDDDDLLUULLURULLLURRURDRURDDLDRDD",[0,2,7,21,32,43,47,56,63],[68,56,38,80,61]],[8,13,"LURRDDDLULDDRRDDLULLUUUUULLLDRRDLLDDDDDRUUUURDDDDRURDRRRUUUUUUU",[0,7,9,16,30,32,38,44,53,63],[48,118,22]],[8,26,"ULDDRDRRDRUURULURULLDDDLUUUURRRRDDDDDLDRDLLLLULDLLURULUUUURRULL",[0,8,17,24,39,47,63],[102,107,67,109,60,3,56,36,19]],[8,49,"RRRRDLLLLLUUUUUUURDDDDDRRRRRDDRUUUUULURULLDDLDRRDLLLLURULUURRDL",[0,5,17,30,43,49,61,63],[96,31,23,71,122,43,50,54]],[8,20,"RDLLLDLULDDRDLDRRRULURURRDLDDRRRUUUUUUULLLLLDLULDDRRRURRRDDDDDL",[0,1,13,18,21,36,51,63],[50,55,28,60,33,19,74]],[8,39,"DDDLLLLLLLURRRRRRUUURULLLURRRULLLLLLLDRRRDDRRDDLULLUULLDRDLDRRR",[0,12,21,30,36,48,52,63],[27,72,50,29]],[8,9,"DDRRRRRDLLDDLDRRUURDDRUUUUUUULDDLLLLURRRULLLLLDDDDRRRDLLLDRRDLL",[0,7,14,37,50,63],[104,108,97,67,10,70,106,25,99]],[8,53,"DLLLLLURRRRURRDDRUUULLLULDDLLLURRUULDLUUURDRURDDRUURDRDLDRRUUUL",[0,3,13,16,30,36,38,50,63],[101,44,13,19,22,70]],[8,21,"URDDLLLDDLUUURRULLLDDLUUURRRRRRRDDDDLDRDDLULDLLLLLUUURDDRRRUURD",[0,9,15,22,30,38,54,62,63],[44,34,42]],[8,36,"DLLURULLUURDRUULLLDDDDRDLDDRRRRRRRUUULURUUULDDLUULDDDRDDRDLLLLL",[0,3,10,13,24,36,49,63],[48,103,44,22,10,63,92]],[8,9,"RRRRDDDRUUURDDDDLDRDLLLURULULDDDLLLURRULLURRURRULLLDLUUURRRRRRR",[0,7,11,22,34,38,41,48,53,63],[118,16,89,86,90]],[8,11,"LLDRRRURRDLDDDDDRRULURULURUUULLLLLLLDDDDDRUURRRDLLDRRDDLLLLURRR",[0,2,9,14,28,42,47,60,63],[73,82,74,90,44,85]],[8,51,"ULDLUURRRRRUUULDDLUULLLDLUURRRRRRRDDDDDDDLLURULLDDLLLLUUUURRURD",[0,2,13,18,24,33,43,46,63],[42,99,23,9,100]],[8,53,"URDDRUUULURULURULLLLDLULLDRDLDDDRDLDRRRULUULURURRURDDDLULDDRDDR",[0,13,26,39,50,63],[75,39,41,63,48,98,4]],[8,27,"DRUULLDLUURRRRDDRRULURULLLLLLLDDDDDDDRRRRRRRUUULLDLLLULDDRRRRRU",[0,2,11,15,21,35,50,54,63],[53,109]],[8,45,"LLLUULDDDRRRRRRDLLLLLLLUUUUUUURRRRRRRDLDRDDDLUULDLUURULLLLDRRDD",[0,6,15,27,40,45,59,63],[68,103,73,25]],[8,19,"ULLDRDRDLDRRURDDLLLLUULDDDRRRRRRRULURULURULLDLUURRRULLLLLLLDDDR",[0,3,13,22,34,46,63],[99,11,90,66]],[8,16,"DDRURDRRDLLDLULDDRRRURDRURDRUULLURRULLURRUULDLULDDDLUUULDDLULUR",[0,9,14,26,38,40,52,63],[36,122,61,89,24,118,48,29,66,59,79,37,88,101]],[8,47,"LLDRRDLLLUULLDRDLLLURULUURDRRULUULDLUURRRDDRUURRRDDLDRDLLLURUUR",[0,3,5,14,16,35,54,58,63],[47,33,29,58,35,16,53,34,81,6]],[8,39,"DDDLUUULDLDRDLLLURUURULLDDLDDLUUURULUUURRRRRRRDLLLLLLDRRRRDRURD",[0,11,16,21,29,38,48,55,63],[55,42,5,16,21,73,61,60,105,49,92]],[8,11,"URDDLLUULLDRDLDDDDDRUUUURDDDDRRRRRULLLLUUURDDRUUURULURRDDDLDRDL",[0,18,24,43,53,63],[105,89,72,100,68,107,114,27,58,4,17,8,95]],[8,47,"DDLULDLULDLLLUURDRURRULURUULDLDDLLURULUURDRURRRDDDDDRURULURUULD",[0,23,34,48,63],[88,89,34,7,108,104,122,2,10,101,68,96,42,93]],[8,61,"RRUULDLULDDLLURUURRRRULLURRUULDLULLLLLDRRRDLLLDDDDDRUURULURRRUU",[0,12,24,42,55,63],[17,9,19,86,61,10,73,109,79,27,80,64,114]],[8,63,"LURUUUUUULDDDDDLLURULLUURDRUULLLLLDDRURDDLLDDDDRURDRRRULLUULLDR",[0,12,24,27,36,38,49,55,63],[70,26,51,93,85,44,80,57,122,76,58]],[8,2,"DDDLUUULDDDDRRDLLDDRURDRUUUURDDDDRUURDDRUUULLURRUULDLLLUURDRURR",[0,14,28,36,37,57,63],[51,18,36,2,63,108,56,114,67,102,15,104,8,34]],[8,31,"LDRDDDLLURULUULLDRDDDLLLLUURDRRULULLURRURULLDLUURRRRRRRDDLULLDR",[0,8,11,27,32,47,63],[52,72,53,41,11,85,38,58,57,33,28]],[8,51,"DLLLURRUURDRUULLUULDDDDLUUUUURRRDDRRULURRRDLDRDDDDDLUUUULDDDDLU",[0,18,24,37,51,56,63],[36,64,99,70,22,41,20,31,53,42,118]],[8,17,"LDDDDDRRRRULLLURULURUURDDDDRRDDRRULURULLLURRRUUULDDLLURULLLLDLU",[0,11,22,31,42,63],[95,53,64,101,10,67,96,38,43,17,103]],[8,7,"LDLULLDRDLLUULLDRDLDDDDDRUUUURDDDDRRRRRULLULDLUUURDRRDRUULLURRU",[0,20,41,49,55,63],[15,73,18,40,98,100,82,47,86,27,4,41]],[8,7,"DDDDLUUUULDDLLDRRDLLDRDLLLURUUULURRRULLLLDDDRDLDDDRRRRRRULURRDD",[0,15,17,37,50,63],[103,77,26,66,50,74,35,87,124,42,84,85,32,104]],[8,62,"RUUUUUUULDDDDLUULURULLLLLDRRRDLLLDRRRRDDLULDLULDDDRURDRURDRUURD",[0,9,18,20,30,40,46,63],[7,100,77,3,85,89,84,42,75,37,10]],[8,56,"RULURRUUULDDLUUUURDRURRRDRURDDDDDLUUULDLUULDDDDRURDDRRDLLLLLURR",[0,17,34,47,49,63],[93,57,50,85,36,58,21,98,48,38,10,89,65]],[8,48,"DRRRURDRRRUULDLULLLDLULURRULLUUURRDLDRRDDRUUULURRRDLDDDRRULURUU",[0,25,50,55,63],[38,54,79,99,21,90,118,77,4,58,24,51]],[8,49,"UUULDDDDRRUURULURRULLLLUURDRURDRURRRDDLULDDRRDDDDLLLLURURDRUULL",[0,4,11,22,35,48,61,63],[76,104,109,13,100,25,55,19,87,40,47]],[8,35,"LDDLULDDRRRUURURDRDLLDRRRUUULURUUULLDRDLDLUUULLLLDRRRDDLLDLUURR",[0,18,36,42,48,56,58,63],[101,63,91,7,55,28,118,65,59]],[8,5,"LLLLLDRRDDLULDDRDLDDRURDRURDRURDRUULURULURUULDLDLULDDDLDRRRUULD",[0,13,26,48,55,61,63],[9,42,74,122,79,10,65,3,48,36]],[8,5,"DDRUURDDDDDLUULDDLULDDRRRRDLLLLLULDLUURRUURRUUULDDLUULLDRDDDLUU",[0,11,14,27,43,53,63],[4,44,56,38,48,39,91,26,86,114,65]],[8,63,"LLURRULLURRUUUULDDDLUUULDDLDRDLLUULURRULLLDDDRDLDRDLDRRRRUULLDR",[0,16,33,57,61,63],[6,67,21,69,42,56,24,10,98,79,91,109,36,66]],[8,40,"UUURDDDDLDRRURDRRULURUURDDDDRUUUUULURULLLLLLLDRRRRRDLLLDDDRURUL",[0,22,34,46,52,58,61,63],[106,50,31,39,105,11,76,116,17]],[8,49,"UUULDDDDRRRRULLURRUUULDDLUUULDLUURRRDRURRRDDLULDDDRURDDLLDRRDLL",[0,4,17,30,45,53,57,63],[25,42,50,58,71,11,101,40,87,54,98,3,28,93]],[8,45,"LURULLLLDRRDDDLLLURRULLUUURULURRRDLDRRUURRRDLLDRRDLDRDLDRDLLLUR",[0,9,16,21,42,63],[45,39,29,43,34,86,22,118,23,57,89,74]],[8,34,"LURRULURRDDDLDRRDRUURDDDLLLULDLUULDDLUUUUURULURRRRRDRURDDDLULDD",[0,10,21,33,52,59,63],[23,80,68,9,40,114,38,118,109,48,17,27]],[8,44,"LLDLULDDRRRURDRURDRUUUULDDLULLURRULLURRRDRUULLLLLDDLUULDDDDRURD",[0,6,13,38,63],[36,35,47,122,100,2,82,18,67,25,74,9,57,39]],[8,29,"RRDDDDLUUULDDDLULDLUULDDLUUURRRDRUULURRRRUULDLULDLULDDDLLURUULD",[0,21,24,33,48,63],[72,96,108,55,61,76,25,27,41,87,18,45]],[8,60,"LLUULDDLUUUUUUURDDRDLDRRUUULURRRDLDDDDLDRRDRRULULUUURUURDDDLDRD",[0,17,23,29,40,51,63],[44,105,22,21,96,58,53,10,52,45,98]],[8,55,"DLUURUULDLUURRUULDLULLDRDDDDRDDLULDLULDLUURULURRDDRUUULLURULLDD",[0,22,45,52,63],[38,77,40,70,56,47,10,32,4,65]],[8,3,"RRDLDRRUURDDDDDDDLLURUUULDDLDDLLLLUUUUUURDRDLDRDLDRRUURULUULULL",[0,21,43,50,63],[3,1,72,104,48,68,44,9,74,43,22,120,76]],[8,56,"UUURRDDRUUUUULLDRDLLUUURRRRRRRDLLLDRDLDDDRRULURUURDDDDDLLLLLLUU",[0,7,20,30,40,46,63],[82,60,105,96,91,52,29,41,16,22]],[8,56,"URDRUURULULDDLUUUUURDDRRDRUURDDDLDRRDLLLDRRRRUUULURULURULLLLDLU",[0,14,28,41,63],[42,18,22,98,75,92,63,81,107,23,86,66]],[8,56,"URDRRRULLULLUUUUURRDLDDDRUURRULURRRRDDDDLUUULDDLLDDRURDRRDDLLUR",[0,20,40,48,56,63],[9,48,104,67,89,40,64,41,81,20,88,42,93,50]],[8,16,"RDRURULLLURRRRDDRRULURRDDDLLLLDDDRRULURRRDLDRDLLLLLLLURRUULDLUU",[0,5,9,21,33,37,55,58,63],[27,89,39,7,24,100,95,64,53,13,43]],[8,56,"UUURDDDRUUUURRULLURRRDDRDLDLULDDDRURDRRULURUUULURULLLLLLLDDDRUU",[0,14,27,29,46,63],[80,7,120,32,23,26,59,34,66,56,82,112]],[8,47,"DDLLLLLLLUURDRUUULDLUURRULLURRRRRRRDDLULDLULDDRRDDLULDDRRRUUURD",[0,17,20,37,47,58,63],[84,86,101,52,91,43,38,76,3,13,74,67,19]],[8,61,"LLUULLDRDLLUUUUUUURDDDDRUUUURDDDDRDDRUURDDDRUUUUULDLUURRULLLDDD",[0,20,24,28,36,40,42,52,63],[100,31,96,24,40,61,102]],[8,49,"DLUURRDDRRULURRDDRRULURULLLULDLLLURRURRULLLDLUURRRRRDDDRRULUURD",[0,14,29,33,39,44,63],[106,84,63,23,26,98,120,114,75]],[8,53,"RULLLLDDRURDRRRUUULLUUURDDRUUULLLLDRDLDRDLLUULURULLDDDRDLDDDRUU",[0,3,5,23,27,45,63],[58,69,104,96,28,4,89,66,108,40,32,52,56]],[8,58,"RULULDDLUUURULURULURRRRRDRURDDDLULDDLULURULLDDDRDRRDRUURDDDLLLU",[0,15,31,43,55,63],[35,55,74,41,102,107,50,34,29,28,56,118]],[8,29,"UUULDDDDRRUUUURDDDDDDDLLLLLUULDDLUUURULURULURRRDLDRDLDRDDRURDRU",[0,3,13,28,39,51,62,63],[66,44,105,5,103,80,23,49,17,104,34,42,50]],[8,16,"RULURRRDLDRRUURDRURDDDLULDDRRDDDLUULLLURULLLLDRRDLLDDRRRRRULLLL",[0,11,22,24,32,49,58,63],[91,3,72,6,101,68,27,18,85,53]],[8,60,"RRRUUULDLULLURRRRULLLLURRRRULLLLLLLDRRDDLULDDDRURDDLLDRRRUURDRR",[0,11,23,27,40,42,63],[63,9,105,39,83,5,82,57,73,43,74]],[8,54,"LDRRUULLURRULLULURRDRUULLLLDDLLURULLDDDDDRDLDRRRRUUUULLLDRDDRUU",[0,8,16,21,31,34,43,59,60,63],[11,64,55,67,59,101,91,104,77]],[8,25,"LDRRUUULDLUURRRDRURRRDDLULDDRRDLLDDRURDDLLLUUUUULDDDDDLLLUURRDL",[0,7,10,24,38,49,56,61,63],[65,90,61,24,45,47,13,77,23,35]],[8,44,"DDLLLLUURDRRULULLUURULURRDRURDDDRURULURRDDDLDRDLDRDLLUUULLUULDL",[0,8,13,22,32,38,54,63],[68,44,71,4,95,52]],[8,6,"RDDDDDDDLULDLUURRUUULDDLUULDDDDDLULDLUUURDRUULLURRULLURRRDRURDR",[0,10,20,30,40,43,63],[86,17,75,51,56,93,58,85,25]],[8,27,"RRDDRRDDLULDLLLLLURRURDRUULLULDDLUUURRULLURRRDDRRRDDRUUUULDLULD",[0,16,29,40,51,63],[25,41,48,79,122,69,22,19,37,103,10,81]],[8,18,"LDRRRRRDRUULURULLDDLLURULLDLULDDDDRRDLLDDRURDRURDRRRUULDLUULLDR",[0,18,20,27,39,51,63],[39,114,77,53,87,108,26,7,37,68,109,67]],[8,22,"DDLDRDLLLLLUULDDDRRRRRRRUUUUUUULDLULLLDLULDDDRURRURDRDLLDRDLLUU",[0,14,32,51,63],[76,19,28,66,103,27,72,49,58,57,92,68,9]],[8,51,"DLULDLUUURDRRULUUULDDLUUURRRDRURRRDDDLUULDDDRRDDDLLLURRULLUUULD",[0,9,13,33,53,56,63],[51,56,54,42,28,63,114,6,34,70]],[8,53,"UULURURDDRDLDRDLLLUULDDLUUURUURULLLDRDLDDDDLUUUUUUURRRRRDRURDDD",[0,6,13,31,42,52,63],[44,27,16,71,32,36,84,70,118]],[8,62,"UUUULUULLDRDLLULDDRRRRDDDLUULDDLLLURRULLUUUUURDRURRRRRDLDRDDDDD",[0,15,27,45,63],[19,13,83,88,50,122,81,118,56,102,31]],[8,2,"LLDRRDLLDRRDLLDDDRRRRRRRUULDLULDLLLURRURRRRUULDLLLURRULLURRRDRU",[0,13,26,36,46,49,53,63],[59,87,25,105,90,17,35,104,31,49]],[8,38,"URDDLDRDLLLLLLLUURDRUULLURULUURDRURDDLDRDDDRRULURULURURDRUULLLD",[0,18,20,29,39,57,63],[76,54,24,50,20,57,90,70,75,42,53]],[8,19,"RDLDRRRRUUUULDDDLUUULDLULLLDDDDRUUURDDDDLLDDRURDRRRURDRUULLLDLU",[0,14,31,35,49,63],[100,67,42,36,79,68,122,86,103,114,26,39,6]],[8,33,"URRRRRRUUULLDRDLLUULLDRDLLUULDDDDDDDRRRRUURDDRRULURULLLLLDRDLLU",[0,15,22,24,33,42,46,63],[95,64,59,45,82,80,8,16,86,44]],[8,58,"LLURRURULUULURRRDLDRDDRDLLDRRRRULURULLURRUUULDDLUULLLLLDDDDDRUU",[0,16,24,36,49,63],[43,72,3,48,81,70,95,21,55,44,89,36]],[8,44,"DDRURDRUULLULLDDDLLLURRUUULDDLUUURRULLURRRRRDRURDDLLLULDDRRRRDL",[0,22,27,30,35,49,63],[47,82,118,43,29,9,93,102,77,19]],[8,21,"DDRRDLLDRRDLLLLLLLUUURDDRURDRUULLUUULDDLUUURRRRRRRDDDLUULLLDDRU",[0,7,23,35,40,51,63],[80,3,61,69,95,82,55,86,58]],[8,5,"RRDLLDRRDLDRDLLDRRDLLLLLURRULLURRRULLLLDDDDLUUUUUUURDDRRRULLURR",[0,9,18,35,51,58,63],[96,105,82,73,64,43,63,103,11,93,7,87,29]],[8,56,"UUUURRDLDDDRUURRDLDRRURDRUUULDLULLUULLLUURDRRRDDRURDRUUULDLULLL",[0,14,29,39,49,63],[69,68,37,91,105,10,27,61,104,116,112,35]],[8,56,"UUURDRURUULDLLURULURRDRURDDRRULURRDDDLLLDRRRDDDLUULLLDLLDRRRURD",[0,5,17,40,63],[52,71,112,122,44,38,80,8,54,75,91,4,103,61]],[8,24,"UURRDLDDLDDDRRRRRUURDDRUUULLURRUUULLDRDLLDDDDLLLURRULURUURULLLL",[0,5,22,39,54,63],[70,86,108,8,99,56,106,27,80,77,43]],[8,56,"UUURRULLUUURDDRUURDDRUURRRDLLDRRDDDDDLLULDLLLUURDRUUURRRDLLDRRD",[0,5,22,34,47,56,63],[86,57,103,43,13,109,89,36,75,18,22,49,29]],[8,53,"UURRDLDRDLLLLLURRULURULLDDLDDLUUURULURULURRDDRUURDDRDRRULURULLD",[0,38,45,48,63],[85,114,27,67,80,84,50,34,88,8,90]],[8,7,"LLLLLLLDRRDDLULDDDDDRUUURDDDRRRRRUULDLULURUURDDRUUULLLLDRDLDDDR",[0,40,44,48,58,63],[68,48,98,109,79,19,20,53,114]],[8,12,"DDRUURDRUULLLLDDDLULURULLDDDRDLDDDRRRRRRRULURUULDLLLLDLDRRRRULL",[0,2,7,20,23,48,55,63],[11,71,59,55,90,75,89]],[8,41,"DRURDRUULLURRUUURDDRUURDDDLLDDRURDDDLULDLLLLLUUURUURRUULDLULDDD",[0,5,10,18,19,63],[72,28,61,49,74,21,91,37,101,100,26,32]],[8,36,"UUUURDDRUURDDDDLULDDLDRRURDDLLLLLURULURUULDLUURRULLLDDDDRDLDDRU",[0,63],[79,52,83,54,44,40,43,85,23,102,98,22,82]],[8,28,"RRRUUULLDRDLLUULLDRDDLULUULDDDRDLDDDRURDRUURDDRURDRUUULDLULLLDL",[0,43,55,63],[53,93,85,54,28,2,114,122,66,38,43,13,102,45]],[8,38,"DDLLLDRRRRUUUULLLDRDLLLDDLLURULUUUUURDDDDRRULURULURRDDRRRUULLDR",[0,6,19,38,44,50,63],[107,82,41,24,105,61,29,45,22,59,39,8]],[8,56,"UUURRUULDLUUURDRURRRDDLULDDRRRUUURDDDDDDDLLURULLDDLULDLUURRURRR",[0,7,10,40,46,54,63],[19,42,76,109,112,9,43,26,116,24]],[8,32,"UURRRDRRRUULDLULLLLURRRRRRRDDDDDDDLLLUURDRUULLLDDDLULDLUURRULUR",[0,7,11,14,39,42,63],[61,7,52,76,5,68,83,92,53]],[8,20,"DDDLULLURRULURRULLLLDRDLDDDRRDLLDRRRURDRUUUUUUURRDLDRDLDRDDDLUU",[0,7,11,38,46,63],[63,3,88,99,25,18,81,7,31,70,106]],[8,51,"LURULLURRRDDDRUURDRUUULDLULURRRULLLLDDLLURULLDDDDDRDLDRRRRRRURD",[0,6,19,40,63],[82,61,56,31,41,27,20,90,88,21,95,98,69]],[8,30,"LURRDDDDDLUUULLULLDRDRRDDLULDLLLURRULLURULUUURRDLDRRRURRRULLLLD",[0,1,3,18,22,49,63],[31,49,106,27,20,89,99,73,21]],[8,49,"RULUULDDDDRRRUURDDRRRUUUUUUULLLLDRDRURDDDDDLUUULDLLURULUULDDLUU",[0,5,36,38,42,63],[35,104,9,107,69,0,34,92,84,71,72,55,99]],[8,40,"UUUUURRRDLLDDDDRURDDLLLDRRRRUUUULLURRUURDDRUURDDDLLDRRDDDLLUURD",[0,9,18,22,35,42,63],[66,56,45,81,64,99,92,44,75,72,40]],[8,24,"RRDLLDRDLDRRUURUURDRURDDLLDLDRRURDRUUUUULLURRULLLLLLLDDRURDRRUL",[0,17,29,55,62,63],[122,81,69,52,45,73,98,31,3,24,11]],[8,2,"LLDDRURDDRUUURRRRDDLULLDRDLDRRURDDDDLULDLLLLLURULUURDRRDLDRRURR",[0,32,55,63],[108,82,13,67,64,53,122,22,34,33,47]],[8,34,"LURULLDDDDDRRRRRULLLLURRUURRRDLLDRRDDRUUUUUULDLULDLULLLURRRRRRR",[0,29,33,44,51,63],[67,53,99,68,64,19,106,85,40,43,91]],[8,7,"DDLLURULLLDRDDRRRDLLDRDLLUULLURULLURULLDDDRDLDDDRRULURRDDRRRRUU",[0,7,22,50,53,63],[29,9,16,49,50,37,59,28,72,4]],[8,63,"UUUUULDDDDDLULDLLLURRULURUURDDDRUUUURRULLLDLULDLULDDRRDLLDRDLDD",[0,5,18,32,63],[86,11,90,21,120,36,25,40,71,65]],[8,45,"RRULLURRUUULLLLLDRRRRDLLDLULLUULDDDRRDLLDDDRRULURRURDDRRRDLLLLU",[0,16,21,63],[16,45,116,51,68,87,75,69,38,35,96,107,55,93]],[8,46,"UURDDDDLULDLUURULLDDDLLLURRUUUULDDDLUUUUURDRURRRDRURDDLLDLLURUL",[0,3,15,23,30,36,59,63],[24,21,92,20,93,27,10]],[8,32,"DDDRRRRUURULLDDLLURULULURULURRDDDRUURDDRRDDDLDRRUUUUUUULDDLUULL",[0,10,36,42,63],[18,43,55,104,4,40,44,54,68,102,96]],[8,21,"ULDDDRURDRUULURULLLLDLULLDRDDRURDDLLDRRRRRRDDLULDLULDLULDLUUUUU",[0,9,13,37,42,63],[43,9,75,51,22,4,122,23,118,83]],[8,32,"DDDRRRUULDLUURRULLLURULURRRDLDRRDRUULURRRDDDDDDDLLLURRULLURRUUU",[0,33,38,57,63],[13,91,99,42,3,109,118,34,23,69,51,6]],[8,38,"LLLLLURURDRUULURRDRURDDLLDRRDDLLLLDRRRRDLLLLLUULDDLUUUUUUURRDLD",[0,5,14,35,39,63],[47,98,27,109,23,80,57,56,4]],[8,28,"RDLDRDLLUULLULUUURRRRDLLLDRDRURRRULURRDDDLDRDLDRDLLLLLLLURRULLU",[0,22,29,36,63],[81,101,41,32,107,86,58,44,106,100,74]],[8,22,"UURDDDLDRDDDLLLURRULUUULDLDRDLLULDDRRDLLLUUUUUUURRDLDDRURUURRDL",[0,15,32,38,63],[64,27,32,85,22,4,72,58,91,9,51,28]],[8,4,"DLULLLDDDRUURDDRURRUURRDLDRDLDRDLDRDLLULURUULDLLLLDRRRDLLLDRRRR",[0,9,41,52,55,58,63],[3,45,13,50,72,42,36,23,63]],[8,7,"LLLLLLLDRDLDDDDDRUUUURDDDDRUUUUULURRRDLDDDDDRUUUURDDDDRUUUUULUR",[0,22,25,37,46,48,54,63],[80,48,64,23,106,17,26]],[8,56,"UUUUUUURRRDDLULDDRRRUUURDDDDRUUUURDDDDDDDLLLLLLURRRRRULLULDLULD",[0,13,15,18,48,52,63],[40,10,80,77,92,16,82,86,42,68]],[8,17,"RRRRRULURRDDDLDRDLDRDLLLLLURRRUUULDDLUULLDRDLDDLUUUUUUURRRRDLLL",[0,27,33,37,41,47,63],[63,67,106,7,27,24,5]],[8,16,"RULURRRRDLLDDLLDRRRRRULLURRRDDDLLDLULDLULDDRRRRRURDRUUUUUUULDLU",[0,14,21,25,41,63],[28,18,7,108,71,5,29,53,101,103,122]],[8,61,"LLLLLUUURRDLDRRRRURDDRUUULLLDLUURRRRUUULLLDRRDLLLUULDLULDDDRRUL",[0,11,26,33,41,63],[87,101,77,49,43,11,80,21,19,22,28]],[8,10,"LDDLUUURRRRRRRDLLDDDLUUULDLDRDDLULLDRDLDRRURDRRRRUUUUULDDDLLDRR",[0,20,27,31,55,60,63],[67,5,38,53,3,116,13,87,32]],[8,60,"RRRULLLLDLLLURRULLURRULLUUURDDRUURRRDLLDRRRUURDDDDDLUULLDRDLLUU",[0,21,50,56,59,63],[67,25,28,35,93,118,69,99,16,49,10,36]],[8,49,"RULURULLDDDDRRRUURDDRUURDDRUUULURUUULDDLDDLLURUURULLDDLLLUURDRU",[0,3,5,19,35,45,50,63],[74,20,38,21,118,64,83,73,108,106]],[8,63,"LLLULDLULDLUUURDRRRUULDLULLURULURRDDRRULURRRRDLLDDDDRUUURDDDDLL",[0,18,24,52,57,63],[34,58,83,35,41,80,11,4,40,87]],[8,42,"ULDLUURRUULDLUURRRRRDDLULDDDRURRDLDLLDLLLDRRRRURDRRULURUUUUULDD",[0,11,13,22,24,33,40,63],[51,36,91,82,10,71,81,120]],[8,17,"DDDLUUUURRDDRRDLLDDLLDRRRUURRRDLLDRRRUUUUULDDLUULLURRRRULLLLLLL",[0,3,14,20,30,33,51,63],[118,1,29,34,99,76,7,19,58]],[8,52,"RRRDLLLLUULLDRDLLUUURRRULLLURULURRDDRUURRRRDLDRDLDLUUULDDDDRRRU",[0,23,46,50,54,63],[40,39,76,38,100,20,96,18,69,107]],[8,27,"ULURULLLDRDLDDDDDRURULUURDRRRDRUULLUUURRRDLLDRRDDDDDLULDLUULDDL",[0,4,11,30,40,45,63],[83,23,93,118,69,100,102]],[8,26,"URDDDRUUUULLLDDLUUURRRRRDRURDDDDDLUUULDDDDRRDLLLULDLULDLUUURRDL",[0,5,15,31,37,63],[51,93,49,67,87,76,29,85,52]],[8,26,"DLLDRDLDRRRRRRRUUULDDLUULDDLLURUURULLLDLUUURRRRRRRDLDRDLLUULLLL",[0,19,22,24,30,40,57,63],[37,82,69,7,50,31,39]],[8,50,"RRRDLLLLLURULUUUUURDDRDLDRDRURDRUULLURRULLLURRRRRDLDRDLDRDDDLUU",[0,3,20,31,44,63],[36,86,42,74,11,92,68,48,23,57]],[8,4,"RRRDLLLLULLLDDDDDRURULUURDRRRDRURDDDLULDDRRDLLLUUUULDDLDRDLLLUR",[0,20,25,43,52,63],[101,72,87,90,20,64,29,93,42]],[8,38,"RDDDLUULUURRULURULLLLLLLDRRDDLULDDRRRUUURRDLDDDDRDLLUULLLDDRURD",[0,29,31,40,60,63],[25,86,116,26,91,17,63,106,114]],[8,22,"RDLLUURRULLLDDDDRRRDDDLUULDDLUULULURUUULLLDRRDLLDRDLDDDRRRULULD",[0,13,21,25,63],[54,37,29,17,5,11,80,49,19,118,50,36,104]],[8,46,"DLULDDRRRUUULLLURRRULURULLDDLLURULLLLDDDDDRDRUULUUURDDRDDDDLLLU",[0,44,52,63],[20,107,36,16,43,25,8,26,73,70,102]],[8,10,"LURRRRRRDLDRDLLDDLDRRUURDDDLLLLLURULLDDLUUUURDRURDRUURULLDLLLUU",[0,21,24,39,63],[9,26,102,67,13,68,16,33,103,37,114]],[8,7,"LDRDLLDRRDDLULDDRRDLLLUUUUULLURRRULLLLLDDDDDDDRUUURDDDRUUUULLUU",[0,16,48,50,54,63],[90,9,23,109,15,7,93,59,56]],[8,54,"RDLLULDLLLLUUUUUUURRDLDRDLDDDRRULURUUUURDDDDDRRRUUUULDDDLUUUURR",[0,24,34,38,51,57,63],[72,13,16,80,103,120,20,82]],[8,10,"LDRDLDRDDRUUUUUULLLDDDDDRDLDRRRRRRRUUULLDRDLLUUURULUURDRDDRUUUL",[0,9,16,25,40,43,63],[48,67,38,99,58,16,52,61]],[8,9,"DDDDDRUUURDRRRRDLDRDLLUULLDRDLLLLUUUUUUURRRRRRRDDDLUULLLLDRRDRU",[0,10,18,27,63],[18,82,25,101,32,90,66,58,61,40,120]],[8,59,"RRRRUUUUULURULLLLLDRRRDDRDDDLUULUULDLULUULDDDRDLDRDLDRRUUURDRDL",[0,18,29,41,63],[60,108,82,99,31,23,87,36,84]],[8,10,"URRRDDLULDLLUULDDDDRURDDRUURRRUUURDDDDDDLLURULLDDLLLULDDRRRRRRR",[0,6,13,63],[88,70,65,109,107,87,86,32,26,75,66,9]],[8,34,"RDDRUURDRURDDDLULDLLLUULDDLUUUUURRULLURRRRRRRDLDRDLLLURULLDDLLD",[0,11,34,48,53,56,63],[57,3,5,66,48,122,114,93,86]],[8,21,"RDLLULDLULDDRRRDRURDDDRUUUUUUULDLULDLULDLULDDDDDDDRRULURRDDRRUL",[0,1,10,19,33,63],[108,69,36,100,71,96,92,2,6,105,25,72]],[8,9,"DRUULLDDDRRRURULURRDRURDDDLULDLDRRRDLLLDRRRDLLLLULDLUURRULLLDDD",[0,4,5,50,55,63],[93,53,23,29,27,75,61,116,4,18]],[8,35,"URURRULURRDDDLLDLDDLULLURULUURDRURULLLLDDDDDDDRURDRRRRRUUULDLDR",[0,5,7,23,25,35,63],[114,16,107,63,3,103,88]],[8,59,"LLLURRRRDRUULULDLULDLUUUUURDRURRDLDLLDRRRURUURRDLDRDDDDDLUUULUR",[0,15,28,33,38,47,63],[60,99,81,106,31,53,68]],[8,15,"ULLLLLLLDRDLDRRDRRRRULULDLULURRRRDRDDDDDLLLLLLLURRRRRRULLLLLULD",[0,20,26,43,55,63],[103,23,85,31,56,28,17,49]],[8,10,"RRRRDLDDLDRRDLLLLDRRRRRUUULURUUULLLLLLLDRDDDRUURRDLDDLLDDLUUUUU",[0,9,28,44,50,63],[28,103,109,56,105,114,108,87]],[8,25,"LDRDLDDRRRURDRRRUUULDDLULLUUURDDRUUURDDRUUULLLDLULDLULDDRRDDDDL",[0,11,20,22,30,40,63],[50,56,21,74,23,65,101,42]],[8,49,"UURRRDDRRRDLLLLUULDDLLUUUUUUURDDDRUUURRRRRDDDLUULDLULDDRRDDRRUL",[0,4,7,17,46,53,63],[2,88,28,95,107,24,48,58,13,34]],[8,54,"LLUUUURULLDDLUULDLUURRRRRRRDLDRDDLULDDRRDDLLLLULURULLULDDRDLDRR",[0,8,12,17,30,50,63],[64,34,109,72,60,98,79,81]],[8,18,"LLUURDRURRDLDRRURDDLLLLLLDDDDRRRURDRRRUULDLULLLDLUURRRRRRUUUULL",[0,10,16,40,49,63],[57,42,80,82,21,36,118,90]],[8,63,"LLLURRRULLLUUURULLDDLLDDDRUURDDDLLLUUUUURRULLURRRRRRRDDDDLLURUU",[0,15,25,30,43,47,59,63],[80,109,84,60,93,91,102]],[8,37,"RRDDDLUULDDLLLLLUUURDDRRRULLUULLURULURRDDRDDRURRRULULDLULURRRRD",[0,20,25,40,52,58,63],[77,122,101,35,92,18,24,104,73]],[8,59,"RULLDLLURULUUUUURRRRRDRURDDDLULDLULLDRDRRRRDLDRDLLUULLLULUUURRR",[0,37,45,50,63],[104,89,39,10,44,27,73,95,57]],[8,26,"RURDDRRULUULLLDLLDRDLDDDRUURURDRDLLDRRRUURDDRUUUUULURULLLLLLLDR",[0,7,23,33,36,63],[54,84,35,45,42,122,75]],[8,56,"RRRUULLURRRRRDLLDDRURDRUUUUULDLLLULDLUURRRDRURRULLLLLLLDDDDDDRR",[0,13,16,29,37,47,63],[85,42,71,24,52,64,91]],[8,26,"LURRRUURDDDLLDDRURDDRUUUUUURDDDDDDDLLLULDLUUULDDDLUUUUUUURDRRUL",[0,9,15,27,40,63],[58,28,82,19,48,98,100,5,90,88]],[8,49,"RRRRRULUUUULLURRRRDLDRDLDRDDDLLLLLLLUUUUUUURRDLDDDDRRRUULDLUURR",[0,13,21,46,56,59,63],[96,45,74,16,25,72,108]],[8,35,"LURRUURRRULLLLDDLULDDDDDRURDRUURDRUULURRDDDDDLULDLLLLLUUUUUUURR",[0,7,24,34,37,48,63],[13,105,5,66,37,100]],[8,9,"ULDDRRDLLDDDDRURDRRRRRULURUULDLUURRUULDLLDDDDRDLLULLURRUUULURRR",[0,29,35,53,63],[83,35,28,9,95,7,47,106]],[9,8,"DLULDLULLLDRRDDDLDRDDRUUUUURDRURDDLLDRRDLLDRRDLLLLLLURULULDDDLUUUUURDRURULLLURUL",[0,10,21,27,42,58,61,70,80],[105,103,30,123,20,7,39,146,35,67,31,132,42,87]],[9,0,"DDRUURDDDRRRULLUURDRURDRURDDLLDRRDLLDDRURDDDLULDLLLLLLURRRRRULLURRULLLDLUULDDDRR",[0,10,20,38,56,71,74,80],[33,45,65,117,4,87,135,51,89,22,53,102,121,18,8,99,81]],[9,62,"ULLLLDRDRURDRDLLLLULDLLLUURDRURULUURDRURDRRRUUUULDDDLUUULDDLUULLDRDLLUULDDDDDRUU",[0,9,11,37,50,64,67,80],[8,28,83,48,114,26,117,129,87,91,74,12,80,20,134,41]],[9,10,"RULLDDRRDLLDDRURDDLLDDRURDRUUUURULURRDDDLDRDLDRRRRUULURULURUUULLLLLDRRRRDLDDDDDR",[0,13,16,19,27,35,46,57,68,80],[27,130,76,118,96,120,50,84,146,23,132,39,61,22]],[9,50,"UURRDLDRDDLULDLULDLLLURRULLURRULLURRULLURRRDDDDDRUUUUURRRRDLLLDRRRDDDDDDLLLLLLLL",[0,24,36,49,58,63,80],[40,127,80,75,139,22,116,41,19,55,99,82,57,58,86,93,136]],[9,22,"URDDLLLURULLDDDRDLDLUUUUUURRRRRRDRURDDLLDRRDDDDDLLURULURULLDDDDLLLLLURRRRUUULDDL",[0,7,9,17,29,41,55,70,77,80],[154,80,18,63,135,28,7,100,85,12,11,140,90,53]],[9,64,"RDLLUURRRDDRUUULLLLURRULLUUURDDRRDDRURDRRULUULDLULLURRRRRRDLDRDDDDDDLLLURRUULDLU",[0,1,3,8,18,28,41,52,66,80],[97,9,114,120,132,81,76,119,77,45,47,87,35,57,46,134]],[9,72,"RRRUUULLDRDLLUUUURDRURDRRDLDDDRRRRULLLURRRUULDLUULLULLULDLUURRRRRRDRURDDDLULLULL",[0,8,11,23,36,39,44,47,58,66,74,80],[50,9,72,96,38,81,129,33,56,41]],[9,72,"RRRRUULDLLLUUUURRDLDDRURRULURRDDDDDRRRUULDLUUUURDDRUUULLLLULDLULDLUURRRRRDRURRDL",[0,9,18,22,28,40,52,65,80],[22,107,99,43,41,139,80,3,35,10,131,84,79,102,42,127]],[9,20,"LUULDDDDRURDDLLDDDRRRULLURRRDDRUURDDRRULURUULDLUURRUUULLLDRRDLLLUULLDRDDDDRRUULD",[0,2,11,20,25,42,51,60,74,78,80],[54,150,84,24,49,116,71,32,7,125,136,108,13]],[9,12,"ULDDRRDRURRULLLURRRRDDDLLDDRURDDDDLLURULLDDLULDLLLUURDRURRULLLLUUUUURDDDDRURDRRD",[0,11,14,20,27,29,40,52,58,69,80],[122,54,27,6,110,150,141,77,41,65,154]],[9,8,"DLULDDLDRRURDDLLDRRDDDLUULDDLLURULURULLDDDDLLLURRULLUURDRUURRULURRULLLLDRDLDLUUU",[0,8,11,20,30,36,45,49,55,67,73,80],[138,114,74,81,87,18,21,36,22,43,69,117,118,14]],[9,0,"RRDLLDRDLDDDRUURDDDLLDRRRUUUURRDLDRDLDRRURDRUULLUURDRUUULDLLLLLURUURDDRRULURRDRU",[0,15,21,31,34,50,58,67,80],[150,68,136,59,14,43,121,107,37,3,90,69,8]],[9,80,"UUUUUUUULLLDDDRUURDDDLLLUUUULLLLDRRRDLLLDRRRDLDRDRURDDRUURDDDLLLULDLLLURRULUULDD",[0,14,18,23,28,43,58,69,80],[66,24,118,129,140,59,90,74,21,150,83,57,96]],[9,34,"UULURRDDDDLDRDLDRDLLLURUULDLUUULDDDDRDLLULDLUUUURDDRUUULLURULURRDDRRULURRDDDDRUU",[0,12,24,46,68,71,80],[31,55,80,10,112,118,43,19,96,92,146,22,83,125,152]],[9,54,"UURDDDLDRRUURDDRUUULLURRRDDDDRUURDDRUUULLURRUULDLLLLLLLUUURDDRUURDDRUURDDRURRULL",[0,14,22,28,44,60,62,78,80],[61,105,100,130,47,67,44,148,24,40,138,90,122,68]],[9,30,"ULLUULDDDDRURDDLLDRRDLLDRRRUUUURURDDLDRRDLLDRRRRULURULLUURDRUUUULLLLLLDRRDRURDRU",[0,10,12,23,40,44,57,71,74,80],[82,58,89,76,23,138,11,18,96,30,51,95,80,111]],[9,6,"LLLLDRRRRRURDDDLULLLLLLUULDDDRRRRRRDLLLLLLDDDDRRRRULULDLUURRRDRDDRUURDDRUUUULDLL",[0,15,25,32,42,53,55,70,80],[81,7,33,63,105,118,39,134,104,156,11]],[9,62,"LURULURUUULLDRDLLUULDLULDLULDDRRRRDRRDDDDRRDLLLLLUULDDLLURULURRULLURRRDRRDDDLUUL",[0,12,15,28,43,53,64,76,80],[2,18,49,44,6,102,73,57,110,95,94,66]],[9,0,"DDDRRDDRURURDDLDLLLUULDDDDRURDRURDRRRRULLLURRRUUULDDLUUURRUULDLULLLLLDDRURRRDLLD",[0,11,22,38,54,71,80],[123,45,84,5,61,0,27,150,53,111,31,76]],[9,2,"LLDDRURDDLLDDDRDLDRRURDRRRRRULURULLDDLLURULLDLULURRRULUUURDRURRRDDDDLUUULDDDLUUL",[0,4,7,20,34,49,68,72,76,80],[61,118,125,79,138,29,94,148]],[9,48,"RULURULURULLLLDDRURDDLLDDDDDRUUUURDDRRRDLLLDRRRRURDRUUULDLULUUURULURRRDDDDLLURUU",[0,5,17,30,33,38,44,64,74,76,80],[140,40,13,37,79,8,123,87,38]],[9,60,"ULDDDLLLLLUURDRURDRUULLULDLUUURULURRDDRRDRUULLURRRDDRUURDDDDDDDDLLURUUUULDLLLULL",[0,15,31,33,41,46,67,80],[30,122,130,51,11,134,114,118,91,92,50,129,97,116]],[9,14,"LDRDLLUULURRRRRRDLLDRRDDLULDLDDLUULLDRDDRRRUURRDLDRDLLLLLLLLURRULLURULUUUURDDDRU",[0,25,31,37,46,63,80],[63,95,114,20,129,138,84,111,92,11,35,46,29,58]],[9,46,"ULDDRDLDRRURDRRULUULDLUURULLLUUURDDRRULURRDDRRDRUULLURRRDDDDLDRDLDRDLLUULURULLUR",[0,37,40,60,80],[29,23,114,98,47,55,60,26,83,120,115,89,92,135,154,2]],[9,58,"LURULLDDDRRDLLLLURULURULUURDRRRUULDLULLURRRRRRRRDLLLDRDLDRDLDDDRRRUUUUUULDDDDDLU",[0,7,11,33,36,47,59,72,80],[38,139,83,11,66,62,21,26,136,15,128,92,99]],[9,50,"UULDLLLUURDRURULLURRRRRRDDDDDLUUUULLDRDDDDLDRRURDDLLLLUUULDLULDDRRDLLLUUUUUUURUL",[0,9,19,30,37,43,48,61,66,80],[21,79,20,40,94,86,90,60,9,25]],[9,22,"UULLDRDLDLUUULDDDDRRRURDDRUUUUURDDRUURDDDDLULDDDRURDDDLULDLLLURRULLULLLDDDRUURDD",[0,5,7,9,26,42,45,59,73,77,80],[36,122,32,136,137,73,99,102,123,135,30,46,57]],[9,0,"DDDDDDDDRUUUUUUUURRRDLLDRRDRUUURDRURDDLLDRRDLDRDDDLLURULUULLLULDDRRRDLDRDLLUULDD",[0,6,29,53,62,71,73,77,80],[56,99,25,51,126,28,26,33,27,65,0,122,89]],[9,70,"DLLURURULUULDDDLUUULDDDDRDLLLLUURDRUUUULDDLUUURRULLURRRDDRRRULLURRRRDLDRDLDRDDDD",[0,10,20,33,39,43,48,50,60,64,80],[92,100,119,30,133,103,84,82,139,131,80]],[9,62,"LLURRULURUUULDDLLLLURRRULLLLLLDDDRUURDDRRRRDLDDDRRRDLLLLUUUULDDLUULLDDDDRRRULLUU",[0,16,33,36,50,63,71,75,80],[116,31,80,75,65,12,71,29,22,105,96]],[9,56,"LDRDLLUUUUURDDRUURDDRUURDDDRUUURDDDDLLLULDDRRRRRUUUUUULLURRULLLDDLUULLDRDLLUULDD",[0,23,28,31,40,60,80],[113,130,56,51,121,26,20,33,8,93,23,41,60,78]],[9,6,"DRURDDLDRDDDDDLLURULLURRULLURULUULDDDDLLLDRRRDLDRRDLLLUULDDLUUUUURRRULLLUURDRRUL",[0,22,25,41,51,65,80],[130,12,122,128,25,24,141,97,37,80,44,126,41,47,53]],[9,74,"RRRRRRULLULDLLLLDLUUUUURRUULDLUURRRDDDDLLDDRURDRURULUUUURRDLDRRUURDDDDDDLULURULL",[0,8,27,30,40,50,60,72,80],[42,108,67,47,90,116,44,50,96,11,87,79,92]],[9,38,"DRUULURULLDDLUUURRRRDRURRRDDDDDDDDLUUUUUUULDLLDRRDDDDDLLURUUULDDLDDLULDLUUUURDDR",[0,16,33,45,56,61,69,77,80],[57,18,78,104,112,55,43,42,38,15,8]],[9,66,"URDRRDLLLLUULDDLUUURRUUUULDDDLUUUURRRRDLDRRDRURULLURRRDDDLDRDDDDLUUULULLULDDRRDR",[0,12,25,30,44,66,74,80],[51,36,126,95,13,29,62,32,112,27,8,137,97]],[9,64,"DLUURULURULURRULLURRRRDLDRRDLLLDRRRRDRUULURULLURRRDDDDDDDDLUULLULDLDRRRDLLLLUUUR",[0,11,23,28,31,43,47,65,71,80],[104,15,75,105,5,27,55,110,51,40,117,156]],[9,80,"UUUULLURRUUULLDRDLLLDRDLDRRRDDDLUULLLDRRDLLLLLURRULLURRRULLLUUUURRRRRDLLDDLLUURD",[0,7,15,24,33,38,41,57,69,74,78,80],[18,42,63,119,111,31,27,129,95,83]],[9,48,"RDDRURRRDDLULDLLLLURULULDDDLUUUURRRULLLURRULLURRRRRRRRDLLDRRDDDLLURULLUULLDRDDRD",[0,7,32,58,65,75,80],[98,39,43,67,11,128,137,19,113,110,22,121,77,15,60]],[9,38,"ULURRDDRRRULLURRULLURRRRDLDRDLDRDLLDRRDDLULDLLLURRUULDLULDLDRDLLUUURULUUUURDRRUL",[0,2,10,13,17,38,59,80],[136,129,24,117,121,135,73,100,116,48,71,130,126,27]],[9,38,"DLUURRRRUURRRULLLLDDLUULDDLUULDDDDDDRRDLLDRRRRULURRDDRRRULLUULLLURRRURDDDRUUUULL",[0,12,21,36,51,58,65,80],[39,83,117,139,86,20,152,2,49,95,111,40,104]],[9,66,"URDRRDLLLLULDLUURRULLUUURDDRUUULLURRRRRRRRDDDLLDRRDDDDLUUULDLULLUUUURDDDRUUURDRU",[0,12,24,29,48,61,68,73,80],[56,137,135,85,11,3,49,138,91,113,112,132]],[9,80,"UULLLDRRDLLLLLLLUURDRURDRUURRUURDDRUUUUULLDRDLLLLURRULLLLLDDRURDDLLDDRURDRUURRDL",[0,5,23,36,49,60,62,69,80],[107,126,47,81,32,129,139,28,133,95,9,59,84,68,64]],[9,78,"URDRUULLURRUULDLLLULULDLDRRDRRDDDLLLLLURRRRULLULDLUUUURULURRDRURDDRDRUULURRRDDLU",[0,22,40,54,68,73,80],[113,61,72,107,65,58,67,115,25,100,111,123,135,77,53,48]],[9,60,"LLULDDRRRDLLLLULDLUUUURDDRUURRURRDLDRRDDDRUUUULURULURULLLLDLULDDLUULDDDRRRURRURD",[0,22,26,38,51,60,80],[59,46,119,84,65,41,79,103,18,47,156,40,66,146,27]],[9,72,"UUUUUUUURDDDDDRUURRDLDRRDDLULLLDDRURDRRRRRULLURRUULDLULURRRULLLLLLUURDRURDRURDRU",[0,10,15,20,30,36,52,68,80],[33,137,6,141,144,81,118,103,69,99,29,62]],[9,76,"RRRRUUUUUUUULDDDDDDDLUUUUUUULLDRDDDLDRDDLULDDLULDLUUURDRURULURRULUULDDLUULDDDRDL",[0,14,20,31,53,56,68,80],[63,64,22,62,74,78,36,12,113,135,20]],[9,72,"RRRRUULDLULDLUURRRRURULLDLLLURRURRULLLDLUURRRRRDDRUURRDLDRDDDDDDLUUUUULDDLDDDRUU",[0,21,30,34,40,51,63,70,78,80],[43,75,129,83,10,131,35,99,93]],[9,0,"RRRRDLDRRRDRUULLURRRDDDDLLDLLLURRULLLUULLDRDLDRRDDRRDLLLUULDDDRRRRRUURRDLDRRUUUL",[0,11,17,30,33,52,71,73,80],[116,110,75,82,73,37,7,56,27,113]],[9,6,"DRURDDDLULLLURULLDLULLDRDLDRRDLLDDDDRUUURDDDRURDRRRRUUUULDDDLLURUUULLDRDLDLUUUUL",[0,8,19,37,56,66,80],[146,60,25,58,115,130,57,110,33,9,102,108,82]],[9,24,"ULLLDRRDLLDDDDDRRRULLUUURDDRRDDRUUULLUURDRUULURULLLLLLDLULDDDDDRUUURDDDDLLDDRRUL",[0,18,24,30,63,68,80],[74,2,89,122,119,7,54,15,27,113,65,35,130]],[9,52,"LURUULDLDLULLLDRRDLLDRRDDLULDLUUUUUUUURDDRUURRDLDRRUURDRURDDDDDDDDLUULDLUULDDDRR",[0,5,25,46,49,74,80],[18,90,87,67,146,62,105,97,33,118,20,59,39]],[9,72,"UUURDRRDLLDRRRRULUUUURDDDRDDRRULURUULDLUURRULLLLULLLDDRURDDDLULLUUUURRRRRDRURDRU",[0,8,21,36,54,61,80],[10,54,138,60,108,154,58,114,131,33,49,71]],[9,52,"UULDDDLUUUURULURRRDLDRDDDDLDRDLLULDLULDLLLUUUUUUUURDDDDRRDLLDDRURRUUULLUUURRDDLU",[0,7,20,52,57,63,74,78,80],[120,49,29,61,104,13,35,119,117,100,102]],[9,50,"LLLLURRRUUUURRDLDRDLDRRUUUURDDDDDDDDLLLURRUULDLLLDRDLLLLURRULLUUURRRUUULLDRDLLUU",[0,4,39,44,56,59,73,76,80],[134,81,57,48,41,11,97,117,26,62,12]],[9,46,"DDDLUUUUUUUURDDDDRDDDDRUURDDRRRRUULDLLURUURDRUULLUURDRUULLLDLULLDRDLDRDDRUUURDDD",[0,3,13,25,34,39,72,77,80],[101,51,48,7,23,105,112,27,102,38]],[9,52,"LLULURULLLLLDRRRDLLLDRRDLLDDRURDRRRULLUURDRRDDRRULURUUUULURULLLLLLLLDRRRRRRDDDRU",[0,6,23,35,41,72,79,80],[5,79,41,13,65,120,111,91,48,77,60]],[9,22,"URDRUULLLDDLDRRRRRUUURDDDDLLDRRDLDRDLLLLLLUULDDLUUURRRDDRRRULLURULLLLLURUURULLDD",[0,2,4,11,12,45,47,60,80],[125,117,22,63,48,18,81,96,87,12]],[9,64,"RRRDLLLLUURRRULLLUUUUURDDDDRRRUUULDDLUUURRRRRDLLDDDDLDRDDRUUURDDDRUUUULLUURDRUUU",[0,34,37,45,64,75,80],[113,81,11,2,118,46,9,156,152,96,93,38,50,120]],[9,60,"DDRRULURULLUURDRUUUULLDRDLLUULLLDRRDDRDDDDDLLLURRULURULLDDLDDLUUURULURRRULLLUURD",[0,23,25,32,46,51,54,60,73,80],[138,73,89,74,49,120,115]],[9,64,"URRRRUURRUUULLLLLLDRRDLLLUUURRRRRRRRDDDDDLLDRRDDLULDLULDLULDLLUUUURDRURDRUUURDRU",[0,19,21,44,45,51,80],[13,136,27,140,68,66,115,67,152,97,94,55,93]],[9,24,"RRDDDLUULDDDDLUULLURRULLURRURRRULLLLDLULLLDDRURDDLLDDDDDRUUUURDDDDRUURDDRRRRUULD",[0,5,14,44,47,55,61,80],[138,150,31,140,112,130,61,82,25,45,13,132,81,84]],[9,66,"URDRDLLLULDLUURRULLUUURULURRDDDRUUURDDDRUUURRRDDDDDDDDLLURULLURRUUUULDDDLLDLULLU",[0,5,39,57,68,76,80],[75,132,28,68,140,85,126,19,38,42,61,111,112]],[9,32,"UUULDLULLLDDRURDRRDDLULLLDDDDDRRRRULLLUUURDDRURDRDDRURDRUUULDLULURRRUUUULLDDDRUU",[0,20,32,41,53,60,62,73,77,80],[39,126,79,65,133,115,5,27,44]],[9,46,"DDDLUUUUUURULURRDRURDRURDRURDDDDLUULLDRDDRRDDDLUULDDLUUUULLDRDLDRDLLUUUULURURDRU",[0,32,38,48,50,59,65,80],[92,3,136,25,44,61,146,117,54,33,97,108,152]],[9,58,"LLUUURDDRUURRDLDDDLLLLLDRRRRRRUUURDDDRUUUULURULLURRULLLDDLLURULLDDLUULDDDDDDRUUU",[0,6,9,11,22,31,80],[118,33,120,7,65,18,90,22,26,84,122,72]],[9,20,"RULLDLUURRRRDDDLLLLDDDDDRUUUURDDDDRRULUUURDDRDDRRRUUUULLUUURDDRUUULLLDDDDDRDDRUU",[0,22,30,37,41,59,63,71,80],[26,32,141,146,63,38,102,37,3,23,44]],[9,42,"RUUULURRDDDDDDDDLLLLLUURDRRRUULDLUUURULLURULLLLLDDRURRDLDLLDRRRURDDLLDDDLLURULUR",[0,24,29,33,80],[110,120,24,68,7,32,66,73,77,37,10]],[9,22,"RRDLLDRRRUUULLURRRDDDDDDLULLLDRDLLUUULLURRULURRULLLLDRDLDDDDRURDDLLDRRRRRRRRULLU",[0,2,5,14,44,47,80],[109,94,130,90,77,123,72,96,136,141,20]],[9,4,"RRRRDDDDLLLLLLLDRDRURRRRRDDDLUULLLDRRDLLLULDLLURULUUURRRRRRRUULDLULDLLURULLDDLUU",[0,18,30,36,60,80],[37,140,110,87,15,72,6,9,59,137,0,28,38,148]],[9,14,"DRURDDLLDRRDDDDRUUUUUUUULLLLLLDRRDLDRDDDDRUURDDDLLLLLLUUURRDLDRRUUULLURULUULDDDD",[0,9,36,41,45,59,61,80],[50,2,104,126,72,44,15,122,28,58,49,75]],[9,2,"RRDDDRUUURRRDDLULDDRRDDDDDLUUUULLDRDDDLUULUULLDRDDRDLLULDLUUUUUUUURDDRURDDLLDDDR",[0,14,16,23,33,40,47,55,72,80],[44,114,156,122,39,133,26]],[9,78,"RRULLULURURDDRUUUUUULDDDLULLULDLLDRRRRDLLDRDLDRRDLLLUUUULDDDDLUUUUUUUURDRURRRDRU",[0,7,19,32,42,43,80],[146,130,36,48,110,125,61,9,69,2,92,10]],[9,70,"RDLLULDLLURURRUURULURULLDDDDLUULDLULDDRRDLLDRDLLUUUUUURRRRULLLLURRRRRRRRDDDDDDLU",[0,17,29,35,40,59,63,80],[130,64,90,126,119,79,101,32,123,45,135]],[9,72,"UUUURDDDDRRULUUURDDRDDRUURDDRRULURUULDLLLUULUULDDLLURULURRRRDRURRRDDDLUULDDDLUUL",[0,5,12,16,25,62,65,80],[84,19,50,69,7,120,64,15,103,116,20,29]],[9,26,"LURULLLLLLDRRRRDLLLLLUULDDDDRURRRDRURRRDDLULDLDRRRDDLLLLLUULLDRDLLUUURRURDRDDRRR",[0,9,14,23,61,63,68,80],[93,49,116,29,107,35,94,119,54,67,7]],[9,50,"RRURDDDDLLLLLLLLUURDRRRRRRULLLLLULLUUUUURDDRUURDRRDLLDLLDRRDRUURDRUURDRUUULDLULL",[0,18,27,52,57,70,80],[93,99,115,84,61,66,101,12,47,64,20,104]],[9,0,"DDRRULURRDRURRDLDDLULDLLLDDDDRUUURRDLDRRUURRDLDRDRUUUULURUURDDDDDDDDLLLULDLULDLL",[0,18,29,36,38,41,80],[27,12,140,141,102,26,103,148,0,64]],[9,52,"ULLLLURRUUULLLLLDRRRRDLLLLDRRDDRDLDLUUULDDDDRRRURDRUULURRDRDLDRRUUUUUULDLUURRULL",[0,5,15,22,32,39,80],[136,41,39,33,126,129,122,68,96,48]],[9,4,"RRDLLLULLLDDDDDRUUUURDRRRRRUURDDDDDDDDLUUUUULLLLLDRRDRURDDLDRDLLUULULDLLDDRRRULL",[0,15,39,51,62,80],[12,6,134,45,74,126,29,150,113,38,65,112]]];
+// Rangliste (Supabase): URL + öffentlicher Schlüssel (publishable/anon) – wird von tools/build.mjs eingesetzt
+const LB = {"url":"","key":""};
+const PER_PAGE = 50;
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = (id) => document.getElementById(id);
+
+/* ================= Speicher ================= */
+const store = (() => {
+  const KEY = "weihnachtspfad_v1";
+  let data = { solved: {}, settings: { sound: true, music: true, snow: true }, page: 0, player: null, pending: {} };
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        data.solved = d.solved && typeof d.solved === "object" ? d.solved : {};
+        data.settings = Object.assign(data.settings, d.settings || {});
+        data.page = d.page | 0;
+        const p = d.player;
+        data.player = p && typeof p.id === "string" && typeof p.secret === "string" && typeof p.name === "string" ? p : null;
+        data.pending = d.pending && typeof d.pending === "object" ? d.pending : {};
+      }
+    }
+  } catch (e) { /* privater Modus o.ä. */ }
+  return {
+    data,
+    save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} },
+  };
+})();
+const S = store.data;
+function maxSolved() { let m = 0; for (const k in S.solved) m = Math.max(m, +k); return m; }
+function isUnlocked(i) { return i <= maxSolved() + 3 || !!S.solved[i]; }
+function totalStars() { let t = 0; for (const k in S.solved) t += S.solved[k].s || 0; return t; }
+
+/* ================= Level dekodieren ================= */
+function decode(i) {
+  const [n, start, moves, hints, walls] = LEVELS[i - 1];
+  const sol = [start], D = { R: 1, L: -1, D: n, U: -n };
+  for (const m of moves) sol.push(sol[sol.length - 1] + D[m]);
+  const num = new Int16Array(n * n);
+  hints.forEach((h, k) => { num[sol[h]] = k + 1; });
+  const wall = new Set();
+  const wl = walls.map((w) => { const a = w >> 1, b = a + (w & 1 ? n : 1); wall.add(a + "," + b); return [a, b]; });
+  return { id: i, n, sol, num, K: hints.length, wall, wl };
+}
+const wallBetween = (L, a, b) => L.wall.has(Math.min(a, b) + "," + Math.max(a, b));
+
+/* ================= Audio (WebAudio, alles synthetisch) ================= */
+const Audio_ = (() => {
+  let ctx = null, master = null, musicBus = null, musicNodes = [];
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch (e) { return null; }
+      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+  // Glocke: Sinus + inharmonische Teiltöne, exponentiell abklingend
+  function bell(freq, t, dur = 1.2, vol = 0.18, dest) {
+    const out = dest || master;
+    const partials = [[1, 1], [2.01, 0.45], [2.76, 0.28], [5.4, 0.12]];
+    for (const [m, a] of partials) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = freq * m;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol * a, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur / m ** 0.5);
+      o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
+      if (dest === musicBus) musicNodes.push(o);
+    }
+  }
+  // Schellen (Schlittenglöckchen): kurze, hochgefilterte Rauschbursts + hohe Töne
+  let noiseBuf = null;
+  function jingle(t, vol = 0.12, dest) {
+    const out = dest || master;
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    }
+    for (let k = 0; k < 3; k++) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 6000 + Math.random() * 2500;
+      g.gain.value = vol * (1 - k * 0.25);
+      s.connect(f).connect(g).connect(out);
+      const tt = t + k * 0.035 + Math.random() * 0.01;
+      s.start(tt); s.stop(tt + 0.25);
+      if (dest === musicBus) musicNodes.push(s);
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = "triangle"; o.frequency.value = 3200 + Math.random() * 1800;
+      og.gain.setValueAtTime(vol * 0.35, tt); og.gain.exponentialRampToValueAtTime(0.0001, tt + 0.12);
+      o.connect(og).connect(out); o.start(tt); o.stop(tt + 0.14);
+      if (dest === musicBus) musicNodes.push(o);
+    }
+  }
+  const NOTE = (name) => {
+    const m = /^([A-G])(#|b)?(\d)$/.exec(name);
+    const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+    return 440 * Math.pow(2, (base + (+m[3] + 1) * 12 - 69) / 12);
+  };
+  // gemeinfreie Weihnachtsmelodien: [Ton, Dauer in Schlägen]
+  const SONGS = [
+    { name: "Jingle Bells", bpm: 200, mel: "E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4",
+      bass: "C3 4,C3 4,C3 4,C3 4,F2 4,C3 4,G2 4,G2 4,C3 4,C3 4,C3 4,C3 4,F2 4,C3 4,G2 4,C3 4", bells: true },
+    { name: "We Wish You a Merry Christmas", bpm: 150, mel: "G4 1,C5 1,C5 .5,D5 .5,C5 .5,B4 .5,A4 1,A4 1,A4 1,D5 1,D5 .5,E5 .5,D5 .5,C5 .5,B4 1,G4 1,G4 1,E5 1,E5 .5,F5 .5,E5 .5,D5 .5,C5 1,A4 1,G4 .5,G4 .5,A4 1,D5 1,B4 1,C5 3",
+      bass: "C3 1,C3 3,F2 3,D3 3,G2 3,E3 3,A2 3,F2 2,G2 3,C3 3", bells: false },
+  ];
+  const parse = (s) => s.split(",").map((x) => { const [n, d] = x.trim().split(/\s+/); return [NOTE(n), +d]; });
+  let songIdx = 0;
+  return {
+    ensure,
+    get ready() { return !!ctx; },
+    stopMusic() {
+      for (const n of musicNodes) { try { n.stop(); } catch (e) {} }
+      musicNodes = [];
+      if (musicBus) { try { musicBus.disconnect(); } catch (e) {} musicBus = null; }
+    },
+    playMusic() {
+      if (!S.settings.music || !ensure()) return;
+      this.stopMusic();
+      musicBus = ctx.createGain(); musicBus.gain.value = 0.55; musicBus.connect(master);
+      const song = SONGS[songIdx++ % SONGS.length];
+      const beat = 60 / song.bpm;
+      let t = ctx.currentTime + 0.08;
+      const t0 = t;
+      for (const [f, d] of parse(song.mel)) {
+        bell(f, t, Math.max(0.5, d * beat * 1.6), 0.13, musicBus);
+        t += d * beat;
+      }
+      const end = t;
+      let tb = t0;
+      for (const [f, d] of parse(song.bass)) {
+        if (tb >= end) break;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "triangle"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, tb); g.gain.exponentialRampToValueAtTime(0.09, tb + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, tb + d * beat * 0.95);
+        o.connect(g).connect(musicBus); o.start(tb); o.stop(tb + d * beat);
+        musicNodes.push(o);
+        tb += d * beat;
+      }
+      if (song.bells) for (let tt = t0; tt < end - 0.1; tt += beat) jingle(tt, 0.035, musicBus);
+    },
+    // Glöckchen beim Anfassen des Weihnachtsmanns
+    grab() { if (!S.settings.sound || !ensure()) return; jingle(ctx.currentTime, 0.16); bell(NOTE("A6"), ctx.currentTime, 0.6, 0.06); },
+    // kleines Klingeln bei jedem Schritt (gedrosselt)
+    _last: 0, _step: 0,
+    step() {
+      if (!S.settings.sound || !ensure()) return;
+      const now = ctx.currentTime;
+      if (now - this._last < 0.07) return;
+      this._last = now;
+      const scale = ["C6", "D6", "E6", "G6", "A6", "C7"];
+      bell(NOTE(scale[this._step++ % scale.length]), now, 0.35, 0.05);
+      jingle(now, 0.05);
+    },
+    back() { if (!S.settings.sound || !ensure()) return; bell(NOTE("E5"), ctx.currentTime, 0.25, 0.04); },
+    bump() {
+      if (!S.settings.sound || !ensure()) return;
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+      o.type = "square"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 0.15);
+    },
+    win() {
+      if (!S.settings.sound || !ensure()) return;
+      const t = ctx.currentTime;
+      ["C6", "E6", "G6", "C7", "E7", "G7"].forEach((n, i) => bell(NOTE(n), t + i * 0.09, 1.6, 0.12));
+      for (let i = 0; i < 6; i++) jingle(t + i * 0.12, 0.1);
+    },
+  };
+})();
+
+/* ================= Schnee-Hintergrund ================= */
+const Snow = (() => {
+  const cv = $("snow"), cx = cv.getContext("2d");
+  let W = 0, H = 0, flakes = [], raf = 0, last = 0;
+  function resize() {
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.round(Math.min(90, (W * H) / 9000));
+    flakes = Array.from({ length: count }, () => mk(true));
+  }
+  function mk(any) {
+    const r = Math.random() * 2.2 + 0.8;
+    return { x: Math.random() * W, y: any ? Math.random() * H : -5, r, v: 18 + r * 14, ph: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 };
+  }
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+    cx.clearRect(0, 0, W, H);
+    cx.fillStyle = "#fff";
+    for (const f of flakes) {
+      f.y += f.v * dt; f.ph += dt * 0.8; f.x += Math.sin(f.ph) * 12 * dt;
+      if (f.y > H + 5) Object.assign(f, mk(false));
+      cx.globalAlpha = f.a; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill();
+    }
+    cx.globalAlpha = 1;
+  }
+  return {
+    init() { addEventListener("resize", resize); resize(); this.apply(); },
+    apply() {
+      cancelAnimationFrame(raf); raf = 0;
+      if (S.settings.snow && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      else cx.clearRect(0, 0, W, H);
+    },
+  };
+})();
+
+/* ================= Jubel-Burst ================= */
+function burst(x, y) {
+  const cv = $("fx"), cx = cv.getContext("2d");
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ["#d62839", "#f4c430", "#ffffff", "#2f8a5a", "#ffe08a"];
+  const P = Array.from({ length: 140 }, (_, i) => {
+    const a = Math.random() * 6.283, v = 180 + Math.random() * 420;
+    return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: 3 + Math.random() * 5, c: cols[i % cols.length], flake: i % 3 === 0, rot: Math.random() * 6, vr: (Math.random() - .5) * 10 };
+  });
+  const t0 = performance.now();
+  let last = t0;
+  (function fr(t) {
+    const dt = Math.min(0.04, (t - last) / 1000); last = t;
+    const age = (t - t0) / 1000;
+    cx.clearRect(0, 0, innerWidth, innerHeight);
+    cx.globalAlpha = Math.max(0, 1 - age / 1.8);
+    for (const p of P) {
+      p.vy += 520 * dt; p.vx *= 0.99; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+      if (p.flake) {
+        cx.strokeStyle = "#fff"; cx.lineWidth = 1.6;
+        for (let k = 0; k < 3; k++) { cx.rotate(1.047); cx.beginPath(); cx.moveTo(-p.r * 1.4, 0); cx.lineTo(p.r * 1.4, 0); cx.stroke(); }
+      } else { cx.fillStyle = p.c; cx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); }
+      cx.restore();
+    }
+    if (age < 1.8) requestAnimationFrame(fr); else cx.clearRect(0, 0, innerWidth, innerHeight);
+  })(t0);
+}
+
+/* ================= Menü ================= */
+let page = Math.max(0, Math.min(Math.ceil(LEVELS.length / PER_PAGE) - 1, S.page | 0));
+function sizeLabel(a, b) {
+  const s = new Set();
+  for (let i = a; i <= b; i++) s.add(LEVELS[i - 1][0]);
+  return [...s].map((n) => n + "×" + n).join(" / ");
+}
+function renderMenu() {
+  const pages = Math.ceil(LEVELS.length / PER_PAGE);
+  const a = page * PER_PAGE + 1, b = Math.min(LEVELS.length, a + PER_PAGE - 1);
+  $("pLbl").innerHTML = `Level ${a}–${b}<small>Gitter ${sizeLabel(a, b)} · Seite ${page + 1}/${pages}</small>`;
+  $("pPrev").disabled = page === 0; $("pNext").disabled = page === pages - 1;
+  $("pPrev").style.opacity = page === 0 ? .35 : 1; $("pNext").style.opacity = page === pages - 1 ? .35 : 1;
+  const solvedCount = Object.keys(S.solved).length;
+  $("progTxt").textContent = `${solvedCount} / ${LEVELS.length}`;
+  $("progBar").style.width = (100 * solvedCount / LEVELS.length) + "%";
+  $("starTxt").textContent = "★ " + totalStars();
+  const cal = $("cal"); cal.innerHTML = "";
+  let cur = 1; while (S.solved[cur] && cur < LEVELS.length) cur++;
+  for (let i = a; i <= b; i++) {
+    const d = document.createElement("button");
+    const sv = S.solved[i], un = isUnlocked(i);
+    d.className = "door" + (sv ? " solved" : "") + (un ? "" : " locked") + (i === cur && !sv ? " cur" : "");
+    d.innerHTML = `${i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(3 - sv.s)}</span>` : ""}`;
+    d.setAttribute("aria-label", `Level ${i}${sv ? ", gelöst" : un ? "" : ", gesperrt"}`);
+    d.onclick = () => { if (un) { Audio_.ensure(); startLevel(i); } else shakeEl(d); };
+    cal.appendChild(d);
+  }
+}
+function shakeEl(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); Audio_.bump(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }
+$("pPrev").onclick = () => { if (page > 0) { page--; S.page = page; store.save(); renderMenu(); } };
+$("pNext").onclick = () => { if (page < Math.ceil(LEVELS.length / PER_PAGE) - 1) { page++; S.page = page; store.save(); renderMenu(); } };
+function show(id) { for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === id); }
+
+/* ================= Spiel ================= */
+const G = { L: null, path: [], inPath: null, hist: [], tipUsed: false, elapsed: 0, runStart: 0, running: false, won: false, tipCells: [] };
+let els = {};
+
+function svg(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const ORN = [["#ff6b6b", "#b3132b"], ["#5fd38d", "#13693d"], ["#6fa8ff", "#1e3f9a"], ["#d08cff", "#6a2a9e"]];
+
+function santaSVG(parent) {
+  const root = svg("g", { id: "santa" }, parent);
+  svg("ellipse", { cx: 0, cy: 40, rx: 26, ry: 7, fill: "rgba(0,0,0,.25)" }, root);
+  const bob = svg("g", { id: "santaBob" }, root);
+  const flip = svg("g", { id: "santaFlip" }, bob);
+  // Bart (Wolkenform)
+  const beard = svg("g", { fill: "#ffffff", stroke: "#d9e2f2", "stroke-width": 1.5 }, flip);
+  [[-20, 8, 11], [20, 8, 11], [-14, 22, 12], [14, 22, 12], [0, 30, 13], [0, 14, 14]].forEach(([x, y, r]) => svg("circle", { cx: x, cy: y, r }, beard));
+  // Gesicht
+  svg("circle", { cx: 0, cy: -2, r: 19, fill: "#ffd2b0", stroke: "#e7a882", "stroke-width": 1.5 }, flip);
+  svg("circle", { cx: -11, cy: 4, r: 5, fill: "#ff9aa2", opacity: .7 }, flip);
+  svg("circle", { cx: 13, cy: 4, r: 5, fill: "#ff9aa2", opacity: .7 }, flip);
+  // Augen
+  const eyes = svg("g", { id: "santaEyes" }, flip);
+  svg("ellipse", { cx: -6, cy: -6, rx: 3.6, ry: 4.4, fill: "#fff" }, eyes);
+  svg("ellipse", { cx: 8, cy: -6, rx: 3.6, ry: 4.4, fill: "#fff" }, eyes);
+  const pup = svg("g", { id: "santaPupils", fill: "#1c2340" }, eyes);
+  svg("circle", { cx: -5, cy: -6, r: 2.3 }, pup);
+  svg("circle", { cx: 9, cy: -6, r: 2.3 }, pup);
+  svg("path", { d: "M-11 -13 q5 -4 10 0 M3 -13 q5 -4 10 0", stroke: "#fff", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }, flip);
+  // Schnurrbart + Nase
+  svg("path", { d: "M2 9 q-10 -6 -18 2 q8 4 18 -1 q10 5 18 1 q-8 -8 -18 -2z", fill: "#fff", stroke: "#d9e2f2", "stroke-width": 1.2 }, flip);
+  svg("circle", { cx: 3, cy: 3, r: 5, fill: "#f08a78" }, flip);
+  svg("path", { d: "M-3 15 q5 4 10 0", stroke: "#8a2b2b", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, flip);
+  // Mütze (Zipfel fällt nach hinten)
+  svg("path", { d: "M-20 -14 C-18 -40 4 -52 22 -40 C30 -34 34 -26 36 -18 C30 -24 24 -27 18 -24 L20 -14 Z", fill: "#d62839", stroke: "#9e1b2a", "stroke-width": 2, transform: "scale(-1,1)" }, flip);
+  svg("circle", { cx: -36, cy: -16, r: 7, fill: "#fff", stroke: "#d9e2f2", "stroke-width": 1.5 }, flip);
+  svg("rect", { x: -24, y: -20, width: 48, height: 11, rx: 5.5, fill: "#fff", stroke: "#d9e2f2", "stroke-width": 1.5 }, flip);
+  return root;
+}
+
+function buildBoard() {
+  const L = G.L, n = L.n, b = $("board");
+  b.innerHTML = "";
+  b.setAttribute("viewBox", `0 0 ${n * 100} ${n * 100}`);
+  const defs = svg("defs", {}, b);
+  defs.innerHTML = `
+    <pattern id="cane" patternUnits="userSpaceOnUse" width="22" height="22" patternTransform="rotate(45)">
+      <rect width="22" height="22" fill="#fff"/><rect width="11" height="22" fill="#d62839"/></pattern>
+    <radialGradient id="gold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#f4c430"/><stop offset="1" stop-color="#a87400"/></radialGradient>
+    ${ORN.map(([a, c], i) => `<radialGradient id="o${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join("")}
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-opacity=".35"/></filter>`;
+  const cells = svg("g", {}, b);
+  els.cells = [];
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n;
+    els.cells.push(svg("rect", { class: "cell", x: c * 100 + 4, y: r * 100 + 4, width: 92, height: 92, rx: 16 }, cells));
+  }
+  els.tipLayer = svg("g", {}, b);
+  // Spur: Zuckerstange
+  els.trailBase = svg("polyline", { fill: "none", stroke: "#ffffff", "stroke-width": 30, "stroke-linecap": "round", "stroke-linejoin": "round", filter: "url(#sh)" }, b);
+  els.trailStripe = svg("polyline", { fill: "none", stroke: "#d62839", "stroke-width": 30, "stroke-linecap": "butt", "stroke-linejoin": "round", "stroke-dasharray": "14 14" }, b);
+  els.trailShine = svg("polyline", { fill: "none", stroke: "rgba(255,255,255,.35)", "stroke-width": 6, "stroke-linecap": "round", "stroke-linejoin": "round", transform: "translate(-5,-5)" }, b);
+  // Kugeln mit Zahlen
+  const orns = svg("g", {}, b);
+  els.orns = {};
+  for (let i = 0; i < n * n; i++) {
+    const k = L.num[i]; if (!k) continue;
+    const x = (i % n) * 100 + 50, y = Math.floor(i / n) * 100 + 54;
+    const g = svg("g", { class: "orn" }, orns);
+    const fill = k === L.K ? "url(#gold)" : k === 1 ? "url(#o0)" : `url(#o${k % ORN.length})`;
+    svg("rect", { x: x - 8, y: y - 39, width: 16, height: 9, rx: 2, fill: "url(#gold)", stroke: "#8a6300", "stroke-width": 1.5 }, g);
+    svg("path", { d: `M${x - 4} ${y - 39} q4 -8 8 0`, fill: "none", stroke: "#8a6300", "stroke-width": 2 }, g);
+    svg("circle", { class: "ball", cx: x, cy: y, r: 31, fill, stroke: k === L.K ? "#8a6300" : "rgba(0,0,0,.25)", "stroke-width": 2 }, g);
+    const t = svg("text", { x, y: y + 11, "text-anchor": "middle", "font-size": k > 9 ? 30 : 34, "font-weight": 800, "font-family": "var(--font)", fill: k === L.K ? "#5a3a00" : "#fff", stroke: k === L.K ? "none" : "rgba(0,0,0,.35)", "stroke-width": 1.2, "paint-order": "stroke" }, g);
+    t.textContent = k;
+    els.orns[i] = g;
+  }
+  // Wände: Zuckerstangen-Balken
+  const wallG = svg("g", { filter: "url(#sh)" }, b);
+  for (const [a, c] of L.wl) {
+    const r = Math.floor(a / n), col = a % n;
+    if (c === a + 1) svg("rect", { x: (col + 1) * 100 - 8, y: r * 100 - 2, width: 16, height: 104, rx: 8, fill: "url(#cane)", stroke: "#7a1020", "stroke-width": 2 }, wallG);
+    else svg("rect", { x: col * 100 - 2, y: (r + 1) * 100 - 8, width: 104, height: 16, rx: 8, fill: "url(#cane)", stroke: "#7a1020", "stroke-width": 2 }, wallG);
+  }
+  els.santa = santaSVG(b);
+  const s0 = L.sol[0];
+  Santa.x = (s0 % n) * 100 + 50; Santa.y = Math.floor(s0 / n) * 100 + 50; Santa.dir = "R";
+  Santa.place();
+}
+
+/* Weihnachtsmann: weiche Bewegung per rAF */
+const Santa = {
+  x: 0, y: 0, tx: 0, ty: 0, dir: "R", moving: 0, raf: 0, last: 0,
+  target(cell) {
+    const n = G.L.n;
+    this.tx = (cell % n) * 100 + 50; this.ty = Math.floor(cell / n) * 100 + 50;
+    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.tick(t)); }
+  },
+  look(dir) {
+    this.dir = dir;
+    const f = document.getElementById("santaFlip"), p = document.getElementById("santaPupils");
+    if (!f) return;
+    f.setAttribute("transform", dir === "L" ? "scale(-1,1)" : "");
+    const off = { R: [1.2, 0], L: [1.2, 0], U: [0, -1.8], D: [0, 1.8] }[dir];
+    p.setAttribute("transform", `translate(${off[0]},${off[1]})`);
+  },
+  place(bob = 0, tilt = 0) {
+    els.santa.setAttribute("transform", `translate(${this.x.toFixed(1)},${this.y.toFixed(1)})`);
+    const b = document.getElementById("santaBob");
+    if (b) b.setAttribute("transform", `translate(0,${(-bob).toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+  },
+  tick(t) {
+    const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
+    const k = 1 - Math.exp(-dt * 22);
+    this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
+    const d = Math.hypot(this.tx - this.x, this.ty - this.y);
+    this.moving += dt;
+    const bob = d > 1 ? Math.abs(Math.sin(this.moving * 18)) * 6 : 0;
+    const tilt = d > 1 ? Math.sin(this.moving * 18) * 5 : 0;
+    if (d < 0.5) { this.x = this.tx; this.y = this.ty; this.place(0, 0); this.raf = 0; this.moving = 0; return; }
+    this.place(bob, tilt);
+    this.raf = requestAnimationFrame((tt) => this.tick(tt));
+  },
+};
+
+function startLevel(i) {
+  i = Math.max(1, Math.min(LEVELS.length, i));
+  G.L = decode(i);
+  G.path = [G.L.sol[0]];
+  G.hist = []; G.tipUsed = false; G.elapsed = 0; G.running = false; G.won = false; G.tipCells = [];
+  $("gTitle").textContent = "Level " + i;
+  const best = S.solved[i];
+  $("gSub").textContent = `${G.L.n}×${G.L.n} · Zahlen 1–${G.L.K}${G.L.wl.length ? " · " + G.L.wl.length + " Wände" : ""}${best ? " · Bestzeit " + fmt(best.t) : ""}`;
+  $("win").classList.remove("on");
+  show("game");
+  buildBoard();
+  render();
+  msg(`Zieh den Weihnachtsmann von 1 bis ${G.L.K} – durch jedes Feld genau einmal!`);
+  updateTimer();
+  page = Math.floor((i - 1) / PER_PAGE); S.page = page; store.save();
+  Audio_.playMusic();
+}
+
+function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function elapsedMs() { return G.elapsed + (G.running ? performance.now() - G.runStart : 0); }
+function updateTimer() { $("timer").textContent = fmt(elapsedMs()); }
+setInterval(() => { if (G.running) updateTimer(); }, 250);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && G.running) { G.elapsed = elapsedMs(); G.running = false; G.paused = true; }
+  else if (!document.hidden && G.paused && !G.won) { G.paused = false; G.running = true; G.runStart = performance.now(); }
+  Snow.apply();
+});
+function startTimer() { if (!G.running && !G.won) { G.running = true; G.runStart = performance.now(); } }
+function msg(t) { $("msg").textContent = t; }
+
+function nextNum() { let k = 1; for (const c of G.path) if (G.L.num[c]) k = G.L.num[c] + 1; return k; }
+function head() { return G.path[G.path.length - 1]; }
+function adjacent(a, b) {
+  const n = G.L.n;
+  if (a === b) return false;
+  if (Math.floor(a / n) === Math.floor(b / n) && Math.abs(a - b) === 1) return true;
+  return Math.abs(a - b) === n;
+}
+// Prüft einen Schritt; gibt null (ok) oder Grund zurück
+function checkMove(x) {
+  const L = G.L, h = head();
+  if (x < 0 || x >= L.n * L.n || !adjacent(h, x)) return "far";
+  if (wallBetween(L, h, x)) return "wall";
+  if (G.path.includes(x)) return "used";
+  if (L.num[h] === L.K) return "end";
+  if (L.num[x] && L.num[x] !== nextNum()) return "order";
+  return null;
+}
+function pushHist() { G.hist.push(G.path.slice()); if (G.hist.length > 2000) G.hist.shift(); }
+
+function render() {
+  const L = G.L, n = L.n, set = new Set(G.path);
+  els.cells.forEach((c, i) => c.classList.toggle("v", set.has(i)));
+  for (const k in els.orns) els.orns[k].classList.toggle("v", set.has(+k));
+  const pts = G.path.map((c) => `${(c % n) * 100 + 50},${Math.floor(c / n) * 100 + 50}`).join(" ");
+  const p = G.path.length > 1 ? pts : "";
+  els.trailBase.setAttribute("points", p); els.trailStripe.setAttribute("points", p); els.trailShine.setAttribute("points", p);
+  Santa.target(head());
+  $("bUndo").disabled = G.hist.length === 0;
+}
+function clearTips() { if (G.tipCells.length) { els.tipLayer.innerHTML = ""; G.tipCells = []; } }
+
+function dirOf(a, b) { const n = G.L.n; return b === a + 1 ? "R" : b === a - 1 ? "L" : b === a + n ? "D" : "U"; }
+
+function extend(x) {
+  pushHist();
+  Santa.look(dirOf(head(), x));
+  G.path.push(x);
+  startTimer();
+  clearTips();
+  Audio_.step();
+  afterChange();
+}
+function truncateTo(idx) {
+  if (idx >= G.path.length - 1) return;
+  pushHist();
+  G.path.length = idx + 1;
+  if (G.path.length > 1) Santa.look(dirOf(G.path[G.path.length - 2], head()));
+  clearTips();
+  Audio_.back();
+  afterChange();
+}
+function afterChange() {
+  render();
+  const L = G.L, nn = L.n * L.n;
+  if (G.path.length === nn && L.num[head()] === L.K) return win();
+  if (L.num[head()] === L.K) msg(`Bei ${L.K} angekommen – aber ${nn - G.path.length} Felder fehlen noch!`);
+  else msg(`Nächste Zahl: ${nextNum()} · noch ${nn - G.path.length} Felder`);
+}
+let lastBad = -1;
+function reject(why, cell) {
+  if (cell === lastBad) return;
+  lastBad = cell;
+  shakeEl($("frame"));
+  const t = { wall: "Da ist eine Zuckerstangen-Wand im Weg!", used: "Dieses Feld ist schon besucht.", order: `Erst die ${nextNum()} besuchen!`, end: "Das Ziel ist erreicht – nimm Schritte zurück.", far: "Nur waagerecht oder senkrecht ins Nachbarfeld." }[why];
+  if (t) msg(t);
+}
+
+/* Zum Zielfeld bewegen (auch bei schnellen Wischern Feld für Feld) */
+function stepToward(target) {
+  if (G.won) return;
+  const n = G.L.n;
+  for (let guard = 0; guard < n * n * 2; guard++) {
+    const h = head();
+    if (h === target) { lastBad = -1; return; }
+    const idx = G.path.indexOf(target);
+    if (idx >= 0) { truncateTo(idx); lastBad = -1; return; }
+    const hr = Math.floor(h / n), hc = h % n, tr = Math.floor(target / n), tc = target % n;
+    const dr = tr - hr, dc = tc - hc;
+    const opts = [];
+    const vert = dr ? h + Math.sign(dr) * n : -1, hor = dc ? h + Math.sign(dc) : -1;
+    if (Math.abs(dr) >= Math.abs(dc)) { if (vert >= 0) opts.push(vert); if (hor >= 0) opts.push(hor); }
+    else { if (hor >= 0) opts.push(hor); if (vert >= 0) opts.push(vert); }
+    let moved = false, why = null;
+    for (const x of opts) {
+      if (G.path.length > 1 && x === G.path[G.path.length - 2]) { truncateTo(G.path.length - 2); moved = true; break; }
+      const r = checkMove(x);
+      if (!r) { extend(x); moved = true; break; }
+      why = why || r;
+    }
+    if (!moved) { reject(why || "far", target); return; }
+    if (G.won) return;
+  }
+}
+
+/* Zeiger-Eingabe */
+let drag = null;
+function cellAt(ev, strict) {
+  const r = $("board").getBoundingClientRect(), n = G.L.n;
+  const fx = ((ev.clientX - r.left) / r.width) * n, fy = ((ev.clientY - r.top) / r.height) * n;
+  const c = Math.floor(fx), rr = Math.floor(fy);
+  if (c < 0 || rr < 0 || c >= n || rr >= n) return -1;
+  if (strict && (Math.abs(fx - c - 0.5) > 0.42 || Math.abs(fy - rr - 0.5) > 0.42)) return -2; // Randzone: ignorieren
+  return rr * n + c;
+}
+const boardEl = $("board");
+boardEl.addEventListener("pointerdown", (ev) => {
+  if (!G.L || G.won) return;
+  ev.preventDefault();
+  Audio_.ensure();
+  const c = cellAt(ev, false);
+  if (c < 0) return;
+  try { boardEl.setPointerCapture(ev.pointerId); } catch (e) {}
+  drag = { id: ev.pointerId };
+  lastBad = -1;
+  if (c === head()) { Audio_.grab(); return; }
+  const idx = G.path.indexOf(c);
+  if (idx >= 0) { Audio_.grab(); truncateTo(idx); return; }
+  if (adjacent(head(), c)) { Audio_.grab(); stepToward(c); return; }
+  reject("far", c);
+  drag = null;
+});
+boardEl.addEventListener("pointermove", (ev) => {
+  if (!drag || drag.id !== ev.pointerId) return;
+  ev.preventDefault();
+  const c = cellAt(ev, true);
+  if (c >= 0 && c !== head()) stepToward(c);
+});
+const endDrag = (ev) => { if (drag && drag.id === ev.pointerId) drag = null; };
+boardEl.addEventListener("pointerup", endDrag);
+boardEl.addEventListener("pointercancel", endDrag);
+// kein Scrollen / Zoomen beim Ziehen (iOS)
+boardEl.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+boardEl.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+
+/* Buttons */
+$("bUndo").onclick = () => {
+  if (G.won || !G.hist.length) return;
+  G.path = G.hist.pop();
+  if (G.path.length > 1) Santa.look(dirOf(G.path[G.path.length - 2], head()));
+  clearTips(); Audio_.back(); afterChange();
+};
+$("bRestart").onclick = () => {
+  if (G.won) return;
+  if (G.path.length > 1) pushHist();
+  G.path = [G.L.sol[0]]; Santa.look("R"); clearTips(); render();
+  msg(`Neustart! Zieh von 1 bis ${G.L.K}.`);
+};
+$("bTip").onclick = () => {
+  if (G.won) return;
+  const sol = G.L.sol;
+  let k = 0;
+  while (k < G.path.length && G.path[k] === sol[k]) k++;
+  if (k < G.path.length) { truncateTo(k - 1); msg("Hier ging's falsch – ein Stück zurückgenommen."); }
+  G.tipUsed = true;
+  clearTips();
+  const n = G.L.n, from = G.path.length;
+  const cells = sol.slice(from, from + 3);
+  if (!cells.length) return;
+  const pts = [head(), ...cells].map((c) => `${(c % n) * 100 + 50},${Math.floor(c / n) * 100 + 50}`).join(" ");
+  svg("polyline", { points: pts, fill: "none", stroke: "#f4c430", "stroke-width": 10, "stroke-dasharray": "4 16", "stroke-linecap": "round", class: "tipc" }, els.tipLayer);
+  cells.forEach((c, i) => {
+    const x = (c % n) * 100 + 50, y = Math.floor(c / n) * 100 + 50;
+    svg("circle", { cx: x, cy: y, r: 40, fill: "rgba(244,196,48,.25)", stroke: "#f4c430", "stroke-width": 5, class: "tipc" }, els.tipLayer);
+    const t = svg("text", { x: x + 28, y: y - 22, "text-anchor": "middle", "font-size": 22, "font-weight": 800, fill: "#b8860b" }, els.tipLayer);
+    t.textContent = i + 1;
+  });
+  G.tipCells = cells;
+  if (k >= G.path.length) msg("Tipp: Die nächsten Schritte sind golden markiert.");
+  startTimer();
+};
+$("bNextLvl").onclick = () => { if (G.L.id < LEVELS.length && isUnlocked(G.L.id + 1)) startLevel(G.L.id + 1); else shakeEl($("bNextLvl")); };
+$("bBack").onclick = () => { Audio_.stopMusic(); G.running = false; show("menu"); renderMenu(); };
+$("wMenu").onclick = () => { $("win").classList.remove("on"); Audio_.stopMusic(); show("menu"); renderMenu(); };
+$("wNext").onclick = () => { if (G.L.id < LEVELS.length) startLevel(G.L.id + 1); else { $("win").classList.remove("on"); show("menu"); renderMenu(); } };
+
+function win() {
+  G.won = true;
+  const t = elapsedMs(); G.elapsed = t; G.running = false; updateTimer();
+  const par = G.L.n * G.L.n * 1300;
+  const stars = Math.max(1, 3 - (G.tipUsed ? 1 : 0) - (t > par ? 1 : 0));
+  const prev = S.solved[G.L.id];
+  const rec = { t: prev ? Math.min(prev.t, t) : t, s: prev ? Math.max(prev.s, stars) : stars };
+  const newBest = !prev || t < prev.t;
+  S.solved[G.L.id] = rec; store.save();
+  queueResult(G.L.id);
+  const lvlId = G.L.id;
+  msg("Frohe Weihnachten! 🎄");
+  Audio_.stopMusic();
+  Audio_.win();
+  const r = $("frame").getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2);
+  setTimeout(() => {
+    $("wStars").innerHTML = "★".repeat(stars) + `<span class="e">${"★".repeat(3 - stars)}</span>`;
+    $("wTxt").innerHTML = `Level ${G.L.id} in <b>${fmt(t)}</b> gelöst${newBest && prev ? " – neue Bestzeit!" : "!"}${G.tipUsed ? "<br><small>(mit Tipp)</small>" : ""}`;
+    $("wNext").style.display = G.L.id < LEVELS.length ? "" : "none";
+    $("win").classList.add("on");
+    showLevelRank(lvlId);
+  }, 900);
+}
+
+/* ================= Rangliste & Teilen ================= */
+const Net = {
+  on: !!(LB && LB.url && LB.key),
+  async rpc(fn, args) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    const headers = { apikey: LB.key, "Content-Type": "application/json" };
+    if (LB.key.startsWith("eyJ")) headers.Authorization = "Bearer " + LB.key; // alter anon-JWT
+    try {
+      const r = await fetch(LB.url.replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers, body: JSON.stringify(args || {}), signal: ctl.signal });
+      const txt = await r.text();
+      let body = null;
+      try { body = txt ? JSON.parse(txt) : null; } catch (e) {}
+      if (!r.ok) { const err = new Error((body && body.message) || "http_" + r.status); err.status = r.status; throw err; }
+      return body;
+    } catch (e) {
+      if (e.name === "AbortError" || e instanceof TypeError) { const err = new Error("offline"); err.offline = true; throw err; }
+      throw e;
+    } finally { clearTimeout(timer); }
+  },
+};
+const ERR = {
+  name_taken: "Dieser Name ist schon vergeben.",
+  name_length: "Der Name braucht 2 bis 20 Zeichen.",
+  name_chars: "Bitte nur Buchstaben, Zahlen, Leerzeichen und . _ -",
+  unauthorized: "Deine Anmeldung ist nicht mehr gültig – bitte neu eintragen.",
+  offline: "Keine Verbindung – deine Ergebnisse werden später nachgereicht.",
+};
+const errText = (e) => ERR[e && e.message] || "Da ging etwas schief – bitte später noch einmal.";
+let toastT = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); }
+
+let flushing = null;
+function queueResult(id) { if (!Net.on) return; S.pending[id] = Object.assign({}, S.solved[id]); store.save(); }
+function flush() {
+  if (!Net.on || !S.player) return Promise.resolve(false);
+  if (flushing) return flushing;
+  const keys = Object.keys(S.pending);
+  if (!keys.length) return Promise.resolve(true);
+  const snap = keys.map((k) => S.pending[k]);
+  const scores = keys.map((k, i) => ({ l: +k, t: Math.max(1, Math.round(snap[i].t)), s: snap[i].s }));
+  flushing = Net.rpc("wp_submit", { p_id: S.player.id, p_secret: S.player.secret, p_scores: scores })
+    .then(() => { keys.forEach((k, i) => { if (S.pending[k] === snap[i]) delete S.pending[k]; }); store.save(); return true; })
+    .catch((e) => { if (e.message === "unauthorized") { S.player = null; store.save(); } return false; })
+    .finally(() => { flushing = null; });
+  return flushing;
+}
+addEventListener("online", () => flush());
+
+function li(cls, cells) {
+  const el = document.createElement("li");
+  if (cls) el.className = cls;
+  for (const [c, t, html] of cells) { const sp = document.createElement("span"); sp.className = c; if (html) sp.innerHTML = html; else sp.textContent = t; el.appendChild(sp); }
+  return el;
+}
+async function loadRanking() {
+  const list = $("rList"); list.innerHTML = ""; $("rMsg").textContent = "Rangliste wird geladen …";
+  try {
+    const d = await Net.rpc("wp_leaderboard", { p_limit: 50, p_id: S.player ? S.player.id : null });
+    $("rSub").textContent = `${d.players} Spieler · meiste Sterne`;
+    if (!d.top.length) { $("rMsg").textContent = "Noch niemand eingetragen – sei die oder der Erste!"; return; }
+    for (const r of d.top) list.appendChild(li(r.me ? "me" : "", [["rk", r.rank], ["nm", r.name], ["sc", "", `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Level`]]));
+    if (d.me && !d.top.some((r) => r.me)) {
+      list.appendChild(li("gap", [["", "⋯"]]));
+      list.appendChild(li("me", [["rk", d.me.rank], ["nm", d.me.name], ["sc", "", `<b>★ ${d.me.stars | 0}</b> · ${d.me.solved | 0} Level`]]));
+    }
+    $("rMsg").textContent = "";
+  } catch (e) { $("rMsg").textContent = errText(e); }
+}
+let joinMode = "join";
+function renderRankHead() {
+  const joined = !!S.player;
+  $("rMe").hidden = !joined || joinMode === "rename";
+  $("rJoin").hidden = joined && joinMode !== "rename";
+  $("rCancel").hidden = joinMode !== "rename";
+  $("rSubmit").textContent = joinMode === "rename" ? "Speichern" : "Mitmachen";
+  $("rJoinTxt").textContent = joinMode === "rename" ? "Neuer Spitzname:" : "Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!";
+  if (joined) $("rMyName").textContent = S.player.name;
+  $("rErr").textContent = "";
+  $("rLeave").textContent = "Austreten"; leaveArmed = 0;
+}
+async function openRanking() {
+  Audio_.stopMusic(); G.running = false;
+  joinMode = "join"; renderRankHead(); show("rank");
+  await flush();
+  loadRanking();
+}
+let leaveArmed = 0;
+$("rForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const name = $("rName").value.trim();
+  $("rErr").textContent = ""; $("rSubmit").disabled = true;
+  try {
+    if (joinMode === "rename" && S.player) {
+      const r = await Net.rpc("wp_rename", { p_id: S.player.id, p_secret: S.player.secret, p_name: name });
+      S.player.name = r.name; store.save(); toast("Name geändert");
+    } else {
+      const r = await Net.rpc("wp_register", { p_name: name });
+      S.player = { id: r.id, secret: r.secret, name: r.name };
+      for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // bisherigen Fortschritt übernehmen
+      store.save(); toast(`Willkommen, ${r.name}!`);
+      await flush();
+    }
+    joinMode = "join"; $("rName").value = ""; renderRankHead(); loadRanking();
+  } catch (e) {
+    if (e.message === "unauthorized") { S.player = null; store.save(); joinMode = "join"; renderRankHead(); }
+    $("rErr").textContent = errText(e);
+  } finally { $("rSubmit").disabled = false; }
+});
+$("rRename").onclick = () => { joinMode = "rename"; renderRankHead(); $("rName").value = S.player.name; $("rName").focus(); };
+$("rCancel").onclick = () => { joinMode = "join"; renderRankHead(); };
+$("rLeave").onclick = async () => {
+  if (!leaveArmed) { leaveArmed = 1; $("rLeave").textContent = "Wirklich austreten? Nochmal tippen"; setTimeout(() => { if (leaveArmed) { leaveArmed = 0; $("rLeave").textContent = "Austreten"; } }, 4000); return; }
+  leaveArmed = 0;
+  try {
+    await Net.rpc("wp_delete", { p_id: S.player.id, p_secret: S.player.secret });
+    S.player = null; S.pending = {}; store.save(); toast("Du wurdest aus der Rangliste entfernt");
+    renderRankHead(); loadRanking();
+  } catch (e) { $("rMsg").textContent = errText(e); }
+};
+$("rBack").onclick = () => { show("menu"); renderMenu(); };
+$("rReload").onclick = () => { flush().then(loadRanking); };
+$("bRank").onclick = () => { Audio_.ensure(); openRanking(); };
+$("bRank").hidden = !Net.on;
+if (!Net.on) $("bRank").style.display = "none";
+
+async function showLevelRank(id) {
+  const box = $("wRank");
+  box.innerHTML = "";
+  if (!Net.on) return;
+  if (!S.player) {
+    const b = document.createElement("button"); b.className = "lnk"; b.textContent = "🏆 In die Rangliste eintragen";
+    b.onclick = () => { $("win").classList.remove("on"); openRanking(); };
+    box.appendChild(b); return;
+  }
+  box.textContent = "Rangliste wird geladen …";
+  await flush();
+  try {
+    const d = await Net.rpc("wp_level_top", { p_level: id, p_id: S.player.id });
+    if (G.L.id !== id) return;
+    box.textContent = d.me ? `Platz ${d.me.rank} von ${d.players} in Level ${id}` : `${d.players} Spieler haben Level ${id} gelöst`;
+    const ol = document.createElement("ol");
+    for (const r of d.top.slice(0, 3)) {
+      const el = document.createElement("li"); if (r.me) el.className = "me";
+      const a = document.createElement("span"); a.textContent = `${r.rank}. ${r.name}`;
+      const b = document.createElement("span"); b.textContent = fmt(r.ms);
+      el.append(a, b); ol.appendChild(el);
+    }
+    box.appendChild(ol);
+  } catch (e) { box.textContent = e.offline ? "Offline – dein Ergebnis wird später übertragen." : errText(e); }
+}
+
+$("bShare").onclick = async () => {
+  const url = /^https?:/.test(location.protocol) ? location.href.split("#")[0] : "";
+  const n = Object.keys(S.solved).length;
+  const text = n ? `Ich spiele Weihnachtspfad: ${n} Level gelöst, ★ ${totalStars()}. Schaffst du mehr? 🎅` : "Spiel mit mir Weihnachtspfad – das weihnachtliche Pfad-Puzzle! 🎅";
+  if (navigator.share) {
+    try { await navigator.share(url ? { title: "Weihnachtspfad", text, url } : { title: "Weihnachtspfad", text }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast("Einladung kopiert – jetzt einfügen und senden!"); }
+  catch (e) { toast(url ? "Link: " + url : "Teilen wird hier nicht unterstützt"); }
+};
+
+/* Einstellungen */
+function applySettings() {
+  $("bSound").classList.toggle("off", !S.settings.sound);
+  $("bMusic").classList.toggle("off", !S.settings.music);
+  $("bSnow").classList.toggle("off", !S.settings.snow);
+}
+$("bSound").onclick = () => { S.settings.sound = !S.settings.sound; store.save(); applySettings(); if (S.settings.sound) Audio_.grab(); };
+$("bMusic").onclick = () => { S.settings.music = !S.settings.music; store.save(); applySettings(); if (!S.settings.music) Audio_.stopMusic(); else if ($("game").classList.contains("on") && !G.won) Audio_.playMusic(); };
+$("bSnow").onclick = () => { S.settings.snow = !S.settings.snow; store.save(); applySettings(); Snow.apply(); };
+
+applySettings();
+Snow.init();
+renderMenu();
+flush();
+</script>
+</body>
+</html>
