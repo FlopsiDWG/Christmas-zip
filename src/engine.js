@@ -62,12 +62,14 @@ export const engine = {
   get clock() { return clock; }, get dist() { return dist; },
   layout, hooks: [], // hooks: fn(clock, dt) je Bild
   calm: false,
+  hold: false, // true während eines Mini-Spiels: 3D-Welt pausiert (spart Akku und Bildrate)
 };
 window.__engine = engine;
 window.__setPar = (x, y) => par.fixed(x, y);
 
 let last = performance.now();
 function frame(now) {
+  if (engine.hold && window.__ready) { last = now; requestAnimationFrame(frame); return; }
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; clock += dt;
   const [az, el] = par.update(dt, clock, engine.calm);
   placeCam(camera, dist, az, el);

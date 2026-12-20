@@ -483,7 +483,9 @@ function win() {
   G.board.santa.jump = engine.clock;
   burst(innerWidth / 2, innerHeight * 0.45);
   const extra = hooks.onWin.map((f) => f(door, { t, stars, base, bonus, tip: G.tipUsed })).filter(Boolean);
+  const lvl = G.L;
   setTimeout(() => {
+    if (G.L !== lvl || !G.won || !$("game").classList.contains("on")) return; // inzwischen anderes Level/Menü
     const max = hooks.maxStars(door);
     $("wStars").innerHTML = "★".repeat(stars) + `<span class="e">${"★".repeat(Math.max(0, max - stars))}</span>`;
     $("wTxt").innerHTML = `${door === SECRET ? "Das Geheimlevel" : door ? "Türchen " + door : "Probe"} in <b>${fmt(t)}</b> gelöst${newBest && prev ? " – neue Bestzeit!" : "!"}${G.tipUsed ? "<br><small>(mit Tipp)</small>" : ""}${bonus ? "<br><small>❄ Sturm-Bonus!</small>" : ""}${extra.map((x) => "<br><small>" + x + "</small>").join("")}`;

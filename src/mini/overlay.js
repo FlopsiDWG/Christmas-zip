@@ -71,7 +71,7 @@ export async function runMini({ title, hint, sim, draw, control, hud, onInput })
   };
   raf = requestAnimationFrame(loop);
   await card(L, title, hint, [{ label: "Los!" }]);
-  input.taps = 0; playing = true;
+  input.taps = 0; playing = true; current.sim = sim;
   const won = await new Promise((res) => {
     current.finish = (w) => { forced = w; };
     const iv = setInterval(() => {

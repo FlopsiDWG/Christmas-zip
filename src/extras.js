@@ -2,9 +2,10 @@
 // Hängt sich über hooks/worldTaps an das Spiel; die Regeln stehen rein in secrets.js.
 import { engine } from "./engine.js";
 import { G, hooks, S, store, toast, toMenu, startLevel, worldTaps, Audio_ } from "./game.js";
-import { kaminActive, applyKamin } from "./secrets.js";
+import { kaminActive, applyKamin, noteWin, flightReady, canStake, applyFlight, STAKES } from "./secrets.js";
 import { playFall } from "./mini/fall.js";
-import { card, current } from "./mini/overlay.js";
+import { playFlight } from "./mini/flight.js";
+import { card, current, openLayer } from "./mini/overlay.js";
 
 const { THREE } = engine;
 const W = engine.world;
@@ -33,17 +34,18 @@ async function startKamin() {
   setKamin(false);
   G.running = false;
   Audio_.stopMusic();
+  engine.hold = true;
   const r = await playFall((S.seed ^ Math.imul(door, 7919)) >>> 0);
   const res = applyKamin(S, door, r.won);
   store.save();
   if (r.won) {
     Audio_.win();
     await card(r.layer, "🎉 Geschafft!", `Unten im Wohnzimmer gelandet${r.sim.cookies ? ` – mit ${r.sim.cookies} 🍪` : ""}!<br>Türchen ${res.skipped.join(" und ")} ${res.skipped.length > 1 ? "gelten" : "gilt"} als übersprungen.`, [{ label: "Zum Kalender" }]);
-    r.end(); toMenu();
+    engine.hold = false; r.end(); toMenu();
   } else {
     Audio_.bump();
     await card(r.layer, "💨 Rußig!", `Der Weihnachtsmann steckt im Ruß fest.<br>Türchen ${door} wird zum <b>Ruß-Level</b> – schwerer, und der Kamin bleibt zu.`, [{ label: "Ruß-Level spielen" }]);
-    r.end(); startLevel(door);
+    engine.hold = false; r.end(); startLevel(door);
   }
 }
 worldTaps.push([W.kamin.g, () => {
@@ -51,4 +53,50 @@ worldTaps.push([W.kamin.g, () => {
   if (kaminOn && !G.won && document.getElementById("game").classList.contains("on")) startKamin();
 }]);
 
-Object.assign(window.__game, { kaminOn: () => kaminOn });
+/* ---------- Rudolphs Nachtflug ---------- */
+const inGame = () => document.getElementById("game").classList.contains("on");
+// Fehler = ungültiger Zug, Rückgängig, Neustart, Tipp (G.errs)
+hooks.onWin.push((door) => { if (door) { noteWin(S, G.errs === 0); store.save(); } });
+let noseOn = false;
+function setNose(on) { noseOn = on; W.rud.ready = on; }
+hooks.onStart.push((door) => setNose(door >= 1 && door <= 24 && G.mode === "normal" && flightReady(S)));
+hooks.onMenu.push(() => setNose(false));
+
+async function startFlight() {
+  const door = G.door;
+  const pick = openLayer();
+  const bank = (k) => (canStake(S, k) ? "" : " disabled");
+  const choice = await card(pick, "🦌 Rudolphs Nachtflug",
+    `Fünf Türchen ohne Fehler – Rudolph will fliegen!<br>Setz Sterne ein:<br><small>1★ → 12 Schornsteine, +1 Türchen<br>2★ → 20 Schornsteine, +1 Türchen, Sterne zurück<br>3★ → 25 mit Eiszapfen, +2 Türchen, Sterne zurück<br>Verloren: Einsatz weg und Ruß-Level.</small>`,
+    [1, 2, 3].map((k) => ({ label: "★".repeat(k), disabled: !!bank(k) })).concat([{ label: "Lieber nicht", alt: true }]));
+  pick.close();
+  if (choice === 3) return;
+  const stake = choice + 1;
+  setNose(false);
+  G.running = false;
+  Audio_.stopMusic();
+  engine.hold = true;
+  const r = await playFlight((S.seed ^ Math.imul(door, 104729) ^ stake) >>> 0, stake);
+  const res = applyFlight(S, door, stake, r.won);
+  store.save();
+  if (r.won) {
+    Audio_.win();
+    const back = STAKES[stake].back ? ` Deine ${stake}★ bekommst du zurück.` : "";
+    await card(r.layer, "🌟 Was für ein Flug!", `Türchen ${res.skipped.join(" und ") || door} ${res.skipped.length > 1 ? "gelten" : "gilt"} als übersprungen.${back}`, [{ label: "Zum Kalender" }]);
+    engine.hold = false; r.end(); toMenu();
+  } else {
+    Audio_.bump();
+    const soot = !S.solved[door];
+    await card(r.layer, "💥 Abgestürzt!", `Der Einsatz von ${stake}★ ist weg.${soot ? `<br>Türchen ${door} wird zum <b>Ruß-Level</b>.` : ""}`, [{ label: soot ? "Ruß-Level spielen" : "Weiter" }]);
+    engine.hold = false; r.end(); startLevel(door);
+  }
+}
+worldTaps.push([W.rud.root, () => {
+  W.rud.taps++;
+  if (W.rud.taps >= 3) {
+    W.rud.taps = 0; W.rud.flare = engine.clock;
+    if (noseOn && !G.won && inGame()) startFlight();
+  }
+}]);
+
+Object.assign(window.__game, { kaminOn: () => kaminOn, noseReady: () => noseOn });

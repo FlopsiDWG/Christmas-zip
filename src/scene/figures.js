@@ -224,7 +224,8 @@ export function rudolph(x, y, z, s) {
   const st = { root, taps: 0, flare: -9 };
   addAnim((t) => {
     const ft = t - st.flare;
-    const blink = (t % 2.4) < 1.2 ? 1 : 0.35;
+    // ruhig glühen; bereit für den Nachtflug: schnelles Blinken
+    const blink = st.ready ? ((t * 3) % 1 < 0.5 ? 2.4 : 0.25) : 0.8 + 0.1 * Math.sin(t * 2);
     const f = ft < 1.5 ? 3.2 - ft * 1.3 : blink;
     ng.scale.setScalar(0.55 + 0.45 * f); ng.material.opacity = Math.min(1, 0.35 + 0.5 * f);
     nose.material.emissiveIntensity = 0.6 + 0.6 * f;

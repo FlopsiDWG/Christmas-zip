@@ -1,0 +1,101 @@
+// Browser: fehlerfreie Serie → Rudolphs Nase blinkt; 3× tippen → Einsatz → Nachtflug
+import test from "node:test";
+import assert from "node:assert/strict";
+import { openGame } from "./helpers.mjs";
+
+const init = (state) => `(() => {
+  if (localStorage.getItem("__seeded")) return;
+  localStorage.clear(); localStorage.setItem("__seeded", "1");
+  localStorage.setItem("weihnachtspfad_v2", ${JSON.stringify(JSON.stringify(state))});
+})()`;
+const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("weihnachtspfad_v2")));
+async function tapRudolph(page, times) {
+  for (let i = 0; i < times; i++) {
+    await page.evaluate(() => {
+      const E = window.__engine, v = new E.THREE.Vector3();
+      new E.THREE.Box3().setFromObject(E.world.rud.root).getCenter(v); v.project(E.camera);
+      const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, cv = document.getElementById("gl");
+      cv.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: y, pointerId: 4, bubbles: true, pointerType: "touch" }));
+      cv.dispatchEvent(new PointerEvent("pointerup", { clientX: x, clientY: y, pointerId: 4, bubbles: true, pointerType: "touch" }));
+    });
+    await page.waitForTimeout(80);
+  }
+}
+// Level fehlerfrei per Finger lösen
+const solve = () => {
+  const L = window.__game.level(), cv = document.getElementById("gl");
+  const ev = (type, c) => { const p = window.__game.cellCenter(c); cv.dispatchEvent(new PointerEvent(type, { clientX: p.x, clientY: p.y, pointerId: 1, bubbles: true, pointerType: "touch" })); };
+  const jump = (a, b) => L.tunnels.some(([p, q]) => (a === p && b === q) || (a === q && b === p));
+  ev("pointerdown", L.sol[0]);
+  for (let i = 1; i < L.sol.length; i++) {
+    if (jump(L.sol[i - 1], L.sol[i])) { ev("pointerup", L.sol[i]); ev("pointerdown", L.sol[i]); continue; }
+    ev("pointermove", L.sol[i]);
+  }
+  ev("pointerup", L.sol[L.sol.length - 1]);
+};
+
+test("Fehlerfreie Serie zählt; Fehler setzt sie zurück", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: {}, seed: 77, streak: 4 }) });
+  try {
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(1); });
+    assert.equal(await page.evaluate(() => window.__game.noseReady()), false);
+    await page.evaluate(solve);
+    await page.waitForFunction(() => window.__game.state().won);
+    assert.equal((await save(page)).streak, 5);
+    await page.evaluate(() => window.__game.start(2));
+    assert.equal(await page.evaluate(() => window.__game.noseReady()), true, "Nase blinkt im nächsten Level");
+    await page.click("#bTip");
+    await page.evaluate(solve);
+    await page.waitForFunction(() => window.__game.state().won);
+    assert.equal((await save(page)).streak, 0, "Tipp ist ein Fehler");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Nase 3× tippen → Einsatz (nur mit genug Sternen) → Sieg 2★: +1 Türchen, Sterne zurück", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 2 } }, seed: 77, streak: 5 }) });
+  try {
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(2); });
+    await page.waitForTimeout(300);
+    await tapRudolph(page, 3);
+    await page.waitForSelector("#mini .card button");
+    const dis = await page.$$eval("#mini .card button", (bs) => bs.map((b) => [b.textContent, b.disabled]));
+    assert.equal(dis.length, 4);
+    assert.deepEqual(dis.slice(0, 3).map((d) => d[1]), [false, false, true], "3★ gesperrt bei 2 Sternen");
+    await page.click("#mini .card button >> nth=1"); // 2★
+    await page.waitForSelector("#mini .card button");
+    await page.click("#mini .card button"); // Los!
+    await page.evaluate(() => window.__mini.finish(true));
+    await page.waitForSelector("#mini .card button");
+    await page.click("#mini .card button");
+    await page.waitForSelector("#mini", { state: "detached" });
+    const st = await save(page);
+    assert.ok(st.skipped[2], "Türchen 2 übersprungen");
+    assert.equal(st.streak, 0);
+    assert.equal(st.starAdj, 0, "Einsatz zurück");
+    assert.equal(await page.textContent("#starTxt"), "★ 2");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Nachtflug verloren: Einsatz weg, Ruß-Level", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 3 } }, seed: 77, streak: 6 }) });
+  try {
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(2); });
+    await page.waitForTimeout(300);
+    await tapRudolph(page, 3);
+    await page.waitForSelector("#mini .card button");
+    await page.click("#mini .card button >> nth=0"); // 1★
+    await page.waitForSelector("#mini .card button");
+    await page.click("#mini .card button");
+    await page.evaluate(() => window.__mini.finish(false));
+    await page.waitForSelector("#mini .card button");
+    await page.click("#mini .card button");
+    await page.waitForSelector("#mini", { state: "detached" });
+    const st = await save(page);
+    assert.equal(st.starAdj, -1);
+    assert.equal(await page.evaluate(() => window.__game.mode()), "soot");
+    assert.equal(await page.evaluate(() => window.__game.noseReady()), false, "Serie verbraucht");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
