@@ -13,7 +13,7 @@ und keine Zuckerstangen-Wand überqueren. Jedes Level hat genau eine Lösung.
 - Touch-Drag oder Maus; Zurückziehen nimmt die Linie zurück; ungültige Züge lassen das Brett wackeln
 - Rückgängig, Neustart, Tipp (nächste 3 Schritte), Weiter, Timer, Sterne und Bestzeit in localStorage
 - Adventskalender-Levelauswahl mit 50 Türchen pro Seite
-- Synthetische Weihnachtsmusik beim Levelstart (gemeinfrei: „Jingle Bells“, „We Wish You a Merry Christmas“),
+- Synthetische Weihnachtsmusik in Dauerschleife während des Levels (gemeinfrei, abwechselnd „Jingle Bells“ und „We Wish You a Merry Christmas“; pausiert im Hintergrund),
   Schlittenglöckchen beim Anfassen und Bewegen des Weihnachtsmanns, Glockenspiel beim Sieg
 - Musik, Geräusche und Schnee lassen sich einzeln abschalten
 
