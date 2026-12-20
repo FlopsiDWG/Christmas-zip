@@ -88,6 +88,7 @@ header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);col
 .panel input{flex:1;min-width:0;height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font:600 16px var(--font);padding:0 12px}
 .panel input:focus{outline:none;border-color:var(--gold)}
 .panel .btn{min-height:48px;padding:0 16px}
+#rSwitchBox .btn{width:100%;margin-top:8px}
 .lnk{background:none;border:none;color:var(--gold);font:700 15px var(--font);padding:10px 6px;cursor:pointer;text-decoration:underline}
 .err{color:#ffb3ba;min-height:20px;font-size:14px;margin-top:6px}
 .board{list-style:none;margin:0;padding:0;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06)}
@@ -169,10 +170,17 @@ header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);col
       <small>Gespeichert werden nur dein Spitzname, gelöste Level, Sterne und Bestzeiten. Dein Fortschritt aus diesem Gerät wird übernommen.</small>
       <button class="lnk" id="rCancel" type="button" hidden>Abbrechen</button>
       <button class="lnk" id="rOffline" type="button" hidden>Ohne Verbindung trotzdem spielen</button>
+      <button class="lnk" id="rSwitch2" type="button" hidden>Gespeichertes Konto öffnen</button>
     </div>
     <div class="panel" id="rMe" hidden>
       Du spielst als <b id="rMyName"></b>
-      <div><button class="lnk" id="rRename" type="button">Namen ändern</button><button class="lnk" id="rLeave" type="button">Austreten</button></div>
+      <div><button class="lnk" id="rRename" type="button">Namen ändern</button><button class="lnk" id="rSwitch" type="button">Konto wechseln</button><button class="lnk" id="rLeave" type="button">Austreten</button></div>
+    </div>
+    <div class="panel" id="rSwitchBox" hidden>
+      <p id="rWarn"><b>⚠️ Achtung:</b> Ein neues Konto startet <b>von vorne</b> – bei Türchen 1, ohne Sterne und ohne Ranglisten-Ergebnisse. Dein jetziges Konto „<b id="rCurName"></b>“ bleibt auf diesem Gerät gespeichert, du kannst jederzeit hierher zurückwechseln.</p>
+      <div id="rAccList"></div>
+      <button class="btn red" id="rNewAcc" type="button">Neues Konto anlegen</button>
+      <button class="lnk" id="rSwitchCancel" type="button">Abbrechen</button>
     </div>
     <ol class="board" id="rList"></ol>
     <div class="msg" id="rMsg"></div>

@@ -623,6 +623,8 @@ function renderRankHead() {
   $("rJoin").hidden = joined && joinMode !== "rename";
   $("rCancel").hidden = joinMode !== "rename";
   $("rOffline").hidden = true;
+  $("rSwitchBox").hidden = true;
+  $("rSwitch2").hidden = joined || !Object.keys(savedAccounts()).length;
   $("rSubmit").textContent = joinMode === "rename" ? "Speichern" : "Mitmachen";
   $("rJoinTxt").textContent = joinMode === "rename" ? "Neuer Spitzname:" : gateDoor ? "Bevor es losgeht: Melde dich mit einem Spitznamen an – dann siehst du nach jedem Türchen, wie schnell die anderen waren." : "Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!";
   if (joined) $("rMyName").textContent = S.player.name;
@@ -663,6 +665,39 @@ $("rForm").addEventListener("submit", async (ev) => {
 });
 $("rRename").onclick = () => { joinMode = "rename"; renderRankHead(); $("rName").value = S.player.name; $("rName").focus(); };
 $("rCancel").onclick = () => { joinMode = "join"; renderRankHead(); };
+// Konto wechseln: alle Konten dieses Geräts bleiben lokal gespeichert; ein neues Konto startet von vorne
+const ACC_KEY = "weihnachtspfad_accounts";
+function savedAccounts() { try { const a = JSON.parse(localStorage.getItem(ACC_KEY)); return a && typeof a === "object" ? a : {}; } catch (e) { return {}; } }
+function switchAccount(next) {
+  const all = savedAccounts();
+  if (S.player) all[S.player.id] = JSON.parse(JSON.stringify(S));
+  const data = next || { solved: {}, player: null, pending: {}, seed: 0, secret: false };
+  data.settings = S.settings;
+  if (next && next.player) delete all[next.player.id];
+  try {
+    localStorage.setItem(ACC_KEY, JSON.stringify(all));
+    localStorage.setItem("weihnachtspfad_v2", JSON.stringify(data));
+    sessionStorage.setItem("wp_open_rank", "1");
+  } catch (e) { toast("Speichern nicht möglich – Konto wechseln geht hier nicht"); return; }
+  store.save = () => {}; // bis zum Neuladen nichts mehr überschreiben
+  location.reload();
+}
+$("rSwitch").onclick = () => {
+  $("rCurName").textContent = S.player ? S.player.name : "";
+  const list = $("rAccList"); list.innerHTML = "";
+  for (const a of Object.values(savedAccounts())) {
+    if (!a || !a.player) continue;
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn acc";
+    b.textContent = `Zu „${a.player.name}“ wechseln · ★ ${starBank(a)}`;
+    b.onclick = () => switchAccount(a);
+    list.appendChild(b);
+  }
+  $("rWarn").hidden = !S.player; $("rNewAcc").hidden = !S.player;
+  $("rSwitchBox").hidden = false;
+};
+$("rSwitch2").onclick = () => $("rSwitch").onclick();
+$("rNewAcc").onclick = () => switchAccount(null);
+$("rSwitchCancel").onclick = () => { $("rSwitchBox").hidden = true; };
 $("rLeave").onclick = async () => {
   if (!leaveArmed) { leaveArmed = 1; $("rLeave").textContent = "Wirklich austreten? Nochmal tippen"; setTimeout(() => { if (leaveArmed) { leaveArmed = 0; $("rLeave").textContent = "Austreten"; } }, 4000); return; }
   leaveArmed = 0;
@@ -774,4 +809,5 @@ window.__game = {
 export { S, store, Audio_, toast, msg, show, renderMenu, isUnlocked, fmt, DATA, DOORS, SECRET, shakeEl };
 applySettings();
 renderMenu();
+try { if (sessionStorage.getItem("wp_open_rank")) { sessionStorage.removeItem("wp_open_rank"); if (Net.on) openRanking(); } } catch (e) {}
 flush();
