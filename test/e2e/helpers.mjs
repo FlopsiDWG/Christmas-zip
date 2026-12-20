@@ -17,12 +17,13 @@ export function buildOnce() {
   return built;
 }
 
-export async function openGame({ mobile = true, init } = {}) {
+export async function openGame({ mobile = true, init, lowfx = true } = {}) {
   const file = buildOnce();
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const ctx = await browser.newContext(mobile
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
     : { viewport: { width: 1000, height: 800 } });
+  if (lowfx) await ctx.addInitScript(() => { window.__lowfx = true; });
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   const errors = [];
