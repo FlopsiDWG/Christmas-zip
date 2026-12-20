@@ -714,6 +714,7 @@ window.__game = {
   level: () => G.L,
   storm: () => storm.k,
   mode: () => G.mode,
+  pending: () => Object.keys(S.pending).length,
   maxStars: () => hooks.maxStars(G.door),
   cellCenter(c) {
     const v = G.board.cellWorld(c).clone().project(engine.camera);

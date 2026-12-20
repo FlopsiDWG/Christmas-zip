@@ -3,7 +3,7 @@
 // in einer lokalen PostgreSQL-Datenbank mit supabase/schema.sql als Rolle "anon" aus.
 //
 //   PGURL=postgres://postgres:pw@127.0.0.1/wp node tools/leaderboard-test.mjs
-// (benötigt die npm-Pakete "playwright" und "pg"; die DB muss schema.sql bereits enthalten)
+// (pg ist devDependency, Playwright vorinstalliert; die DB muss schema.sql und die Rollen anon/authenticated enthalten)
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -49,27 +49,34 @@ async function handle(route) {
   }
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function player() {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'file://' }).catch(() => {});
   await ctx.route(URL_ + '/**', handle);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check(false, 'JS-Fehler: ' + e));
+  await page.addInitScript(() => { window.__lowfx = true; });
   await page.goto('file://' + html);
+  await page.waitForFunction(() => window.__ready === true, null, { timeout: 30000 });
   const cdp = await ctx.newCDPSession(page);
   return { ctx, page, cdp };
 }
+// Level per Finger lösen (3D-Brett: Feldmitten über die Kamera projiziert; Tunnel = neu ansetzen)
 async function solve({ page, cdp }, level) {
-  await page.evaluate((l) => startLevel(l), level);
-  await page.waitForTimeout(200);
-  const pts = await page.evaluate(() => {
-    const r = document.getElementById('board').getBoundingClientRect(), n = G.L.n;
-    return G.L.sol.map((c) => ({ x: r.left + ((c % n) + 0.5) * r.width / n, y: r.top + (Math.floor(c / n) + 0.5) * r.height / n }));
+  await page.evaluate((l) => { window.__setPar(0, 0); window.__game.start(l); }, level);
+  await page.waitForTimeout(300);
+  const { pts, jumps } = await page.evaluate(() => {
+    const L = window.__game.level();
+    const jump = (a, b) => L.tunnels.some(([p, q]) => (a === p && b === q) || (a === q && b === p));
+    return { pts: L.sol.map((c) => window.__game.cellCenter(c)), jumps: L.sol.map((c, i) => i > 0 && jump(L.sol[i - 1], c)) };
   });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] });
-  for (const p of pts.slice(1)) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
+  for (let i = 1; i < pts.length; i++) {
+    if (jumps[i]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[i]] });
+    } else await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pts[i]] });
     await page.waitForTimeout(130); // realistisch langsam (Mindestzeit 100 ms/Feld)
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -118,10 +125,10 @@ offline = true;
 await B.page.click('#wNext');
 await solve(B, 2);
 await B.page.waitForFunction(() => document.getElementById('wRank').textContent.includes('Offline'));
-check((await B.page.evaluate(() => Object.keys(S.pending).length)) === 1, 'Offline: Ergebnis wird zwischengespeichert');
+check((await B.page.evaluate(() => window.__game.pending())) === 1, 'Offline: Ergebnis wird zwischengespeichert');
 offline = false;
 await B.page.reload();
-await B.page.waitForFunction(() => Object.keys(S.pending).length === 0, null, { timeout: 15000 });
+await B.page.waitForFunction(() => window.__ready === true && window.__game.pending() === 0, null, { timeout: 15000 });
 const lv2 = await db.query("select count(*)::int c from wp_scores s join wp_players p on p.id=s.player_id where p.name='Elfe Emma' and level=2");
 check(lv2.rows[0].c === 1, 'Nach dem Neuladen wird das Offline-Ergebnis nachgereicht');
 await B.page.click('#bRank');

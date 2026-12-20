@@ -23,12 +23,20 @@ create table if not exists public.wp_secrets (
 
 create table if not exists public.wp_scores (
   player_id uuid not null references public.wp_players (id) on delete cascade,
-  level int not null check (level between 1 and 1000),
+  level int not null check (level between 1 and 25),
   best_ms int not null check (best_ms > 0),
-  stars smallint not null check (stars between 1 and 3),
+  stars smallint not null check (stars between 1 and 4),
   updated_at timestamptz not null default now(),
   primary key (player_id, level)
 );
+
+-- Umstellung vom alten Spiel (1000 Level, 3 Sterne) auf den Adventskalender (24 + Geheimlevel, Sturm-Bonusstern).
+-- Alte Ergebnisse über Level 25 gehören zu anderen Rätseln und werden entfernt; die Grenzen werden neu gesetzt.
+delete from public.wp_scores where level > 25;
+alter table public.wp_scores drop constraint if exists wp_scores_level_check;
+alter table public.wp_scores drop constraint if exists wp_scores_stars_check;
+alter table public.wp_scores add constraint wp_scores_level_check check (level between 1 and 25);
+alter table public.wp_scores add constraint wp_scores_stars_check check (stars between 1 and 4);
 create index if not exists wp_scores_level_ms on public.wp_scores (level, best_ms);
 
 alter table public.wp_players enable row level security;
@@ -67,8 +75,7 @@ end $$;
 -- Gittergröße je Level (muss zur Schwierigkeitskurve des Spiels passen)
 create or replace function public.wp_level_n(p_level int) returns int
 language sql immutable set search_path = public, pg_temp
-as $$ select case when p_level <= 30 then 4 when p_level <= 150 then 5 when p_level <= 350 then 6
-                  when p_level <= 650 then 7 when p_level <= 920 then 8 else 9 end $$;
+as $$ select case when p_level <= 2 then 5 when p_level <= 8 then 6 when p_level <= 16 then 7 else 8 end $$;
 
 -- ---------- Öffentliche Funktionen (RPC) ----------
 
@@ -116,7 +123,7 @@ as $$
 declare r json; lvl int; ms int; st int; ok int := 0; bad int := 0;
 begin
   perform wp_auth(p_id, p_secret);
-  if json_typeof(p_scores) <> 'array' or json_array_length(p_scores) > 1000 then
+  if json_typeof(p_scores) <> 'array' or json_array_length(p_scores) > 25 then
     raise exception 'bad_payload' using errcode = '22023';
   end if;
   for r in select * from json_array_elements(p_scores) loop
@@ -126,7 +133,7 @@ begin
       bad := bad + 1; continue;
     end;
     -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h
-    if lvl is null or lvl < 1 or lvl > 1000 or st is null or st < 1 or st > 3
+    if lvl is null or lvl < 1 or lvl > 25 or st is null or st < 1 or st > 4
        or ms is null or ms < wp_level_n(lvl) * wp_level_n(lvl) * 100 or ms > 86400000 then
       bad := bad + 1; continue;
     end if;
