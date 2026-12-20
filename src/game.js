@@ -164,6 +164,11 @@ const Audio_ = (() => {
       g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
       o.connect(g).connect(master); o.start(t); o.stop(t + 0.15);
     },
+    chime() { // Glockenspiel: Jingle Bells
+      if (!S.settings.sound || !ensure()) return;
+      const t = ctx.currentTime;
+      ["E6", "E6", "E6", "E6", "E6", "E6", "E6", "G6", "C6", "D6", "E6"].forEach((n, i) => bell(NOTE(n), t + [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12][i] * 0.16, 1.1, 0.1));
+    },
     win() {
       if (!S.settings.sound || !ensure()) return;
       const t = ctx.currentTime;
@@ -236,7 +241,7 @@ function show(id) {
 export const G = { door: 0, L: null, B: null, board: null, path: [], hist: [], tipUsed: false, elapsed: 0, runStart: 0, running: false, won: false, mode: "normal" };
 // Erweiterungen (Sturm, Kamin, Nachtflug …) hängen sich hier ein
 export const hooks = {
-  maxStars: () => 3, doorClass: () => "", onStart: [], onWin: [], onStep: [], onRender: [], onMenu: [], starBonus: () => 0, subText: () => "",
+  maxStars: () => 3, doorClass: () => "", onStart: [], onWin: [], onStep: [], onRender: [], onMenu: [], onSanta: [], starBonus: () => 0, subText: () => "",
 };
 
 function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
@@ -386,7 +391,7 @@ function tapWorld(x, y) {
   const o = hit.object, W = engine.world, clock = engine.clock;
   for (const [root, fn] of worldTaps) if (isIn(o, root)) { fn(); return true; }
   if (G.board) for (const [root, text] of G.board.tapInfo) if (isIn(o, root)) { toast(text); return true; }
-  if (G.board && isIn(o, G.board.santa.root)) { G.board.santa.jump = clock; return true; }
+  if (G.board && isIn(o, G.board.santa.root)) { tapSanta(); return true; }
   if (isIn(o, W.kamin.g)) { W.kamin.bounce = clock; W.kamin.sm.burst = 1.2; return true; }
   if (isIn(o, W.rud.root)) { W.rud.taps++; if (W.rud.taps >= 3) { W.rud.taps = 0; W.rud.flare = clock; } return true; }
   if (isIn(o, W.sno.root)) { W.sno.lift = clock; return true; }
@@ -405,7 +410,7 @@ cv.addEventListener("pointerdown", (ev) => {
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
   drag = { id: ev.pointerId };
   lastBad = -1;
-  if (c === head()) { Audio_.grab(); return; }
+  if (c === head()) { Audio_.grab(); drag.santa = true; return; }
   if (adjacent(head(), c) && canStep(G.B, G.path, c) === null) { Audio_.grab(); stepToward(c); return; }
   const idx = G.path.lastIndexOf(c);
   if (idx >= 0) { Audio_.grab(); truncateTo(idx + 1); return; }
@@ -420,9 +425,16 @@ cv.addEventListener("pointermove", (ev) => {
   }
   ev.preventDefault();
   const c = cellAtXY(ev.clientX, ev.clientY, true);
-  if (c >= 0 && c !== head()) stepToward(c);
+  if (c >= 0 && c !== head()) { drag.santa = false; stepToward(c); }
 });
-const endDrag = (ev) => { if (drag && drag.id === ev.pointerId) drag = null; };
+// Antippen des Weihnachtsmanns (Kopf-Feld ohne Ziehen): er hüpft
+function tapSanta() { G.board.santa.jump = engine.clock; for (const f of hooks.onSanta) f(); }
+const endDrag = (ev) => {
+  if (!drag || drag.id !== ev.pointerId) return;
+  const t = drag.santa && ev.type === "pointerup" && G.board && !G.won;
+  drag = null;
+  if (t) tapSanta();
+};
 cv.addEventListener("pointerup", endDrag);
 cv.addEventListener("pointercancel", endDrag);
 cv.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });

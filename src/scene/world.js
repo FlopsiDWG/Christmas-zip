@@ -354,7 +354,7 @@ export function buildWorld(scene, opts) {
     addAnim((t) => {
       aur.uniforms.t.value = t;
       stars[0].material.opacity = 0.6 + 0.4 * Math.sin(t * 1.7); stars[1].material.opacity = 0.6 + 0.4 * Math.sin(t * 2.3 + 2);
-      const c = (t % 20) / 20;
+      const per = opts.fest ? 7 : 20, c = (t % per) / per; // Festtage: Schlitten fliegt öfter
       sl.position.set(-30 + c * 60, 12 + Math.sin(c * 9) * 0.8, -38); sl.rotation.z = Math.cos(c * 9) * 0.1;
       sn.material.opacity = 0.6 + 0.4 * Math.sin(t * 8);
     });
@@ -377,5 +377,22 @@ export function buildWorld(scene, opts) {
     kamin.ember.visible = on; kamin.sparks.forEach((s) => (s.visible = on)); if (!on) kamin.bub.visible = false;
   };
   kamin.setActive(false);
-  return { kamin, houses, rud, sno, gifts, bigTree, train, tapables };
+  // größere, unsichtbare Trefferfläche für den Baumstern
+  const starHit = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  starHit.position.copy(bigTree.star.position); starHit.scale.setScalar(0.36); bigTree.star.parent.add(starHit);
+  bigTree.starHit = starHit;
+  // Festtage (6.12., 24.12.): Lichterketten vom Marktbaum ins Dorf
+  if (opts.fest) {
+    const top = new THREE.Vector3(); bigTree.star.getWorldPosition(top);
+    const cols = ["#ff4d5e", "#ffd34d", "#4dc3ff", "#8cff7a", "#ff8cf0"], lamps = [];
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2, end = new THREE.Vector3(top.x + Math.cos(a) * 3.4, bigTree.position.y + 0.3, top.z + Math.sin(a) * 2.2);
+      for (let i = 1; i < 10; i++) {
+        const f = i / 10, p = top.clone().lerp(end, f); p.y -= Math.sin(f * Math.PI) * 0.5;
+        lamps.push(glow(cols[(k + i) % 5], 0.32, scene, [p.x, p.y, p.z], 0.9));
+      }
+    }
+    addAnim((t) => lamps.forEach((l, i) => (l.material.opacity = ((t * 3 + i * 0.37) % 2) < 1.3 ? 0.95 : 0.2)));
+  }
+  return { kamin, houses, rud, sno, gifts, bigTree, train, tapables, fest: opts.fest || 0 };
 }

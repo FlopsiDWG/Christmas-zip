@@ -24,8 +24,12 @@ export function tree(x, y, z, s, lights = true) {
   addAnim((t) => {
     sway.rotation.z = Math.sin(t * 1.3 + ph) * 0.05; sway.scale.y = 1 + Math.sin(t * 2.6 + ph) * 0.015;
     bulbs.forEach(([b, gl], i) => { const on = ((t * 2 + i * 0.7 + ph) % 3) < 2; gl.material.opacity = on ? 0.75 : 0.1; b.visible = true; b.scale.setScalar(on ? 0.08 : 0.055); });
-    sg.scale.setScalar(0.8 + Math.sin(t * 3 + ph) * 0.15); star.rotation.z = t * 0.8;
+    // g.pulse: Stern pulsiert kräftig (Geheimnis wartet)
+    const pk = g.pulse ? 1 + 0.45 * Math.abs(Math.sin(t * 4)) : 1;
+    sg.scale.setScalar((0.8 + Math.sin(t * 3 + ph) * 0.15) * (g.pulse ? 1.6 * pk : 1)); star.rotation.z = t * (g.pulse ? 3 : 0.8);
+    star.scale.set(0.13 * pk, 0.13 * pk, 0.06 * pk);
   });
+  g.star = star;
   return g;
 }
 
@@ -161,12 +165,17 @@ export function santa(x, y, z, s) {
   part(G.cone, red, { p: [0.08, 0.06, 0], r: [0, 0, -0.9], s: [0.1, 0.24, 0.1], to: tip });
   part(G.sph, white, { p: [0.2, 0.12, 0], s: 0.09, to: tip });
   const bub = bubbleSprite("Ho ho ho!", 1.5); bub.position.set(0.6, 2.05, 0.2); root.add(bub);
-  const st = { root, jump: -9 };
+  const st = { root, jump: -9, dance: -9 };
   addAnim((t) => {
     const breathe = Math.sin(t * 2.2);
     body.scale.set(1 - breathe * 0.015, 1 + breathe * 0.025, 1 - breathe * 0.015);
-    const jt = t - st.jump;
-    if (jt < 1.2) {
+    const jt = t - st.jump, dt2 = t - st.dance;
+    hop.rotation.y = dt2 < 3.2 ? Math.sin(dt2 * Math.PI / 3.2) * Math.PI * 2 * (dt2 / 3.2) : 0;
+    if (dt2 < 3.2) { // Tanz: Hüpfen, Arme im Takt, eine Drehung
+      hop.position.y = Math.abs(Math.sin(dt2 * 7)) * 0.22;
+      armL.rotation.z = -1.2 - Math.sin(dt2 * 14) * 1.1; armR.rotation.z = 1.2 - Math.sin(dt2 * 14) * 1.1;
+      body.rotation.z = Math.sin(dt2 * 7) * 0.18; bub.visible = true;
+    } else if (jt < 1.2) {
       hop.position.y = Math.max(0, Math.sin(jt * Math.PI / 0.6)) * 0.35 * (jt < 0.6 ? 1 : 0.4);
       armL.rotation.z = -2.4 + Math.sin(jt * 20) * 0.2; armR.rotation.z = 2.4 - Math.sin(jt * 20) * 0.2;
       body.rotation.z = Math.sin(jt * 14) * 0.08; bub.visible = true;

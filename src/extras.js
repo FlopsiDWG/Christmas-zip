@@ -1,8 +1,8 @@
 // Geheimnisse im Spiel: Kamin-Sturz, Rudolphs Nachtflug, Geheimlevel, Easter Eggs.
 // Hängt sich über hooks/worldTaps an das Spiel; die Regeln stehen rein in secrets.js.
 import { engine } from "./engine.js";
-import { G, hooks, S, store, toast, toMenu, startLevel, worldTaps, Audio_ } from "./game.js";
-import { kaminActive, applyKamin, noteWin, flightReady, canStake, applyFlight, STAKES } from "./secrets.js";
+import { G, hooks, S, store, toast, toMenu, startLevel, worldTaps, Audio_, renderMenu } from "./game.js";
+import { kaminActive, applyKamin, noteWin, flightReady, canStake, applyFlight, STAKES, secretReady } from "./secrets.js";
 import { playFall } from "./mini/fall.js";
 import { playFlight } from "./mini/flight.js";
 import { card, current, openLayer } from "./mini/overlay.js";
@@ -99,4 +99,37 @@ worldTaps.push([W.rud.root, () => {
   }
 }]);
 
-Object.assign(window.__game, { kaminOn: () => kaminOn, noseReady: () => noseOn });
+/* ---------- Geheimlevel 25: pulsierender Baumstern ---------- */
+const tree = W.bigTree;
+const pulseNow = () => secretReady(S) && !S.secret;
+function updatePulse() { tree.pulse = pulseNow(); }
+updatePulse();
+hooks.onWin.push(() => { updatePulse(); });
+hooks.onMenu.push(updatePulse);
+let starTaps = 0, starAt = 0;
+const tapStar = () => {
+  if (!pulseNow()) return;
+  const now = engine.clock;
+  starTaps = now - starAt < 1.5 ? starTaps + 1 : 1; starAt = now;
+  Audio_.grab();
+  if (starTaps < 3) return;
+  S.secret = true; store.save(); updatePulse();
+  Audio_.chime();
+  toast("⭐ Ein geheimes Türchen ist aufgegangen …", 3200);
+  if (document.getElementById("menu").classList.contains("on")) renderMenu();
+};
+worldTaps.push([tree.starHit, tapStar], [tree.star, tapStar]);
+
+/* ---------- Easter Eggs ---------- */
+let santaTaps = 0, santaAt = 0;
+hooks.onSanta.push(() => {
+  const now = engine.clock;
+  santaTaps = now - santaAt < 1.5 ? santaTaps + 1 : 1; santaAt = now;
+  if (santaTaps >= 10) { santaTaps = 0; G.board.santa.dance = now; Audio_.chime(); toast("🎶 Ho ho ho – Tanzeinlage!"); }
+});
+if (W.fest) setTimeout(() => toast(W.fest === 6 ? "🎅 Frohen Nikolaus! Heute ist das Dorf extra geschmückt." : "🎄 Frohe Weihnachten! Heute ist das Dorf extra geschmückt.", 3600), 700);
+
+Object.assign(window.__game, {
+  kaminOn: () => kaminOn, noseReady: () => noseOn, treePulse: () => !!tree.pulse,
+  santa: () => G.board.santa.root, dancing: () => !!G.board && engine.clock - G.board.santa.dance < 3.2,
+});

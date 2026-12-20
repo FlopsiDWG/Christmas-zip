@@ -40,7 +40,10 @@ const toastEl = document.getElementById("toast");
 let toastT = 0;
 function toast(msg, ms = 2200) { toastEl.textContent = msg; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), ms); }
 
-const world = buildWorld(scene, { sun, toast, clock: () => clock });
+// Festtage: Nikolaus (6.12.) und Heiligabend (24.12.); window.__today nur für Tests
+const today = window.__today ? new Date(window.__today + "T12:00:00") : new Date();
+const fest = today.getMonth() === 11 && (today.getDate() === 6 || today.getDate() === 24) ? today.getDate() : 0;
+const world = buildWorld(scene, { sun, toast, clock: () => clock, fest });
 const par = new Parallax();
 
 // Zielbereich fürs Brett: Rechteck des Elements #frame (oder Bildmitte)
