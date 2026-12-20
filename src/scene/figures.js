@@ -102,10 +102,20 @@ export function house(x, y, z, w, hb, wall, roof, opts = {}) {
   const st = { g, body, chim, sm, bounce: -9, chimTop, ridge: hb + rh };
   if (opts.kamin) {
     // Funken + Glut aus dem Kamin: das Geheimnis
-    st.ember = glow("#ff8a2a", 0.8, chim, [0, chimTop + 0.12, 0.05], 0.8);
+    // Lichtschein normal gemischt (additiv verschwände er auf dem hellen Schnee), dazu echte Flammen
+    st.ember = glow("#ff7a1a", 2.2, chim, [0, chimTop + 0.35, 0.05], 0.8);
+    st.ember.material.blending = THREE.NormalBlending;
+    st.flames = [["#ff5a14", 0.42, 1.05, 0], ["#ff9a1f", 0.3, 0.78, 0.06], ["#ffe14a", 0.17, 0.48, 0.12]].map(([c, r, h, z]) => {
+      const m = new THREE.Mesh(G.cone, new THREE.MeshBasicMaterial({ color: c }));
+      m.scale.set(r, h, r); m.position.set(0, chimTop + 0.1 + h / 2, z); m.userData.h = h;
+      chim.add(m); return m;
+    });
     st.sparks = [];
-    for (let i = 0; i < 6; i++) st.sparks.push(glow("#ffb347", 0.14, chim, [0, chimTop, 0.05], 1));
-    st.bub = bubbleSprite("Psst…?", 1.25); st.bub.position.set(0.55, chimTop + 0.55, 0.3); chim.add(st.bub);
+    for (let i = 0; i < 8; i++) {
+      const sp = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: i % 2 ? "#ffcf3a" : "#ff7a1a", transparent: true }));
+      sp.raycast = () => {}; chim.add(sp); st.sparks.push(sp);
+    }
+    st.bub = bubbleSprite("Psst…?", 1.7); st.bub.position.set(0.8, chimTop + 1.1, 0.3); chim.add(st.bub);
   }
   addAnim((t) => {
     wins.forEach(([wm, gl], i) => { const f = 0.85 + 0.15 * Math.sin(t * 7 + i * 3 + ph) * Math.sin(t * 2.3 + ph); gl.material.opacity = 0.5 * f; });
@@ -113,11 +123,15 @@ export function house(x, y, z, w, hb, wall, roof, opts = {}) {
     if (bt < 0.8) { const e = Math.sin(bt * 18) * Math.exp(-bt * 5); body.scale.set(1 + e * 0.12, 1 - e * 0.16, 1); }
     else { body.scale.set(1, 1 + Math.sin(t * 1.7 + ph) * 0.008, 1); }
     if (st.ember && st.active !== false) {
-      st.ember.material.opacity = 0.55 + 0.3 * Math.sin(t * 9) * Math.sin(t * 4.1);
-      st.sparks.forEach((s, i) => { const l = (t * 0.8 + i / 6) % 1; s.position.set(Math.sin(i * 7 + t * 3) * 0.12 * l, st.chimTop + 0.1 + l * 0.9, 0.05); s.material.opacity = 1 - l; s.scale.setScalar(0.18 * (1 - l) + 0.04); });
-      const c = (t % 7);
-      st.bub.visible = c > 4.2 && c < 6.6;
-      if (st.bub.visible) { const k = Math.min(1, (c - 4.2) * 6); st.bub.scale.set(1.25 * k, 1.25 * 170 / 320 * k, 1); st.bub.position.y = st.chimTop + 0.55 + Math.sin(t * 5) * 0.04; }
+      st.ember.material.opacity = 0.55 + 0.25 * Math.sin(t * 9) * Math.sin(t * 4.1);
+      st.flames.forEach((f, i) => {
+        const k = 0.85 + 0.2 * Math.sin(t * (13 + i * 4) + i) * Math.sin(t * 7.3 + i * 2);
+        f.scale.y = f.userData.h * k; f.position.y = st.chimTop + 0.1 + f.scale.y / 2; f.rotation.z = Math.sin(t * 6 + i) * 0.12;
+      });
+      st.sparks.forEach((s, i) => { const l = (t * 0.7 + i / 8) % 1; s.position.set(Math.sin(i * 7 + t * 3) * 0.25 * l, st.chimTop + 0.6 + l * 1.5, 0.05); s.material.opacity = 1 - l; s.scale.setScalar(0.09 * (1 - l) + 0.03); });
+      const c = (t % 5);
+      st.bub.visible = c > 2.2 && c < 4.8;
+      if (st.bub.visible) { const k = Math.min(1, (c - 2.2) * 6); st.bub.scale.set(1.7 * k, 1.7 * 170 / 320 * k, 1); st.bub.position.y = st.chimTop + 1.1 + Math.sin(t * 5) * 0.04; }
       chim.rotation.z = c > 4 && c < 4.6 ? Math.sin(t * 50) * 0.05 : 0;
     }
   });

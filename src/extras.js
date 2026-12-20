@@ -130,6 +130,6 @@ hooks.onSanta.push(() => {
 if (W.fest) setTimeout(() => toast(W.fest === 6 ? "🎅 Frohen Nikolaus! Heute ist das Dorf extra geschmückt." : "🎄 Frohe Weihnachten! Heute ist das Dorf extra geschmückt.", 3600), 700);
 
 Object.assign(window.__game, {
-  kaminOn: () => kaminOn, noseReady: () => noseOn, treePulse: () => !!tree.pulse,
+  kaminOn: () => kaminOn, setKamin, noseReady: () => noseOn, treePulse: () => !!tree.pulse,
   santa: () => G.board.santa.root, dancing: () => !!G.board && engine.clock - G.board.santa.dance < 3.2,
 });
