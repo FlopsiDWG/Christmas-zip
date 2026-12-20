@@ -31,6 +31,12 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 .screen{display:none;flex:1;flex-direction:column;min-height:0}
 #app button,#app input,#app form,.cal,.panel,.board,.progress{pointer-events:auto}
 .screen.on{display:flex}
+/* Hauptmenü: dunkle Schrift auf hellem Grund (das Dorf dahinter ist hell) */
+h1{color:var(--ink);text-shadow:0 0 6px rgba(255,255,255,.95),0 2px 0 #fff}
+h1 small{color:var(--ink);text-shadow:0 0 5px rgba(255,255,255,.95)}
+header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);color:var(--ink)}
+#menu .progress{background:rgba(255,255,255,.82);color:var(--ink);font-weight:700}
+#menu .bar{background:rgba(28,35,64,.15)}
 #rank.on::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,21,48,.94),rgba(19,34,74,.9))} /* Rangliste: dunkler Grund über dem hellen Dorf */
 /* --- Menü / Adventskalender --- */
 .progress{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -162,6 +168,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
       <div class="err" id="rErr"></div>
       <small>Gespeichert werden nur dein Spitzname, gelöste Level, Sterne und Bestzeiten. Dein Fortschritt aus diesem Gerät wird übernommen.</small>
       <button class="lnk" id="rCancel" type="button" hidden>Abbrechen</button>
+      <button class="lnk" id="rOffline" type="button" hidden>Ohne Verbindung trotzdem spielen</button>
     </div>
     <div class="panel" id="rMe" hidden>
       Du spielst als <b id="rMyName"></b>

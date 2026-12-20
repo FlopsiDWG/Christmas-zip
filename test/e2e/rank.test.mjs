@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { openGame } from "./helpers.mjs";
 
 test("Rangliste: dunkler Hintergrund hinter Rückpfeil und Eintragen, Kopfzeile ausgeblendet", async () => {
-  const { browser, page } = await openGame({});
+  const { browser, page } = await openGame({ player: false });
   try {
     await page.route(/supabase\.co/, (r) => r.abort("internetdisconnected")); // kein echter Server im Test
     await page.evaluate(() => { document.getElementById("bRank").hidden = false; document.getElementById("bRank").style.display = ""; });
@@ -29,5 +29,21 @@ test("Rangliste: dunkler Hintergrund hinter Rückpfeil und Eintragen, Kopfzeile 
     assert.ok(avg[0] < 110, `Rückpfeil-Bereich zu hell: ${avg[0].toFixed(0)}`);
     assert.ok(avg[1] < 110, `Eintragen-Bereich zu hell: ${avg[1].toFixed(0)}`);
     assert.equal(await page.isVisible("header"), false, "Kopfzeile mit Titel und Knöpfen ist auf der Ranglisten-Seite ausgeblendet");
+  } finally { await browser.close(); }
+});
+
+test("Pflicht-Anmeldung ohne Verbindung: Hinweis und trotzdem spielen", async () => {
+  const { browser, page, errors } = await openGame({ player: false });
+  try {
+    await page.click(".door", { force: true });
+    await page.waitForSelector("#rank.on");
+    await page.fill("#rName", "Wichtel");
+    await page.click("#rSubmit");
+    await page.waitForSelector("#rOffline:not([hidden])");
+    assert.match(await page.textContent("#rErr"), /Keine Verbindung/);
+    await page.click("#rOffline");
+    await page.waitForSelector("#game.on");
+    assert.equal(await page.evaluate(() => window.__game.state().door), 1);
+    assert.deepEqual(errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(e)), []);
   } finally { await browser.close(); }
 });

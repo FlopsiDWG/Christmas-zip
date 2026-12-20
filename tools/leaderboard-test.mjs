@@ -163,6 +163,25 @@ await B.page.waitForSelector('#rList li.me');
 const back = (await db.query("select count(*)::int c, coalesce(sum(stars),0)::int st from wp_scores s join wp_players p on p.id=s.player_id where p.name='Elfe Emma'")).rows[0];
 check(back.c === mine.n && back.st === mine.stars, `Neu angemeldet: alle ${mine.n} Ergebnisse / ${mine.stars} Sterne wieder hochgeladen (DB: ${back.c} / ${back.st})`);
 
+// Pflicht-Anmeldung: neuer Spieler tippt ein Türchen → erst Anmelden, dann startet genau dieses Türchen
+const C = await player();
+await C.page.click('.door', { force: true });
+await C.page.waitForSelector('#rank.on');
+check((await text(C.page, '#rJoinTxt')).includes('Bevor es losgeht'), 'Ohne Anmeldung führt ein Türchen erst zur Anmeldung');
+await C.page.click('#rBack');
+await C.page.click('.door', { force: true });
+await C.page.waitForSelector('#rank.on');
+check(await C.page.isHidden('#game.on'), 'Zurück ins Menü geht, aber ohne Anmeldung startet kein Türchen');
+await C.page.fill('#rName', 'Wichtel');
+await C.page.click('#rSubmit');
+await C.page.waitForSelector('#game.on');
+check((await C.page.evaluate(() => window.__game.state().door)) === 1, 'Nach dem Anmelden startet das angetippte Türchen');
+// nach dem Level: Zeiten der Gegner
+await solve(C, 1);
+await C.page.waitForFunction(() => document.querySelectorAll('#wRank ol li').length >= 2);
+const wr = await text(C.page, '#wRank');
+check(wr.includes('Elfe Emma') && wr.includes('Wichtel') && /\d:\d\d/.test(wr), 'Gewonnen-Dialog zeigt die Zeiten der Gegner: ' + wr.replace(/\s+/g, ' ').slice(0, 80));
+
 // Teilen (Fallback: in Zwischenablage kopieren)
 await B.page.click('#rBack');
 await B.page.evaluate(() => { try { Object.defineProperty(navigator, 'share', { value: undefined }); } catch (e) {} });

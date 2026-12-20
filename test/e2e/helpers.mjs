@@ -30,12 +30,18 @@ function serve() {
   return served;
 }
 
-export async function openGame({ mobile = true, init, lowfx = true } = {}) {
+// player: ein angemeldeter Testspieler (Türchen starten nur mit Anmeldung); Server-Aufrufe werden nie echt ausgeführt
+export async function openGame({ mobile = true, init, lowfx = true, player = true } = {}) {
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const ctx = await browser.newContext(mobile
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
     : { viewport: { width: 1000, height: 800 } });
+  await ctx.route(/supabase\.co/, (r) => r.abort("internetdisconnected"));
   if (lowfx) await ctx.addInitScript(() => { window.__lowfx = true; });
+  if (player) await ctx.addInitScript(() => {
+    const k = "weihnachtspfad_v2", s = JSON.parse(localStorage.getItem(k) || "{}");
+    if (!s.player) { s.player = { id: "00000000-0000-4000-8000-000000000000", secret: "test", name: "Testwichtel" }; localStorage.setItem(k, JSON.stringify(s)); }
+  });
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   const errors = [];
