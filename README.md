@@ -1,32 +1,45 @@
 # Weihnachtspfad 🎅
 
-Ein eigenes Pfad-Puzzle im Weihnachtsstil mit **1000 Leveln**, als Web-App fürs Handy.
-Ziehe den Weihnachtsmann von **1** bis **K** durch die Zahlen in aufsteigender Reihenfolge.
-Dabei musst du **jedes Feld genau einmal** besuchen, darfst nur waagerecht oder senkrecht laufen
-und keine Zuckerstangen-Wand überqueren. Jedes Level hat genau eine Lösung.
+Ein Adventskalender als Pfad-Puzzle fürs Handy: **24 Türchen** und ein **Geheimlevel**, gespielt auf einem
+schräg liegenden 3D-Spielbrett mitten in einem lebendigen Comic-Winterdorf.
+Ziehe den Weihnachtsmann von **1** bis zur höchsten Zahl, in aufsteigender Reihenfolge, und besuche dabei
+**jedes Feld genau einmal**. Jedes Level hat genau eine Lösung.
 
-**Spielen:** einfach `index.html` öffnen. Es ist eine einzige Datei ohne Build-Schritt, mit JS, CSS und Leveldaten.
+**Spielen:** `index.html` öffnen. Die Datei enthält alles (three.js, Spiel, Leveldaten) und lädt nichts nach.
 
-## Funktionen
-- Cartoon-Weihnachtsmann als SVG, läuft weich animiert mit und schaut in die Laufrichtung, Spur als Zuckerstange
-- Zahlen als Christbaumkugeln (das Ziel ist golden), Wände als Zuckerstangen-Balken
-- Touch-Drag oder Maus; Zurückziehen nimmt die Linie zurück; ungültige Züge lassen das Brett wackeln
-- Rückgängig, Neustart, Tipp (nächste 3 Schritte), Weiter, Timer, Sterne und Bestzeit in localStorage
-- Adventskalender-Levelauswahl mit 50 Türchen pro Seite
-- Synthetische Weihnachtsmusik beim Levelstart (gemeinfrei: „Jingle Bells“, „We Wish You a Merry Christmas“),
-  Schlittenglöckchen beim Anfassen und Bewegen des Weihnachtsmanns, Glockenspiel beim Sieg
-- Musik, Geräusche und Schnee lassen sich einzeln abschalten
+## Das Spiel
+- **Adventskalender:** Bis zu zwei Türchen über das letzte erledigte hinaus sind offen. Die Gitter wachsen von
+  5×5 auf 8×8, die Rätsel werden zum Ende hin deutlich schwerer.
+- **Sterne:** 3 Sterne, minus 1 für einen Tipp, minus 1 bei Überschreiten der Richtzeit (n² · 1,3 s).
+- **Brett-Elemente, alle in 3D:**
+  - Zäune zwischen Feldern
+  - Tannen und Felsen auf gesperrten Feldern
+  - Tunnel: rein und am anderen Ende wieder raus
+  - Brücke: zweimal überqueren, einmal waagerecht und einmal senkrecht
+  - Glatteis: man rutscht geradeaus und kann nicht abbiegen
+  - Einbahnpfeile
+- **Schneesturm:** Manche Türchen haben Sturm-Wetter, fest je Spieler (ab Türchen 4, nie zwei hintereinander, nie
+  Türchen 24). Man sieht nur das Umfeld des Weihnachtsmanns und die eigene Spur. Dafür gibt es einen Bonus-Stern
+  (bis zu 4). Sturm-Türchen sind im Kalender mit 🌨 markiert.
+- **Fünf Brett-Looks**, je Level zufällig: Glanz-Kacheln, Lebkuchen, Papier & Filz, Dorf von oben, Neon.
+- **Neigungs-Parallax:** Handy neigen dreht die Kamera leicht, ohne Sensor über den Finger oder die Maus.
+- Rückgängig, Neustart, Tipp (die nächsten 3 Schritte leuchten), Musik und Geräusche (synthetisch, gemeinfreie
+  Melodien), Bestzeiten und Fortschritt im Browser.
+- **Geheimnisse:** Im Dorf gibt es Abkürzungen, Glücksspiele mit Einsatz und ein verstecktes 25. Türchen.
+  Erklärt wird nichts. Wer genau hinschaut und auch mal etwas antippt, findet sie.
 
 ## Online stellen (GitHub Pages)
 1. Repo öffentlich machen (GitHub Pages gibt es im kostenlosen Plan nur für öffentliche Repos):
    *Settings → General → Danger Zone → Change visibility → Public*.
 2. *Settings → Pages → Build and deployment → Source: „Deploy from a branch“ → Branch `main`, Ordner `/ (root)` → Save*.
-3. Nach ca. 1 Minute läuft das Spiel unter `https://<benutzername>.github.io/<repo>/`. Diesen Link mit Freunden teilen
+3. Nach etwa einer Minute läuft das Spiel unter `https://<benutzername>.github.io/<repo>/`. Den Link teilen
    (oder im Spiel auf **Einladen** tippen).
 
-## Globale Rangliste (Supabase)
+## Globale Rangliste (Supabase, optional)
 1. Kostenloses Projekt auf [supabase.com](https://supabase.com) anlegen.
 2. Im Dashboard unter *SQL Editor* den kompletten Inhalt von [`supabase/schema.sql`](supabase/schema.sql) ausführen.
+   Die Datei darf erneut ausgeführt werden. Eine Datenbank aus der alten 1000-Level-Version wird dabei umgestellt:
+   Ergebnisse über Level 25 werden gelöscht, und es gelten die neuen Grenzen (Level 1–25, bis 4 Sterne).
 3. Unter *Project Settings → API Keys* die **Project URL** und den **Publishable key** (`sb_publishable_…`,
    oder alternativ den alten `anon`-Schlüssel) kopieren und in `leaderboard.config.json` eintragen:
    ```json
@@ -34,47 +47,50 @@ und keine Zuckerstangen-Wand überqueren. Jedes Level hat genau eine Lösung.
    ```
    Diese beiden Werte sind öffentlich und dürfen in die Seite. **Niemals** den `secret`/`service_role`-Schlüssel
    verwenden, `tools/build.mjs` verweigert das auch.
-4. `node tools/build.mjs` ausführen, committen und pushen. Ab dann erscheinen im Menü **Rangliste** und nach jedem
+4. `npm run build` ausführen, committen und pushen. Ab dann gibt es im Menü die **Rangliste** und nach jedem
    Level „Platz x von y“.
 
 So funktioniert sie:
 - Spieler tragen sich mit einem Spitznamen ein. Der bisherige Fortschritt auf dem Gerät wird übernommen.
-- Gewertet wird die Gesamtwertung nach Sternen, dann gelösten Leveln, dann Gesamtzeit; dazu gibt es Bestzeiten je Level.
+- Gewertet wird nach Sternen, dann nach gelösten Türchen, dann nach Gesamtzeit. Dazu gibt es Bestzeiten je Türchen.
+  Übersprungene Türchen zählen nicht.
 - Ohne Verbindung werden Ergebnisse zwischengespeichert und später nachgereicht.
 - Namen ändern oder austreten löscht die Daten.
-- Datenschutz: Gespeichert werden nur Spitzname, Level, Bestzeit und Sterne. Die Tabellen sind per RLS gesperrt und nur
+- Datenschutz: Gespeichert werden nur Spitzname, Türchen, Bestzeit und Sterne. Die Tabellen sind per RLS gesperrt und nur
   über geprüfte Funktionen erreichbar. Jeder Spieler hat ein geheimes Token im Browser, nur dessen Hash liegt in der Datenbank.
-- Schummeln wird nur grob erschwert: Plausibilitätsprüfung mit mindestens 100 ms pro Feld, Levelnummer und Sterne.
+- Schummeln wird nur grob erschwert: Plausibilitätsprüfung mit mindestens 100 ms pro Feld, Türchen-Nummer und Sternen.
 
-Test ohne echtes Supabase: `tools/leaderboard-test.mjs` (lokales PostgreSQL mit `schema.sql`, Playwright leitet die
-API-Aufrufe dorthin um).
+## Entwickeln
+Voraussetzung: Node ≥ 20. Für die Browser-Tests muss Playwright mit Chromium vorhanden sein.
 
-## Level neu erzeugen
 ```bash
-./generate.sh        # C-Generator auf 2 Kernen -> work/*.jsonl -> index.html + levels.json -> Prüfung
+npm install
+npm run build      # src/ + levels.json → index.html (esbuild bündelt three.js und das Spiel)
+npm test           # Regeln, Generator, Verifikation, Mini-Spiele, Browser-Tests (WebGL über SwiftShader)
+./generate.sh      # alle Level neu erzeugen (deterministisch, ~1 min), bauen, prüfen
 ```
-- `generator/gen.c`: Hamiltonpfad per Backbite, Wände nur zwischen nicht aufeinanderfolgenden Feldern,
-  DFS-Solver mit uint128-Bitmasken (Parität, Gradprüfung, Flood-Fill-Zusammenhang, Zwangszüge, Zahlenreihenfolge,
-  Knotenlimit), Zahlen an Abweichungsstellen einfügen, dann minimieren, zusätzlich Tausch „Wand statt Zahl“.
-  Deterministische Seeds; Zwischenstände pro Segment und Worker, Neustart setzt dort fort.
-- `tools/build.mjs`: sortiert je Stufe nach Solver-Knoten, vergibt in jeder Größe abnehmende Zusatz-Hinweise und bettet die Level ein.
-- `tools/verify.mjs`: Abnahme mit einem unabhängigen JS-Solver (Eindeutigkeit, Lösung gültig) und Statistik je Stufe.
-- `tools/mobile-test.mjs`: Playwright-Test im iPhone-Viewport mit echten Touch-Drags.
-- `tools/leaderboard-test.mjs`: Ende-zu-Ende-Test der Rangliste gegen lokales PostgreSQL.
 
-## Statistik (Ausgabe von `node tools/verify.mjs`)
-| Level | Gitter | Ø Zahlen (min–max) | Ø Wände | Ø Knoten |
-|---|---|---|---|---|
-| 1–30 | 4×4 | 5.5 (3–7) | 0 | 33 |
-| 31–99 | 5×5 | 8.2 (6–11) | 0 | 91 |
-| 100–150 | 5×5 | 5.2 (4–7) | 2.4 | 110 |
-| 151–249 | 6×6 | 10.1 (7–13) | 0 | 319 |
-| 250–350 | 6×6 | 6.1 (2–10) | 3.6 | 495 |
-| 351–450 | 7×7 | 10.6 (7–14) | 3.2 | 1606 |
-| 451–550 | 7×7 | 8.1 (5–11) | 5.5 | 2093 |
-| 551–650 | 7×7 | 5.5 (2–9) | 7.6 | 2619 |
-| 651–780 | 8×8 | 9.9 (6–14) | 7.2 | 20116 |
-| 781–920 | 8×8 | 6.5 (2–10) | 10.5 | 26249 |
-| 921–1000 | 9×9 | 8.5 (5–12) | 12.4 | 222362 |
+| Pfad | Inhalt |
+|---|---|
+| `src/rules.js` | Spielregeln (Brett, erlaubte Züge, Tunnel/Brücke/Eis/Einbahn) und Sturm-Wetter, rein und in Node testbar |
+| `src/secrets.js` | Regeln der Geheimnisse (Abkürzungen, Einsatz, Geheimlevel), rein |
+| `src/engine.js`, `src/scene/` | 3D-Welt mit three.js: Toon-Shading, Konturen, Dorf, Figuren, Brett, Kamera, Sturm |
+| `src/game.js`, `src/extras.js` | Spielablauf, Eingabe, Kalender, Rangliste; Geheimnisse und Easter Eggs |
+| `src/mini/` | Mini-Spiele: reine Simulation (`*sim.js`) plus Zeichnung auf 2D-Canvas |
+| `src/game.html` | Seitenvorlage (HUD, Menü, Dialoge) |
+| `tools/gen-levels.mjs` | Generator: Hamiltonpfad mit Tunnel/Brücke, Elemente, Zahlen bis eindeutig, dann minimiert; je Level eine schwerere Ruß-Variante |
+| `tools/verify.mjs` | unabhängiger Löser: prüft Eindeutigkeit und Lösung aller 50 Level |
+| `tools/leaderboard-test.mjs` | Ende-zu-Ende-Test der Rangliste gegen lokales PostgreSQL (`PGURL=… node tools/leaderboard-test.mjs`) |
+| `test/` | `node --test`-Tests; `test/schema.test.mjs` braucht eine PostgreSQL-Datenbank und wird sonst übersprungen |
 
-Alle 1000 Level sind eindeutig und gültig.
+## Level (Ausgabe von `npm run verify`)
+| Türchen | Gitter | Elemente |
+|---|---|---|
+| 1–2 | 5×5 | Zäune |
+| 3–8 | 6×6 | Zäune, Tannen/Felsen |
+| 9–12 | 7×7 | dazu Tunnel |
+| 13–16 | 7×7 | dazu Glatteis, Einbahn |
+| 17–24 | 8×8 | dazu Brücke |
+| Geheimlevel | 8×8 | alles, immer im Schneesturm |
+
+Alle 24 Türchen, das Geheimlevel und die 25 Ruß-Varianten sind eindeutig und gültig.
