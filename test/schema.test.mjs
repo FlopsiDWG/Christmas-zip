@@ -1,0 +1,64 @@
+// Rangliste: supabase/schema.sql gegen eine echte PostgreSQL-Datenbank (übersprungen, wenn keine erreichbar ist)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const pg = createRequire(import.meta.url)("pg");
+const BASE = process.env.PGURL || "postgres://postgres:wptest@127.0.0.1/postgres";
+const SQL = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
+const LEVELS = JSON.parse(readFileSync(new URL("../levels.json", import.meta.url), "utf8")).levels;
+// alter Stand (1000 Level, 3 Sterne), um die Umstellung zu prüfen
+const OLD = `create table public.wp_players (id uuid primary key default gen_random_uuid(), name text not null, created_at timestamptz not null default now());
+create table public.wp_scores (player_id uuid not null references public.wp_players (id) on delete cascade,
+  level int not null check (level between 1 and 1000), best_ms int not null check (best_ms > 0),
+  stars smallint not null check (stars between 1 and 3), updated_at timestamptz not null default now(), primary key (player_id, level));
+insert into wp_players (id, name) values ('00000000-0000-0000-0000-000000000001', 'Alt');
+insert into wp_scores values ('00000000-0000-0000-0000-000000000001', 400, 99999, 3, now());`;
+
+async function freshDb(t, old) {
+  const admin = new pg.Client({ connectionString: BASE });
+  try { await admin.connect(); } catch (e) { t.skip("keine PostgreSQL-Datenbank erreichbar"); return null; }
+  const name = "wp_t_" + Math.random().toString(36).slice(2, 10);
+  await admin.query(`create database ${name}`);
+  for (const r of ["anon", "authenticated"]) await admin.query(`do $$ begin create role ${r} nologin; exception when duplicate_object then null; end $$`);
+  const db = new pg.Client({ connectionString: BASE.replace(/\/[^/]*$/, "/" + name) });
+  await db.connect();
+  if (old) await db.query(OLD);
+  await db.query(SQL);
+  t.after(async () => { await db.end(); await admin.query(`drop database ${name}`); await admin.end(); });
+  return db;
+}
+const call = async (db, sql, args) => {
+  await db.query("begin"); await db.query("set local role anon");
+  try { const r = await db.query(sql, args); await db.query("commit"); return r.rows[0].r; } catch (e) { await db.query("rollback"); throw e; }
+};
+
+test("wp_level_n passt zu jedem der 25 Level", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  for (let i = 1; i <= 25; i++) {
+    const { rows } = await db.query("select public.wp_level_n($1) as n", [i]);
+    assert.equal(rows[0].n, LEVELS[i - 1].n, `Level ${i}`);
+  }
+});
+
+test("wp_submit: Level 1–25 und Sterne 1–4 angenommen, sonst abgelehnt", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Elfe"]));
+  const sub = (scores) => call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, reg.secret, JSON.stringify(scores)]).then(JSON.parse);
+  assert.deepEqual(await sub([{ l: 25, t: 60000, s: 4 }, { l: 1, t: 5000, s: 3 }]), { accepted: 2, rejected: 0 });
+  assert.deepEqual(await sub([{ l: 26, t: 60000, s: 3 }, { l: 3, t: 60000, s: 5 }, { l: 0, t: 60000, s: 1 }]), { accepted: 0, rejected: 3 });
+  // Mindestzeit je Gittergröße: 8×8 → 6400 ms
+  assert.deepEqual(await sub([{ l: 20, t: 6000, s: 3 }]), { accepted: 0, rejected: 1 });
+  const lb = JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
+  assert.equal(lb.me.stars, 7);
+});
+
+test("Umstellung vom alten Stand: alte Level > 25 verschwinden, neue Grenzen gelten", async (t) => {
+  const db = await freshDb(t, true); if (!db) return;
+  const { rows } = await db.query("select count(*)::int as c from wp_scores where level > 25");
+  assert.equal(rows[0].c, 0);
+  await assert.rejects(db.query("insert into wp_scores values ('00000000-0000-0000-0000-000000000001', 30, 99999, 3, now())"));
+  await db.query("insert into wp_scores values ('00000000-0000-0000-0000-000000000001', 25, 99999, 4, now())");
+  await db.query(SQL); // erneut ausführen bleibt gefahrlos
+});

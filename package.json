@@ -1,0 +1,16 @@
+{
+  "name": "weihnachtspfad",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node tools/gen-levels.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node --test 'test/**/*.test.mjs'",
+    "verify": "node tools/verify.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "pg": "^8.23.1",
+    "three": "0.187.0"
+  }
+}

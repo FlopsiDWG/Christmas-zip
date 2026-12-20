@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Weihnachtspfad</title>
-<meta name="claude:search" content="Ein weihnachtliches Pfad-Puzzle fürs Handy mit 1000 Leveln: Man zieht einen Cartoon-Weihnachtsmann von Zahl zu Zahl durch jedes Feld eines Gitters, die Spur ist eine Zuckerstange. Nachtblauer Hintergrund mit fallendem Schnee, Christbaumkugeln als Zahlen, Level-Auswahl als Adventskalender. Logikrätsel ähnlich Hamiltonpfad- oder Zahlenpfad-Spielen.">
+<meta name="claude:search" content="Weihnachtspfad – ein Adventskalender mit 24 Pfad-Rätseln und einem Geheimlevel: Man führt einen 3D-Comic-Weihnachtsmann über ein schräg liegendes Brett von Zahl zu Zahl durch jedes Feld, rund ums Brett ein lebendiges Winterdorf mit Zug, Kirche und Schlitten. Zäune, Tannen, Tunnel, Brücken, Glatteis und Einbahnen als 3D-Hindernisse, manchmal Schneesturm.">
 <style>
 :root{
   --night:#0b1530; --night2:#13224a; --green:#1f6b45; --green-d:#0f3d2e; --red:#d62839; --red-d:#9e1b2a;
@@ -15,11 +15,11 @@
   --font:"Baloo 2","Fredoka",ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Trebuchet MS",system-ui,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#1b2d63 0%,var(--night) 60%,#060c1d 100%) fixed;color:var(--snow);font-family:var(--font);overscroll-behavior:none;}
+html,body{margin:0;height:100%;background:#0b1530;color:var(--snow);font-family:var(--font);overscroll-behavior:none;overflow:hidden}
 body{overflow-x:hidden;-webkit-user-select:none;user-select:none}
-#snow,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#snow{z-index:0}#fx{z-index:50}
-#app{position:relative;z-index:1;max-width:440px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+#app{position:relative;z-index:1;max-width:440px;margin:0 auto;height:100%;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 h1{flex:1;margin:0;font-size:26px;letter-spacing:.5px;line-height:1.1;color:var(--snow);text-shadow:0 2px 0 var(--red-d),0 0 14px rgba(244,196,48,.35)}
 h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:none;letter-spacing:0}
@@ -28,7 +28,8 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 .ibtn.off{opacity:.5}
 .ibtn.off::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:3px;border-radius:2px;background:var(--red);transform:rotate(-45deg)}
 .ibtn:active{transform:scale(.94)}
-.screen{display:none;flex:1;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column;min-height:0}
+#app button,#app input,#app form,.cal,.panel,.board,.progress{pointer-events:auto}
 .screen.on{display:flex}
 /* --- Menü / Adventskalender --- */
 .progress{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -37,7 +38,7 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 .pager{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .pager .lbl{flex:1;text-align:center;font-weight:700;font-size:18px}
 .pager .lbl small{display:block;font-size:12px;font-weight:600;color:#c9d6ff}
-.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:10px;border-radius:18px;background:linear-gradient(160deg,#6b3a1f,#4a2612);box-shadow:inset 0 0 0 3px #8a5530,0 8px 24px rgba(0,0,0,.4)}
+.cal{display:grid;grid-template-columns:repeat(6,1fr);margin-top:auto;gap:8px;padding:10px;border-radius:18px;background:linear-gradient(160deg,#6b3a1f,#4a2612);box-shadow:inset 0 0 0 3px #8a5530,0 8px 24px rgba(0,0,0,.4)}
 .door{position:relative;aspect-ratio:1;border-radius:10px;border:none;font-family:inherit;font-weight:800;font-size:19px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 3px 0 rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .door:nth-child(odd){background:linear-gradient(150deg,#e2394a,#a51d2d)}
 .door:nth-child(even){background:linear-gradient(150deg,#2f8a5a,#17533a)}
@@ -54,25 +55,22 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 .topbar .info b{font-size:20px;display:block;line-height:1.1}
 .topbar .info span{font-size:13px;color:#c9d6ff}
 .timer{min-width:70px;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 6px}
-.frame{position:relative;width:100%;max-width:min(416px,calc(100dvh - 270px));min-width:280px;margin:0 auto;aspect-ratio:1;padding:8px;border-radius:22px;background:linear-gradient(145deg,#2a7d52,var(--green-d));box-shadow:0 0 0 3px var(--gold-d),0 0 0 6px #6a4a06,0 12px 30px rgba(0,0,0,.5)}
-#board{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.frame{position:relative;flex:1;min-height:200px;margin:0 4px}
+.frame.shake{animation:shake .32s}
 .shake{animation:shake .32s}
 @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-.msg{min-height:44px;text-align:center;font-size:15px;color:#dfe7ff;padding:8px 4px;line-height:1.3}
-.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
-.btn{min-height:56px;border-radius:16px;border:none;font-family:inherit;font-weight:700;font-size:14px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 4px 0 rgba(0,0,0,.35);background:linear-gradient(160deg,#2f8a5a,#17533a)}
+.msg{min-height:44px;text-align:center;font-size:15px;color:#fff;padding:8px 6px;line-height:1.3;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.btn{min-height:56px;border-radius:16px;border:3px solid #151515;font-family:inherit;font-weight:800;font-size:14px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 4px 0 #151515;background:linear-gradient(160deg,#2f8a5a,#17533a)}
 .btn .ic{font-size:20px;line-height:1}
 .btn.red{background:linear-gradient(160deg,#e2394a,#a51d2d)}
 .btn.gold{background:linear-gradient(160deg,#f6d25a,#c7961a);color:#3a2600}
-.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #151515}
 .btn:disabled{opacity:.4}
-/* SVG-Klassen */
-.cell{fill:#eef4ff;transition:fill .15s}
-.cell.v{fill:#ffe7c2}
-.orn{transition:transform .2s}
-.orn.v .ball{filter:url(#glow)}
-.tipc{animation:tipp 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes tipp{50%{opacity:.35}}
+.topbar .info,.timer{background:rgba(11,21,48,.72);border-radius:14px;padding:4px 8px;border:2px solid rgba(255,255,255,.15)}
+.door.storm::before{content:"🌨";position:absolute;left:3px;top:1px;font-size:11px}
+.door.secret{background:linear-gradient(150deg,#f6d25a,#a87400)!important;color:#3a2600}
+.badge{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#c9d3ea;color:#1c2340;font-size:12px;font-weight:800}
 /* Rangliste */
 .links{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:10px}
 .links .btn{min-height:48px;flex-direction:row;gap:8px;font-size:15px}
@@ -114,26 +112,21 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 </style>
 </head>
 <body>
-<canvas id="snow"></canvas>
+<canvas id="gl"></canvas>
 <canvas id="fx"></canvas>
 <div id="app">
   <header>
-    <h1>Weihnachtspfad<small>Führe den Weihnachtsmann durch jedes Feld</small></h1>
+    <h1>Weihnachtspfad<small>24 Türchen · führe den Weihnachtsmann durch jedes Feld</small></h1>
+    <button class="ibtn" id="bTilt" title="Neigen" aria-label="Neigung an/aus">📱</button>
     <button class="ibtn" id="bMusic" title="Musik" aria-label="Musik an/aus">🎶</button>
     <button class="ibtn" id="bSound" title="Geräusche" aria-label="Geräusche an/aus">🔔</button>
-    <button class="ibtn" id="bSnow" title="Schnee" aria-label="Schnee an/aus">❄️</button>
   </header>
 
   <section class="screen on" id="menu">
-    <div class="progress"><span id="progTxt">0 / 1000</span><div class="bar"><i id="progBar" style="width:0"></i></div><span id="starTxt">★ 0</span></div>
+    <div class="progress"><span id="progTxt">0 / 24</span><div class="bar"><i id="progBar" style="width:0"></i></div><span id="starTxt">★ 0</span></div>
     <div class="links">
       <button class="btn gold" id="bRank"><span class="ic">🏆</span>Rangliste</button>
       <button class="btn red" id="bShare"><span class="ic">📨</span>Einladen</button>
-    </div>
-    <div class="pager">
-      <button class="ibtn" id="pPrev" aria-label="Vorherige Seite">‹</button>
-      <div class="lbl" id="pLbl">Level 1–50</div>
-      <button class="ibtn" id="pNext" aria-label="Nächste Seite">›</button>
     </div>
     <div class="cal" id="cal"></div>
   </section>
@@ -141,10 +134,10 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
   <section class="screen" id="game">
     <div class="topbar">
       <button class="ibtn" id="bBack" aria-label="Zur Übersicht">☰</button>
-      <div class="info"><b id="gTitle">Level 1</b><span id="gSub">4×4</span></div>
+      <div class="info"><b id="gTitle">Türchen 1</b><span id="gSub">5×5</span></div>
       <div class="timer" id="timer">0:00</div>
     </div>
-    <div class="frame" id="frame"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="frame" id="frame"></div>
     <div class="msg" id="msg"></div>
     <div class="controls">
       <button class="btn" id="bUndo"><span class="ic">↶</span>Zurück</button>
@@ -153,7 +146,6 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
       <button class="btn" id="bNextLvl"><span class="ic">➜</span>Weiter</button>
     </div>
   </section>
-
   <section class="screen" id="rank">
     <div class="topbar">
       <button class="ibtn" id="rBack" aria-label="Zurück">‹</button>
@@ -194,832 +186,8 @@ h1 small{display:block;font-size:13px;font-weight:600;color:#c9d6ff;text-shadow:
 </div>
 
 <script>
-"use strict";
-const LEVELS = "__LEVELS__";
-// Rangliste (Supabase): URL + öffentlicher Schlüssel (publishable/anon) – wird von tools/build.mjs eingesetzt
-const LB = "__LB_CONFIG__";
-const PER_PAGE = 50;
-const SVGNS = "http://www.w3.org/2000/svg";
-const $ = (id) => document.getElementById(id);
-
-/* ================= Speicher ================= */
-const store = (() => {
-  const KEY = "weihnachtspfad_v1";
-  let data = { solved: {}, settings: { sound: true, music: true, snow: true }, page: 0, player: null, pending: {} };
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      if (d && typeof d === "object") {
-        data.solved = d.solved && typeof d.solved === "object" ? d.solved : {};
-        data.settings = Object.assign(data.settings, d.settings || {});
-        data.page = d.page | 0;
-        const p = d.player;
-        data.player = p && typeof p.id === "string" && typeof p.secret === "string" && typeof p.name === "string" ? p : null;
-        data.pending = d.pending && typeof d.pending === "object" ? d.pending : {};
-      }
-    }
-  } catch (e) { /* privater Modus o.ä. */ }
-  return {
-    data,
-    save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} },
-  };
-})();
-const S = store.data;
-function maxSolved() { let m = 0; for (const k in S.solved) m = Math.max(m, +k); return m; }
-function isUnlocked(i) { return i <= maxSolved() + 3 || !!S.solved[i]; }
-function totalStars() { let t = 0; for (const k in S.solved) t += S.solved[k].s || 0; return t; }
-
-/* ================= Level dekodieren ================= */
-function decode(i) {
-  const [n, start, moves, hints, walls] = LEVELS[i - 1];
-  const sol = [start], D = { R: 1, L: -1, D: n, U: -n };
-  for (const m of moves) sol.push(sol[sol.length - 1] + D[m]);
-  const num = new Int16Array(n * n);
-  hints.forEach((h, k) => { num[sol[h]] = k + 1; });
-  const wall = new Set();
-  const wl = walls.map((w) => { const a = w >> 1, b = a + (w & 1 ? n : 1); wall.add(a + "," + b); return [a, b]; });
-  return { id: i, n, sol, num, K: hints.length, wall, wl };
-}
-const wallBetween = (L, a, b) => L.wall.has(Math.min(a, b) + "," + Math.max(a, b));
-
-/* ================= Audio (WebAudio, alles synthetisch) ================= */
-const Audio_ = (() => {
-  let ctx = null, master = null, musicBus = null, musicNodes = [];
-  function ensure() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      try { ctx = new AC(); } catch (e) { return null; }
-      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
-    }
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    return ctx;
-  }
-  // Glocke: Sinus + inharmonische Teiltöne, exponentiell abklingend
-  function bell(freq, t, dur = 1.2, vol = 0.18, dest) {
-    const out = dest || master;
-    const partials = [[1, 1], [2.01, 0.45], [2.76, 0.28], [5.4, 0.12]];
-    for (const [m, a] of partials) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine"; o.frequency.value = freq * m;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol * a, t + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur / m ** 0.5);
-      o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
-      if (dest === musicBus) musicNodes.push(o);
-    }
-  }
-  // Schellen (Schlittenglöckchen): kurze, hochgefilterte Rauschbursts + hohe Töne
-  let noiseBuf = null;
-  function jingle(t, vol = 0.12, dest) {
-    const out = dest || master;
-    if (!noiseBuf) {
-      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
-    }
-    for (let k = 0; k < 3; k++) {
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 6000 + Math.random() * 2500;
-      g.gain.value = vol * (1 - k * 0.25);
-      s.connect(f).connect(g).connect(out);
-      const tt = t + k * 0.035 + Math.random() * 0.01;
-      s.start(tt); s.stop(tt + 0.25);
-      if (dest === musicBus) musicNodes.push(s);
-      const o = ctx.createOscillator(), og = ctx.createGain();
-      o.type = "triangle"; o.frequency.value = 3200 + Math.random() * 1800;
-      og.gain.setValueAtTime(vol * 0.35, tt); og.gain.exponentialRampToValueAtTime(0.0001, tt + 0.12);
-      o.connect(og).connect(out); o.start(tt); o.stop(tt + 0.14);
-      if (dest === musicBus) musicNodes.push(o);
-    }
-  }
-  const NOTE = (name) => {
-    const m = /^([A-G])(#|b)?(\d)$/.exec(name);
-    const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
-    return 440 * Math.pow(2, (base + (+m[3] + 1) * 12 - 69) / 12);
-  };
-  // gemeinfreie Weihnachtsmelodien: [Ton, Dauer in Schlägen]
-  const SONGS = [
-    { name: "Jingle Bells", bpm: 200, mel: "E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4",
-      bass: "C3 4,C3 4,C3 4,C3 4,F2 4,C3 4,G2 4,G2 4,C3 4,C3 4,C3 4,C3 4,F2 4,C3 4,G2 4,C3 4", bells: true },
-    { name: "We Wish You a Merry Christmas", bpm: 150, mel: "G4 1,C5 1,C5 .5,D5 .5,C5 .5,B4 .5,A4 1,A4 1,A4 1,D5 1,D5 .5,E5 .5,D5 .5,C5 .5,B4 1,G4 1,G4 1,E5 1,E5 .5,F5 .5,E5 .5,D5 .5,C5 1,A4 1,G4 .5,G4 .5,A4 1,D5 1,B4 1,C5 3",
-      bass: "C3 1,C3 3,F2 3,D3 3,G2 3,E3 3,A2 3,F2 2,G2 3,C3 3", bells: false },
-  ];
-  const parse = (s) => s.split(",").map((x) => { const [n, d] = x.trim().split(/\s+/); return [NOTE(n), +d]; });
-  let songIdx = 0, loopTimer = 0;
-  return {
-    ensure,
-    get ready() { return !!ctx; },
-    // läuft, bis stopMusic() aufgerufen wird (Levelende, Menü, Musik aus, App im Hintergrund)
-    get musicOn() { return !!musicBus; },
-    get songsPlayed() { return songIdx; },
-    stopMusic() {
-      clearTimeout(loopTimer); loopTimer = 0;
-      for (const n of musicNodes) { try { n.stop(); } catch (e) {} }
-      musicNodes = [];
-      if (musicBus) { try { musicBus.disconnect(); } catch (e) {} musicBus = null; }
-    },
-    playMusic() {
-      if (!S.settings.music || !ensure()) return;
-      this.stopMusic();
-      musicBus = ctx.createGain(); musicBus.gain.value = 0.45; musicBus.connect(master);
-      const song = SONGS[songIdx++ % SONGS.length];
-      const beat = 60 / song.bpm;
-      let t = ctx.currentTime + 0.08;
-      const t0 = t;
-      for (const [f, d] of parse(song.mel)) {
-        bell(f, t, Math.max(0.5, d * beat * 1.6), 0.13, musicBus);
-        t += d * beat;
-      }
-      const end = t;
-      let tb = t0;
-      for (const [f, d] of parse(song.bass)) {
-        if (tb >= end) break;
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = "triangle"; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, tb); g.gain.exponentialRampToValueAtTime(0.09, tb + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, tb + d * beat * 0.95);
-        o.connect(g).connect(musicBus); o.start(tb); o.stop(tb + d * beat);
-        musicNodes.push(o);
-        tb += d * beat;
-      }
-      if (song.bells) for (let tt = t0; tt < end - 0.1; tt += beat) jingle(tt, 0.035, musicBus);
-      // Dauerschleife: nach kurzer Pause das nächste Lied (abwechselnd)
-      loopTimer = setTimeout(() => { loopTimer = 0; if (musicBus) this.playMusic(); }, (end - ctx.currentTime) * 1000 + 1500);
-    },
-    // Glöckchen beim Anfassen des Weihnachtsmanns
-    grab() { if (!S.settings.sound || !ensure()) return; jingle(ctx.currentTime, 0.16); bell(NOTE("A6"), ctx.currentTime, 0.6, 0.06); },
-    // kleines Klingeln bei jedem Schritt (gedrosselt)
-    _last: 0, _step: 0,
-    step() {
-      if (!S.settings.sound || !ensure()) return;
-      const now = ctx.currentTime;
-      if (now - this._last < 0.07) return;
-      this._last = now;
-      const scale = ["C6", "D6", "E6", "G6", "A6", "C7"];
-      bell(NOTE(scale[this._step++ % scale.length]), now, 0.35, 0.05);
-      jingle(now, 0.05);
-    },
-    back() { if (!S.settings.sound || !ensure()) return; bell(NOTE("E5"), ctx.currentTime, 0.25, 0.04); },
-    bump() {
-      if (!S.settings.sound || !ensure()) return;
-      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
-      o.type = "square"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
-      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-      o.connect(g).connect(master); o.start(t); o.stop(t + 0.15);
-    },
-    win() {
-      if (!S.settings.sound || !ensure()) return;
-      const t = ctx.currentTime;
-      ["C6", "E6", "G6", "C7", "E7", "G7"].forEach((n, i) => bell(NOTE(n), t + i * 0.09, 1.6, 0.12));
-      for (let i = 0; i < 6; i++) jingle(t + i * 0.12, 0.1);
-    },
-  };
-})();
-
-/* ================= Schnee-Hintergrund ================= */
-const Snow = (() => {
-  const cv = $("snow"), cx = cv.getContext("2d");
-  let W = 0, H = 0, flakes = [], raf = 0, last = 0;
-  function resize() {
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    W = innerWidth; H = innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.round(Math.min(90, (W * H) / 9000));
-    flakes = Array.from({ length: count }, () => mk(true));
-  }
-  function mk(any) {
-    const r = Math.random() * 2.2 + 0.8;
-    return { x: Math.random() * W, y: any ? Math.random() * H : -5, r, v: 18 + r * 14, ph: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 };
-  }
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-    cx.clearRect(0, 0, W, H);
-    cx.fillStyle = "#fff";
-    for (const f of flakes) {
-      f.y += f.v * dt; f.ph += dt * 0.8; f.x += Math.sin(f.ph) * 12 * dt;
-      if (f.y > H + 5) Object.assign(f, mk(false));
-      cx.globalAlpha = f.a; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill();
-    }
-    cx.globalAlpha = 1;
-  }
-  return {
-    init() { addEventListener("resize", resize); resize(); this.apply(); },
-    apply() {
-      cancelAnimationFrame(raf); raf = 0;
-      if (S.settings.snow && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
-      else cx.clearRect(0, 0, W, H);
-    },
-  };
-})();
-
-/* ================= Jubel-Burst ================= */
-function burst(x, y) {
-  const cv = $("fx"), cx = cv.getContext("2d");
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const cols = ["#d62839", "#f4c430", "#ffffff", "#2f8a5a", "#ffe08a"];
-  const P = Array.from({ length: 140 }, (_, i) => {
-    const a = Math.random() * 6.283, v = 180 + Math.random() * 420;
-    return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: 3 + Math.random() * 5, c: cols[i % cols.length], flake: i % 3 === 0, rot: Math.random() * 6, vr: (Math.random() - .5) * 10 };
-  });
-  const t0 = performance.now();
-  let last = t0;
-  (function fr(t) {
-    const dt = Math.min(0.04, (t - last) / 1000); last = t;
-    const age = (t - t0) / 1000;
-    cx.clearRect(0, 0, innerWidth, innerHeight);
-    cx.globalAlpha = Math.max(0, 1 - age / 1.8);
-    for (const p of P) {
-      p.vy += 520 * dt; p.vx *= 0.99; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
-      if (p.flake) {
-        cx.strokeStyle = "#fff"; cx.lineWidth = 1.6;
-        for (let k = 0; k < 3; k++) { cx.rotate(1.047); cx.beginPath(); cx.moveTo(-p.r * 1.4, 0); cx.lineTo(p.r * 1.4, 0); cx.stroke(); }
-      } else { cx.fillStyle = p.c; cx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); }
-      cx.restore();
-    }
-    if (age < 1.8) requestAnimationFrame(fr); else cx.clearRect(0, 0, innerWidth, innerHeight);
-  })(t0);
-}
-
-/* ================= Menü ================= */
-let page = Math.max(0, Math.min(Math.ceil(LEVELS.length / PER_PAGE) - 1, S.page | 0));
-function sizeLabel(a, b) {
-  const s = new Set();
-  for (let i = a; i <= b; i++) s.add(LEVELS[i - 1][0]);
-  return [...s].map((n) => n + "×" + n).join(" / ");
-}
-function renderMenu() {
-  const pages = Math.ceil(LEVELS.length / PER_PAGE);
-  const a = page * PER_PAGE + 1, b = Math.min(LEVELS.length, a + PER_PAGE - 1);
-  $("pLbl").innerHTML = `Level ${a}–${b}<small>Gitter ${sizeLabel(a, b)} · Seite ${page + 1}/${pages}</small>`;
-  $("pPrev").disabled = page === 0; $("pNext").disabled = page === pages - 1;
-  $("pPrev").style.opacity = page === 0 ? .35 : 1; $("pNext").style.opacity = page === pages - 1 ? .35 : 1;
-  const solvedCount = Object.keys(S.solved).length;
-  $("progTxt").textContent = `${solvedCount} / ${LEVELS.length}`;
-  $("progBar").style.width = (100 * solvedCount / LEVELS.length) + "%";
-  $("starTxt").textContent = "★ " + totalStars();
-  const cal = $("cal"); cal.innerHTML = "";
-  let cur = 1; while (S.solved[cur] && cur < LEVELS.length) cur++;
-  for (let i = a; i <= b; i++) {
-    const d = document.createElement("button");
-    const sv = S.solved[i], un = isUnlocked(i);
-    d.className = "door" + (sv ? " solved" : "") + (un ? "" : " locked") + (i === cur && !sv ? " cur" : "");
-    d.innerHTML = `${i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(3 - sv.s)}</span>` : ""}`;
-    d.setAttribute("aria-label", `Level ${i}${sv ? ", gelöst" : un ? "" : ", gesperrt"}`);
-    d.onclick = () => { if (un) { Audio_.ensure(); startLevel(i); } else shakeEl(d); };
-    cal.appendChild(d);
-  }
-}
-function shakeEl(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); Audio_.bump(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {} }
-$("pPrev").onclick = () => { if (page > 0) { page--; S.page = page; store.save(); renderMenu(); } };
-$("pNext").onclick = () => { if (page < Math.ceil(LEVELS.length / PER_PAGE) - 1) { page++; S.page = page; store.save(); renderMenu(); } };
-function show(id) { for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === id); }
-
-/* ================= Spiel ================= */
-const G = { L: null, path: [], inPath: null, hist: [], tipUsed: false, elapsed: 0, runStart: 0, running: false, won: false, tipCells: [] };
-let els = {};
-
-function svg(tag, attrs, parent) {
-  const e = document.createElementNS(SVGNS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-const ORN = [["#ff6b6b", "#b3132b"], ["#5fd38d", "#13693d"], ["#6fa8ff", "#1e3f9a"], ["#d08cff", "#6a2a9e"]];
-
-function santaSVG(parent) {
-  const root = svg("g", { id: "santa" }, parent);
-  svg("ellipse", { cx: 0, cy: 40, rx: 26, ry: 7, fill: "rgba(0,0,0,.25)" }, root);
-  const bob = svg("g", { id: "santaBob" }, root);
-  const flip = svg("g", { id: "santaFlip" }, bob);
-  // Bart (Wolkenform)
-  const beard = svg("g", { fill: "#ffffff", stroke: "#d9e2f2", "stroke-width": 1.5 }, flip);
-  [[-20, 8, 11], [20, 8, 11], [-14, 22, 12], [14, 22, 12], [0, 30, 13], [0, 14, 14]].forEach(([x, y, r]) => svg("circle", { cx: x, cy: y, r }, beard));
-  // Gesicht
-  svg("circle", { cx: 0, cy: -2, r: 19, fill: "#ffd2b0", stroke: "#e7a882", "stroke-width": 1.5 }, flip);
-  svg("circle", { cx: -11, cy: 4, r: 5, fill: "#ff9aa2", opacity: .7 }, flip);
-  svg("circle", { cx: 13, cy: 4, r: 5, fill: "#ff9aa2", opacity: .7 }, flip);
-  // Augen
-  const eyes = svg("g", { id: "santaEyes" }, flip);
-  svg("ellipse", { cx: -6, cy: -6, rx: 3.6, ry: 4.4, fill: "#fff" }, eyes);
-  svg("ellipse", { cx: 8, cy: -6, rx: 3.6, ry: 4.4, fill: "#fff" }, eyes);
-  const pup = svg("g", { id: "santaPupils", fill: "#1c2340" }, eyes);
-  svg("circle", { cx: -5, cy: -6, r: 2.3 }, pup);
-  svg("circle", { cx: 9, cy: -6, r: 2.3 }, pup);
-  svg("path", { d: "M-11 -13 q5 -4 10 0 M3 -13 q5 -4 10 0", stroke: "#fff", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }, flip);
-  // Schnurrbart + Nase
-  svg("path", { d: "M2 9 q-10 -6 -18 2 q8 4 18 -1 q10 5 18 1 q-8 -8 -18 -2z", fill: "#fff", stroke: "#d9e2f2", "stroke-width": 1.2 }, flip);
-  svg("circle", { cx: 3, cy: 3, r: 5, fill: "#f08a78" }, flip);
-  svg("path", { d: "M-3 15 q5 4 10 0", stroke: "#8a2b2b", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, flip);
-  // Mütze (Zipfel fällt nach hinten)
-  svg("path", { d: "M-20 -14 C-18 -40 4 -52 22 -40 C30 -34 34 -26 36 -18 C30 -24 24 -27 18 -24 L20 -14 Z", fill: "#d62839", stroke: "#9e1b2a", "stroke-width": 2, transform: "scale(-1,1)" }, flip);
-  svg("circle", { cx: -36, cy: -16, r: 7, fill: "#fff", stroke: "#d9e2f2", "stroke-width": 1.5 }, flip);
-  svg("rect", { x: -24, y: -20, width: 48, height: 11, rx: 5.5, fill: "#fff", stroke: "#d9e2f2", "stroke-width": 1.5 }, flip);
-  return root;
-}
-
-function buildBoard() {
-  const L = G.L, n = L.n, b = $("board");
-  b.innerHTML = "";
-  b.setAttribute("viewBox", `0 0 ${n * 100} ${n * 100}`);
-  const defs = svg("defs", {}, b);
-  defs.innerHTML = `
-    <pattern id="cane" patternUnits="userSpaceOnUse" width="22" height="22" patternTransform="rotate(45)">
-      <rect width="22" height="22" fill="#fff"/><rect width="11" height="22" fill="#d62839"/></pattern>
-    <radialGradient id="gold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#f4c430"/><stop offset="1" stop-color="#a87400"/></radialGradient>
-    ${ORN.map(([a, c], i) => `<radialGradient id="o${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join("")}
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-opacity=".35"/></filter>`;
-  const cells = svg("g", {}, b);
-  els.cells = [];
-  for (let i = 0; i < n * n; i++) {
-    const r = Math.floor(i / n), c = i % n;
-    els.cells.push(svg("rect", { class: "cell", x: c * 100 + 4, y: r * 100 + 4, width: 92, height: 92, rx: 16 }, cells));
-  }
-  els.tipLayer = svg("g", {}, b);
-  // Spur: Zuckerstange
-  els.trailBase = svg("polyline", { fill: "none", stroke: "#ffffff", "stroke-width": 30, "stroke-linecap": "round", "stroke-linejoin": "round", filter: "url(#sh)" }, b);
-  els.trailStripe = svg("polyline", { fill: "none", stroke: "#d62839", "stroke-width": 30, "stroke-linecap": "butt", "stroke-linejoin": "round", "stroke-dasharray": "14 14" }, b);
-  els.trailShine = svg("polyline", { fill: "none", stroke: "rgba(255,255,255,.35)", "stroke-width": 6, "stroke-linecap": "round", "stroke-linejoin": "round", transform: "translate(-5,-5)" }, b);
-  // Kugeln mit Zahlen
-  const orns = svg("g", {}, b);
-  els.orns = {};
-  for (let i = 0; i < n * n; i++) {
-    const k = L.num[i]; if (!k) continue;
-    const x = (i % n) * 100 + 50, y = Math.floor(i / n) * 100 + 54;
-    const g = svg("g", { class: "orn" }, orns);
-    const fill = k === L.K ? "url(#gold)" : k === 1 ? "url(#o0)" : `url(#o${k % ORN.length})`;
-    svg("rect", { x: x - 8, y: y - 39, width: 16, height: 9, rx: 2, fill: "url(#gold)", stroke: "#8a6300", "stroke-width": 1.5 }, g);
-    svg("path", { d: `M${x - 4} ${y - 39} q4 -8 8 0`, fill: "none", stroke: "#8a6300", "stroke-width": 2 }, g);
-    svg("circle", { class: "ball", cx: x, cy: y, r: 31, fill, stroke: k === L.K ? "#8a6300" : "rgba(0,0,0,.25)", "stroke-width": 2 }, g);
-    const t = svg("text", { x, y: y + 11, "text-anchor": "middle", "font-size": k > 9 ? 30 : 34, "font-weight": 800, "font-family": "var(--font)", fill: k === L.K ? "#5a3a00" : "#fff", stroke: k === L.K ? "none" : "rgba(0,0,0,.35)", "stroke-width": 1.2, "paint-order": "stroke" }, g);
-    t.textContent = k;
-    els.orns[i] = g;
-  }
-  // Wände: Zuckerstangen-Balken
-  const wallG = svg("g", { filter: "url(#sh)" }, b);
-  for (const [a, c] of L.wl) {
-    const r = Math.floor(a / n), col = a % n;
-    if (c === a + 1) svg("rect", { x: (col + 1) * 100 - 8, y: r * 100 - 2, width: 16, height: 104, rx: 8, fill: "url(#cane)", stroke: "#7a1020", "stroke-width": 2 }, wallG);
-    else svg("rect", { x: col * 100 - 2, y: (r + 1) * 100 - 8, width: 104, height: 16, rx: 8, fill: "url(#cane)", stroke: "#7a1020", "stroke-width": 2 }, wallG);
-  }
-  els.santa = santaSVG(b);
-  const s0 = L.sol[0];
-  Santa.x = (s0 % n) * 100 + 50; Santa.y = Math.floor(s0 / n) * 100 + 50; Santa.dir = "R";
-  Santa.place();
-}
-
-/* Weihnachtsmann: weiche Bewegung per rAF */
-const Santa = {
-  x: 0, y: 0, tx: 0, ty: 0, dir: "R", moving: 0, raf: 0, last: 0,
-  target(cell) {
-    const n = G.L.n;
-    this.tx = (cell % n) * 100 + 50; this.ty = Math.floor(cell / n) * 100 + 50;
-    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.tick(t)); }
-  },
-  look(dir) {
-    this.dir = dir;
-    const f = document.getElementById("santaFlip"), p = document.getElementById("santaPupils");
-    if (!f) return;
-    f.setAttribute("transform", dir === "L" ? "scale(-1,1)" : "");
-    const off = { R: [1.2, 0], L: [1.2, 0], U: [0, -1.8], D: [0, 1.8] }[dir];
-    p.setAttribute("transform", `translate(${off[0]},${off[1]})`);
-  },
-  place(bob = 0, tilt = 0) {
-    els.santa.setAttribute("transform", `translate(${this.x.toFixed(1)},${this.y.toFixed(1)})`);
-    const b = document.getElementById("santaBob");
-    if (b) b.setAttribute("transform", `translate(0,${(-bob).toFixed(1)}) rotate(${tilt.toFixed(1)})`);
-  },
-  tick(t) {
-    const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
-    const k = 1 - Math.exp(-dt * 22);
-    this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
-    const d = Math.hypot(this.tx - this.x, this.ty - this.y);
-    this.moving += dt;
-    const bob = d > 1 ? Math.abs(Math.sin(this.moving * 18)) * 6 : 0;
-    const tilt = d > 1 ? Math.sin(this.moving * 18) * 5 : 0;
-    if (d < 0.5) { this.x = this.tx; this.y = this.ty; this.place(0, 0); this.raf = 0; this.moving = 0; return; }
-    this.place(bob, tilt);
-    this.raf = requestAnimationFrame((tt) => this.tick(tt));
-  },
-};
-
-function startLevel(i) {
-  i = Math.max(1, Math.min(LEVELS.length, i));
-  G.L = decode(i);
-  G.path = [G.L.sol[0]];
-  G.hist = []; G.tipUsed = false; G.elapsed = 0; G.running = false; G.won = false; G.tipCells = [];
-  $("gTitle").textContent = "Level " + i;
-  const best = S.solved[i];
-  $("gSub").textContent = `${G.L.n}×${G.L.n} · Zahlen 1–${G.L.K}${G.L.wl.length ? " · " + G.L.wl.length + " Wände" : ""}${best ? " · Bestzeit " + fmt(best.t) : ""}`;
-  $("win").classList.remove("on");
-  show("game");
-  buildBoard();
-  render();
-  msg(`Zieh den Weihnachtsmann von 1 bis ${G.L.K} – durch jedes Feld genau einmal!`);
-  updateTimer();
-  page = Math.floor((i - 1) / PER_PAGE); S.page = page; store.save();
-  Audio_.playMusic();
-}
-
-function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
-function elapsedMs() { return G.elapsed + (G.running ? performance.now() - G.runStart : 0); }
-function updateTimer() { $("timer").textContent = fmt(elapsedMs()); }
-setInterval(() => { if (G.running) updateTimer(); }, 250);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && G.running) { G.elapsed = elapsedMs(); G.running = false; G.paused = true; }
-  else if (!document.hidden && G.paused && !G.won) { G.paused = false; G.running = true; G.runStart = performance.now(); }
-  // Musik im Hintergrund anhalten, beim Zurückkommen weiterspielen
-  if (document.hidden) { G.musicWasOn = Audio_.musicOn; Audio_.stopMusic(); }
-  else if (G.musicWasOn && $("game").classList.contains("on") && !G.won) { G.musicWasOn = false; Audio_.playMusic(); }
-  Snow.apply();
-});
-function startTimer() { if (!G.running && !G.won) { G.running = true; G.runStart = performance.now(); } }
-function msg(t) { $("msg").textContent = t; }
-
-function nextNum() { let k = 1; for (const c of G.path) if (G.L.num[c]) k = G.L.num[c] + 1; return k; }
-function head() { return G.path[G.path.length - 1]; }
-function adjacent(a, b) {
-  const n = G.L.n;
-  if (a === b) return false;
-  if (Math.floor(a / n) === Math.floor(b / n) && Math.abs(a - b) === 1) return true;
-  return Math.abs(a - b) === n;
-}
-// Prüft einen Schritt; gibt null (ok) oder Grund zurück
-function checkMove(x) {
-  const L = G.L, h = head();
-  if (x < 0 || x >= L.n * L.n || !adjacent(h, x)) return "far";
-  if (wallBetween(L, h, x)) return "wall";
-  if (G.path.includes(x)) return "used";
-  if (L.num[h] === L.K) return "end";
-  if (L.num[x] && L.num[x] !== nextNum()) return "order";
-  return null;
-}
-function pushHist() { G.hist.push(G.path.slice()); if (G.hist.length > 2000) G.hist.shift(); }
-
-function render() {
-  const L = G.L, n = L.n, set = new Set(G.path);
-  els.cells.forEach((c, i) => c.classList.toggle("v", set.has(i)));
-  for (const k in els.orns) els.orns[k].classList.toggle("v", set.has(+k));
-  const pts = G.path.map((c) => `${(c % n) * 100 + 50},${Math.floor(c / n) * 100 + 50}`).join(" ");
-  const p = G.path.length > 1 ? pts : "";
-  els.trailBase.setAttribute("points", p); els.trailStripe.setAttribute("points", p); els.trailShine.setAttribute("points", p);
-  Santa.target(head());
-  $("bUndo").disabled = G.hist.length === 0;
-}
-function clearTips() { if (G.tipCells.length) { els.tipLayer.innerHTML = ""; G.tipCells = []; } }
-
-function dirOf(a, b) { const n = G.L.n; return b === a + 1 ? "R" : b === a - 1 ? "L" : b === a + n ? "D" : "U"; }
-
-function extend(x) {
-  pushHist();
-  Santa.look(dirOf(head(), x));
-  G.path.push(x);
-  startTimer();
-  clearTips();
-  Audio_.step();
-  afterChange();
-}
-function truncateTo(idx) {
-  if (idx >= G.path.length - 1) return;
-  pushHist();
-  G.path.length = idx + 1;
-  if (G.path.length > 1) Santa.look(dirOf(G.path[G.path.length - 2], head()));
-  clearTips();
-  Audio_.back();
-  afterChange();
-}
-function afterChange() {
-  render();
-  const L = G.L, nn = L.n * L.n;
-  if (G.path.length === nn && L.num[head()] === L.K) return win();
-  if (L.num[head()] === L.K) msg(`Bei ${L.K} angekommen – aber ${nn - G.path.length} Felder fehlen noch!`);
-  else msg(`Nächste Zahl: ${nextNum()} · noch ${nn - G.path.length} Felder`);
-}
-let lastBad = -1;
-function reject(why, cell) {
-  if (cell === lastBad) return;
-  lastBad = cell;
-  shakeEl($("frame"));
-  const t = { wall: "Da ist eine Zuckerstangen-Wand im Weg!", used: "Dieses Feld ist schon besucht.", order: `Erst die ${nextNum()} besuchen!`, end: "Das Ziel ist erreicht – nimm Schritte zurück.", far: "Nur waagerecht oder senkrecht ins Nachbarfeld." }[why];
-  if (t) msg(t);
-}
-
-/* Zum Zielfeld bewegen (auch bei schnellen Wischern Feld für Feld) */
-function stepToward(target) {
-  if (G.won) return;
-  const n = G.L.n;
-  for (let guard = 0; guard < n * n * 2; guard++) {
-    const h = head();
-    if (h === target) { lastBad = -1; return; }
-    const idx = G.path.indexOf(target);
-    if (idx >= 0) { truncateTo(idx); lastBad = -1; return; }
-    const hr = Math.floor(h / n), hc = h % n, tr = Math.floor(target / n), tc = target % n;
-    const dr = tr - hr, dc = tc - hc;
-    const opts = [];
-    const vert = dr ? h + Math.sign(dr) * n : -1, hor = dc ? h + Math.sign(dc) : -1;
-    if (Math.abs(dr) >= Math.abs(dc)) { if (vert >= 0) opts.push(vert); if (hor >= 0) opts.push(hor); }
-    else { if (hor >= 0) opts.push(hor); if (vert >= 0) opts.push(vert); }
-    let moved = false, why = null;
-    for (const x of opts) {
-      if (G.path.length > 1 && x === G.path[G.path.length - 2]) { truncateTo(G.path.length - 2); moved = true; break; }
-      const r = checkMove(x);
-      if (!r) { extend(x); moved = true; break; }
-      why = why || r;
-    }
-    if (!moved) { reject(why || "far", target); return; }
-    if (G.won) return;
-  }
-}
-
-/* Zeiger-Eingabe */
-let drag = null;
-function cellAt(ev, strict) {
-  const r = $("board").getBoundingClientRect(), n = G.L.n;
-  const fx = ((ev.clientX - r.left) / r.width) * n, fy = ((ev.clientY - r.top) / r.height) * n;
-  const c = Math.floor(fx), rr = Math.floor(fy);
-  if (c < 0 || rr < 0 || c >= n || rr >= n) return -1;
-  if (strict && (Math.abs(fx - c - 0.5) > 0.42 || Math.abs(fy - rr - 0.5) > 0.42)) return -2; // Randzone: ignorieren
-  return rr * n + c;
-}
-const boardEl = $("board");
-boardEl.addEventListener("pointerdown", (ev) => {
-  if (!G.L || G.won) return;
-  ev.preventDefault();
-  Audio_.ensure();
-  const c = cellAt(ev, false);
-  if (c < 0) return;
-  try { boardEl.setPointerCapture(ev.pointerId); } catch (e) {}
-  drag = { id: ev.pointerId };
-  lastBad = -1;
-  if (c === head()) { Audio_.grab(); return; }
-  const idx = G.path.indexOf(c);
-  if (idx >= 0) { Audio_.grab(); truncateTo(idx); return; }
-  if (adjacent(head(), c)) { Audio_.grab(); stepToward(c); return; }
-  reject("far", c);
-  drag = null;
-});
-boardEl.addEventListener("pointermove", (ev) => {
-  if (!drag || drag.id !== ev.pointerId) return;
-  ev.preventDefault();
-  const c = cellAt(ev, true);
-  if (c >= 0 && c !== head()) stepToward(c);
-});
-const endDrag = (ev) => { if (drag && drag.id === ev.pointerId) drag = null; };
-boardEl.addEventListener("pointerup", endDrag);
-boardEl.addEventListener("pointercancel", endDrag);
-// kein Scrollen / Zoomen beim Ziehen (iOS)
-boardEl.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
-boardEl.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
-
-/* Buttons */
-$("bUndo").onclick = () => {
-  if (G.won || !G.hist.length) return;
-  G.path = G.hist.pop();
-  if (G.path.length > 1) Santa.look(dirOf(G.path[G.path.length - 2], head()));
-  clearTips(); Audio_.back(); afterChange();
-};
-$("bRestart").onclick = () => {
-  if (G.won) return;
-  if (G.path.length > 1) pushHist();
-  G.path = [G.L.sol[0]]; Santa.look("R"); clearTips(); render();
-  msg(`Neustart! Zieh von 1 bis ${G.L.K}.`);
-};
-$("bTip").onclick = () => {
-  if (G.won) return;
-  const sol = G.L.sol;
-  let k = 0;
-  while (k < G.path.length && G.path[k] === sol[k]) k++;
-  if (k < G.path.length) { truncateTo(k - 1); msg("Hier ging's falsch – ein Stück zurückgenommen."); }
-  G.tipUsed = true;
-  clearTips();
-  const n = G.L.n, from = G.path.length;
-  const cells = sol.slice(from, from + 3);
-  if (!cells.length) return;
-  const pts = [head(), ...cells].map((c) => `${(c % n) * 100 + 50},${Math.floor(c / n) * 100 + 50}`).join(" ");
-  svg("polyline", { points: pts, fill: "none", stroke: "#f4c430", "stroke-width": 10, "stroke-dasharray": "4 16", "stroke-linecap": "round", class: "tipc" }, els.tipLayer);
-  cells.forEach((c, i) => {
-    const x = (c % n) * 100 + 50, y = Math.floor(c / n) * 100 + 50;
-    svg("circle", { cx: x, cy: y, r: 40, fill: "rgba(244,196,48,.25)", stroke: "#f4c430", "stroke-width": 5, class: "tipc" }, els.tipLayer);
-    const t = svg("text", { x: x + 28, y: y - 22, "text-anchor": "middle", "font-size": 22, "font-weight": 800, fill: "#b8860b" }, els.tipLayer);
-    t.textContent = i + 1;
-  });
-  G.tipCells = cells;
-  if (k >= G.path.length) msg("Tipp: Die nächsten Schritte sind golden markiert.");
-  startTimer();
-};
-$("bNextLvl").onclick = () => { if (G.L.id < LEVELS.length && isUnlocked(G.L.id + 1)) startLevel(G.L.id + 1); else shakeEl($("bNextLvl")); };
-$("bBack").onclick = () => { Audio_.stopMusic(); G.running = false; show("menu"); renderMenu(); };
-$("wMenu").onclick = () => { $("win").classList.remove("on"); Audio_.stopMusic(); show("menu"); renderMenu(); };
-$("wNext").onclick = () => { if (G.L.id < LEVELS.length) startLevel(G.L.id + 1); else { $("win").classList.remove("on"); show("menu"); renderMenu(); } };
-
-function win() {
-  G.won = true;
-  const t = elapsedMs(); G.elapsed = t; G.running = false; updateTimer();
-  const par = G.L.n * G.L.n * 1300;
-  const stars = Math.max(1, 3 - (G.tipUsed ? 1 : 0) - (t > par ? 1 : 0));
-  const prev = S.solved[G.L.id];
-  const rec = { t: prev ? Math.min(prev.t, t) : t, s: prev ? Math.max(prev.s, stars) : stars };
-  const newBest = !prev || t < prev.t;
-  S.solved[G.L.id] = rec; store.save();
-  queueResult(G.L.id);
-  const lvlId = G.L.id;
-  msg("Frohe Weihnachten! 🎄");
-  Audio_.stopMusic();
-  Audio_.win();
-  const r = $("frame").getBoundingClientRect();
-  burst(r.left + r.width / 2, r.top + r.height / 2);
-  setTimeout(() => {
-    $("wStars").innerHTML = "★".repeat(stars) + `<span class="e">${"★".repeat(3 - stars)}</span>`;
-    $("wTxt").innerHTML = `Level ${G.L.id} in <b>${fmt(t)}</b> gelöst${newBest && prev ? " – neue Bestzeit!" : "!"}${G.tipUsed ? "<br><small>(mit Tipp)</small>" : ""}`;
-    $("wNext").style.display = G.L.id < LEVELS.length ? "" : "none";
-    $("win").classList.add("on");
-    showLevelRank(lvlId);
-  }, 900);
-}
-
-/* ================= Rangliste & Teilen ================= */
-const Net = {
-  on: !!(LB && LB.url && LB.key),
-  async rpc(fn, args) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 10000);
-    const headers = { apikey: LB.key, "Content-Type": "application/json" };
-    if (LB.key.startsWith("eyJ")) headers.Authorization = "Bearer " + LB.key; // alter anon-JWT
-    try {
-      const r = await fetch(LB.url.replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers, body: JSON.stringify(args || {}), signal: ctl.signal });
-      const txt = await r.text();
-      let body = null;
-      try { body = txt ? JSON.parse(txt) : null; } catch (e) {}
-      if (!r.ok) { const err = new Error((body && body.message) || "http_" + r.status); err.status = r.status; throw err; }
-      return body;
-    } catch (e) {
-      if (e.name === "AbortError" || e instanceof TypeError) { const err = new Error("offline"); err.offline = true; throw err; }
-      throw e;
-    } finally { clearTimeout(timer); }
-  },
-};
-const ERR = {
-  name_taken: "Dieser Name ist schon vergeben.",
-  name_length: "Der Name braucht 2 bis 20 Zeichen.",
-  name_chars: "Bitte nur Buchstaben, Zahlen, Leerzeichen und . _ -",
-  unauthorized: "Deine Anmeldung ist nicht mehr gültig – bitte neu eintragen.",
-  offline: "Keine Verbindung – deine Ergebnisse werden später nachgereicht.",
-};
-const errText = (e) => ERR[e && e.message] || "Da ging etwas schief – bitte später noch einmal.";
-let toastT = 0;
-function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); }
-
-let flushing = null;
-function queueResult(id) { if (!Net.on) return; S.pending[id] = Object.assign({}, S.solved[id]); store.save(); }
-function flush() {
-  if (!Net.on || !S.player) return Promise.resolve(false);
-  if (flushing) return flushing;
-  const keys = Object.keys(S.pending);
-  if (!keys.length) return Promise.resolve(true);
-  const snap = keys.map((k) => S.pending[k]);
-  const scores = keys.map((k, i) => ({ l: +k, t: Math.max(1, Math.round(snap[i].t)), s: snap[i].s }));
-  flushing = Net.rpc("wp_submit", { p_id: S.player.id, p_secret: S.player.secret, p_scores: scores })
-    .then(() => { keys.forEach((k, i) => { if (S.pending[k] === snap[i]) delete S.pending[k]; }); store.save(); return true; })
-    .catch((e) => { if (e.message === "unauthorized") { S.player = null; store.save(); } return false; })
-    .finally(() => { flushing = null; });
-  return flushing;
-}
-addEventListener("online", () => flush());
-
-function li(cls, cells) {
-  const el = document.createElement("li");
-  if (cls) el.className = cls;
-  for (const [c, t, html] of cells) { const sp = document.createElement("span"); sp.className = c; if (html) sp.innerHTML = html; else sp.textContent = t; el.appendChild(sp); }
-  return el;
-}
-async function loadRanking() {
-  const list = $("rList"); list.innerHTML = ""; $("rMsg").textContent = "Rangliste wird geladen …";
-  try {
-    const d = await Net.rpc("wp_leaderboard", { p_limit: 50, p_id: S.player ? S.player.id : null });
-    $("rSub").textContent = `${d.players} Spieler · meiste Sterne`;
-    if (!d.top.length) { $("rMsg").textContent = "Noch niemand eingetragen – sei die oder der Erste!"; return; }
-    for (const r of d.top) list.appendChild(li(r.me ? "me" : "", [["rk", r.rank], ["nm", r.name], ["sc", "", `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Level`]]));
-    if (d.me && !d.top.some((r) => r.me)) {
-      list.appendChild(li("gap", [["", "⋯"]]));
-      list.appendChild(li("me", [["rk", d.me.rank], ["nm", d.me.name], ["sc", "", `<b>★ ${d.me.stars | 0}</b> · ${d.me.solved | 0} Level`]]));
-    }
-    $("rMsg").textContent = "";
-  } catch (e) { $("rMsg").textContent = errText(e); }
-}
-let joinMode = "join";
-function renderRankHead() {
-  const joined = !!S.player;
-  $("rMe").hidden = !joined || joinMode === "rename";
-  $("rJoin").hidden = joined && joinMode !== "rename";
-  $("rCancel").hidden = joinMode !== "rename";
-  $("rSubmit").textContent = joinMode === "rename" ? "Speichern" : "Mitmachen";
-  $("rJoinTxt").textContent = joinMode === "rename" ? "Neuer Spitzname:" : "Trag dich mit einem Spitznamen ein und miss dich mit deinen Freunden!";
-  if (joined) $("rMyName").textContent = S.player.name;
-  $("rErr").textContent = "";
-  $("rLeave").textContent = "Austreten"; leaveArmed = 0;
-}
-async function openRanking() {
-  Audio_.stopMusic(); G.running = false;
-  joinMode = "join"; renderRankHead(); show("rank");
-  await flush();
-  loadRanking();
-}
-let leaveArmed = 0;
-$("rForm").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const name = $("rName").value.trim();
-  $("rErr").textContent = ""; $("rSubmit").disabled = true;
-  try {
-    if (joinMode === "rename" && S.player) {
-      const r = await Net.rpc("wp_rename", { p_id: S.player.id, p_secret: S.player.secret, p_name: name });
-      S.player.name = r.name; store.save(); toast("Name geändert");
-    } else {
-      const r = await Net.rpc("wp_register", { p_name: name });
-      S.player = { id: r.id, secret: r.secret, name: r.name };
-      for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // bisherigen Fortschritt übernehmen
-      store.save(); toast(`Willkommen, ${r.name}!`);
-      await flush();
-    }
-    joinMode = "join"; $("rName").value = ""; renderRankHead(); loadRanking();
-  } catch (e) {
-    if (e.message === "unauthorized") { S.player = null; store.save(); joinMode = "join"; renderRankHead(); }
-    $("rErr").textContent = errText(e);
-  } finally { $("rSubmit").disabled = false; }
-});
-$("rRename").onclick = () => { joinMode = "rename"; renderRankHead(); $("rName").value = S.player.name; $("rName").focus(); };
-$("rCancel").onclick = () => { joinMode = "join"; renderRankHead(); };
-$("rLeave").onclick = async () => {
-  if (!leaveArmed) { leaveArmed = 1; $("rLeave").textContent = "Wirklich austreten? Nochmal tippen"; setTimeout(() => { if (leaveArmed) { leaveArmed = 0; $("rLeave").textContent = "Austreten"; } }, 4000); return; }
-  leaveArmed = 0;
-  try {
-    await Net.rpc("wp_delete", { p_id: S.player.id, p_secret: S.player.secret });
-    S.player = null; S.pending = {}; store.save(); toast("Du wurdest aus der Rangliste entfernt");
-    renderRankHead(); loadRanking();
-  } catch (e) { $("rMsg").textContent = errText(e); }
-};
-$("rBack").onclick = () => { show("menu"); renderMenu(); };
-$("rReload").onclick = () => { flush().then(loadRanking); };
-$("bRank").onclick = () => { Audio_.ensure(); openRanking(); };
-$("bRank").hidden = !Net.on;
-if (!Net.on) $("bRank").style.display = "none";
-
-async function showLevelRank(id) {
-  const box = $("wRank");
-  box.innerHTML = "";
-  if (!Net.on) return;
-  if (!S.player) {
-    const b = document.createElement("button"); b.className = "lnk"; b.textContent = "🏆 In die Rangliste eintragen";
-    b.onclick = () => { $("win").classList.remove("on"); openRanking(); };
-    box.appendChild(b); return;
-  }
-  box.textContent = "Rangliste wird geladen …";
-  await flush();
-  try {
-    const d = await Net.rpc("wp_level_top", { p_level: id, p_id: S.player.id });
-    if (G.L.id !== id) return;
-    box.textContent = d.me ? `Platz ${d.me.rank} von ${d.players} in Level ${id}` : `${d.players} Spieler haben Level ${id} gelöst`;
-    const ol = document.createElement("ol");
-    for (const r of d.top.slice(0, 3)) {
-      const el = document.createElement("li"); if (r.me) el.className = "me";
-      const a = document.createElement("span"); a.textContent = `${r.rank}. ${r.name}`;
-      const b = document.createElement("span"); b.textContent = fmt(r.ms);
-      el.append(a, b); ol.appendChild(el);
-    }
-    box.appendChild(ol);
-  } catch (e) { box.textContent = e.offline ? "Offline – dein Ergebnis wird später übertragen." : errText(e); }
-}
-
-$("bShare").onclick = async () => {
-  const url = /^https?:/.test(location.protocol) ? location.href.split("#")[0] : "";
-  const n = Object.keys(S.solved).length;
-  const text = n ? `Ich spiele Weihnachtspfad: ${n} Level gelöst, ★ ${totalStars()}. Schaffst du mehr? 🎅` : "Spiel mit mir Weihnachtspfad – das weihnachtliche Pfad-Puzzle! 🎅";
-  if (navigator.share) {
-    try { await navigator.share(url ? { title: "Weihnachtspfad", text, url } : { title: "Weihnachtspfad", text }); return; }
-    catch (e) { if (e && e.name === "AbortError") return; }
-  }
-  try { await navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast("Einladung kopiert – jetzt einfügen und senden!"); }
-  catch (e) { toast(url ? "Link: " + url : "Teilen wird hier nicht unterstützt"); }
-};
-
-/* Einstellungen */
-function applySettings() {
-  $("bSound").classList.toggle("off", !S.settings.sound);
-  $("bMusic").classList.toggle("off", !S.settings.music);
-  $("bSnow").classList.toggle("off", !S.settings.snow);
-}
-$("bSound").onclick = () => { S.settings.sound = !S.settings.sound; store.save(); applySettings(); if (S.settings.sound) Audio_.grab(); };
-$("bMusic").onclick = () => { S.settings.music = !S.settings.music; store.save(); applySettings(); if (!S.settings.music) Audio_.stopMusic(); else if ($("game").classList.contains("on") && !G.won) Audio_.playMusic(); };
-$("bSnow").onclick = () => { S.settings.snow = !S.settings.snow; store.save(); applySettings(); Snow.apply(); };
-
-applySettings();
-Snow.init();
-renderMenu();
-flush();
+window.WP = { LEVELS: "__LEVELS__", LB: "__LB_CONFIG__" };
 </script>
+<script>/*__BUNDLE__*/</script>
 </body>
 </html>
