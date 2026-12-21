@@ -41,3 +41,14 @@ test("Nachtflug 3★: Eiszapfen-Lücken wackeln, 1★ steht still", () => {
 test("Nachtflug: deterministisch je Seed", () => {
   assert.deepEqual(createFlight(7, 2).obs, createFlight(7, 2).obs);
 });
+
+test("Nachtflug: Schneeflocken zwischen den Schornsteinen, einsammelbar", () => {
+  let got = 0, total = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = run(createFlight(seed, 2), pilot);
+    assert.ok(s.flakes.length > 0, "Schneeflocken vorhanden");
+    for (const f of s.flakes) assert.ok(f.y >= 0.22 && f.y <= 0.78);
+    got += s.got; total += s.flakes.length;
+  }
+  assert.ok(got > 0 && got <= total, `${got}/${total}`);
+});

@@ -18,8 +18,15 @@ export function createFlight(seed, stake) {
     // in der Wackelzone bleiben
     obs.push({ x: C.X + 0.9 + i * C.spacing, w: C.w, gy: Math.max(0.3 + wob, Math.min(0.7 - wob, gy)), gh: GAP[stake], wob, ph: rnd() * 6.28, ice: st.icicles });
   }
+  // Schneeflocken zum Einsammeln: zwischen zwei Schornsteinen, auf dem Weg von einer Lücke zur nächsten (etwas versetzt)
+  const flakes = [];
+  for (let i = 0; i + 1 < obs.length; i++) {
+    if (rnd() > 0.7) continue;
+    const a = obs[i], b = obs[i + 1], y = (a.gy + b.gy) / 2 + (rnd() - 0.5) * 0.16;
+    flakes.push({ x: (a.x + a.w + b.x) / 2, y: Math.max(0.22, Math.min(0.78, y)), got: false });
+  }
   const sim = {
-    obs, X: C.X, r: C.r, y: 0.45, vy: 0, t: 0, passed: 0, status: "run", started: false, flaps: 0, scroll: 0,
+    flakes, got: 0, obs, X: C.X, r: C.r, y: 0.45, vy: 0, t: 0, passed: 0, status: "run", started: false, flaps: 0, scroll: 0,
     step(dt, flap) {
       if (sim.status !== "run") return sim;
       if (flap) { sim.vy = C.flap; sim.started = true; sim.flaps++; }
@@ -36,6 +43,7 @@ export function createFlight(seed, stake) {
     sim.y += sim.vy * h;
     sim.scroll += C.vx * h;
     for (const o of obs) o.x -= C.vx * h;
+    for (const f of flakes) { f.x -= C.vx * h; if (!f.got && Math.hypot(f.x - C.X, f.y - sim.y) < C.r + 0.035) { f.got = true; sim.got++; } }
     if (sim.y - C.r < 0 || sim.y + C.r > 1) { sim.status = "lost"; return; }
     sim.passed = 0;
     for (const o of obs) {

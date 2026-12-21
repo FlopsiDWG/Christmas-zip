@@ -32,13 +32,22 @@ export function skipFrom(S, from, count) {
 export function isSoot(S, door) { return !!(S.soot && S.soot[door]) && !S.solved[door]; }
 function makeSoot(S, door) { S.soot = S.soot || {}; S.soot[door] = true; }
 
-export function applyKamin(S, door, won) {
+// Kamin in zwei Stufen. Geschafft: das aktuelle und das nächste ungelöste Türchen gelten als gelöst
+// (volle Sterne, 0:01), die Kekse werden Bonussterne. Schwer geschafft: danach ein Gratis-Rentierflug.
+// Verloren (beide Stufen): Ruß-Level.
+export const KAMIN_SOLVE = 2;
+export function applyKamin(S, door, won, { mode = "easy", cookies = 0, maxStars = () => 3 } = {}) {
   S.kamin = S.kamin || {};
   S.kamin[door] = won ? "won" : "lost";
-  if (won) return { skipped: skipFrom(S, door, 2) };
+  if (won) { addBonus(S, cookies); return { solved: solveFrom(S, door, KAMIN_SOLVE, maxStars), bonusFlight: mode === "hard" }; }
   makeSoot(S, door);
-  return { skipped: [] };
+  return { solved: [], bonusFlight: false };
 }
+
+/* ---------- Bonussterne (🍪 Kekse im Kamin, ❄ Schneeflocken beim Rentierflug) ---------- */
+// 1 Keks / 1 Schneeflocke = 1 Bonusstern, gutgeschrieben nur bei geschafftem Lauf. Am Ende, vor dem Basketball-Duell,
+// werden sie zu Sekunden Zeitgutschrift (siehe settleHoops).
+export function addBonus(S, n) { S.bonus = Math.max(0, (S.bonus | 0) + Math.max(0, n | 0)); return S.bonus; }
 
 // höchstes erledigtes Türchen (gelöst oder übersprungen) – fürs Freischalten
 export function doneMax(S) {
@@ -77,16 +86,26 @@ export function solveFrom(S, from, count, maxStars) {
 
 // Einsatz wird beim Start abgezogen; bei Sieg mit „zurück“ wieder gutgeschrieben.
 // Gewonnen: Türchen gelten als gelöst mit vollen Sternen (maxStars je Türchen) und 1 Sekunde.
-export function applyFlight(S, door, stake, won, maxStars = () => 3) {
+export function applyFlight(S, door, stake, won, maxStars = () => 3, flakes = 0) {
   const st = STAKES[stake];
   S.streak = 0;
   S.starAdj = (S.starAdj || 0) - stake;
   if (won) {
     if (st.back) S.starAdj += stake;
+    addBonus(S, flakes);
     return { solved: solveFrom(S, door, st.skip, maxStars) };
   }
   makeSoot(S, door);
   return { solved: [] };
+}
+
+// Bonusflug nach dem schweren Kamin: kein Einsatz, 20 Schornsteine (wie 2★). Geschafft: die nächsten 2 ungelösten
+// Türchen (volle Sterne, 0:01) und die Schneeflocken als Bonussterne. Absturz: keine Strafe.
+export const BONUS_FLIGHT = { stake: 2, solve: 2 };
+export function applyBonusFlight(S, door, won, maxStars = () => 3, flakes = 0) {
+  if (!won) return { solved: [] };
+  addBonus(S, flakes);
+  return { solved: solveFrom(S, door, BONUS_FLIGHT.solve, maxStars) };
 }
 
 // Rudolph will fliegen, sobald 3 Türchen in Folge geschafft sind (seit dem letzten Flug)
@@ -98,4 +117,25 @@ export function flightReady(S) { return (S.streak || 0) >= FLIGHT_STREAK; }
 export function secretReady(S) {
   for (let d = 1; d <= DOORS; d++) if (!S.solved[d]) return false;
   return true;
+}
+
+/* ---------- Türchen 25: Zeitgutschrift ---------- */
+// Vor dem Duell wählt man: „sicher“ = die Bonussterne werden sofort 1:1 zu Sekunden Gutschrift, gespielt wird nur um
+// Sterne. „risiko“ = die Bonussterne sind der Einsatz; wer Santa schlägt, bekommt Bonussterne + geworfene Punkte als
+// Sekunden, wer verliert, nichts. (Santa trifft beim Risiko heimlich 20 % öfter, siehe hoopsim.js.)
+// S.credit = gesamte Gutschrift in Sekunden; S.creditPts = beste Punkte aus einem Risiko-Sieg (zählen nur einmal).
+export const CREDIT_MAX = 600; // Server-Grenze
+export const credit = (S) => Math.min(CREDIT_MAX, S.credit | 0);
+export function settleHoops(S, variant, beatSanta, points) {
+  const pool = S.bonus | 0;
+  S.bonus = 0;
+  let add = 0;
+  if (variant === "safe") add = pool;
+  else if (beatSanta) {
+    const best = S.creditPts | 0, pts = Math.max(0, points | 0);
+    add = pool + Math.max(0, pts - best);
+    S.creditPts = Math.max(best, pts);
+  }
+  S.credit = Math.min(CREDIT_MAX, (S.credit | 0) + add);
+  return { pool, add, credit: S.credit, lost: variant !== "safe" && !beatSanta ? pool : 0 };
 }

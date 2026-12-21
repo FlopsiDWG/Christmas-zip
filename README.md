@@ -63,6 +63,7 @@ Bitte niemandem raten, die Websitedaten zu löschen: Dabei geht der Spielstand v
 So funktioniert sie:
 - Spieler tragen sich mit einem Spitznamen ein. Der bisherige Fortschritt auf dem Gerät wird übernommen.
 - Gewertet wird nach Sternen, dann nach gelösten Türchen, dann nach Gesamtzeit (nur Türchen 1–24). Dazu gibt es Bestzeiten je Türchen.
+  Von der Gesamtzeit geht die **Zeitgutschrift** ab (siehe Bonussterne unten, höchstens 600 s, nie unter 0:00).
   Übersprungene Türchen zählen nicht.
 - Die Rangliste zeigt Sterne, Türchen und Gesamtzeit. Kleine Symbole ohne Erklärung machen neugierig:
   🦌 = mindestens ein Türchen per Rudolphs Nachtflug, ✨ = Geheimlevel gelöst.
@@ -118,3 +119,17 @@ npm test           # Regeln, Generator, Verifikation, Mini-Spiele, Browser-Tests
 
 Alle 24 Türchen, das Geheimlevel und die 25 Ruß-Varianten sind eindeutig und gültig. Das versteckte 25. Türchen
 spielt inzwischen ein Basketball-Duell in Seitenansicht (`src/mini/hoops.js`, Physik in `src/mini/hoopsim.js`): nach hinten ziehen wie bei einer Steinschleuder und loslassen, Richtung = Winkel, Länge = Kraft. Punkte zeigen den Anfang der Flugbahn, beim Dreier kürzer. Der Ball hat echte Physik mit Rückwärtsdrall, vorderem und hinterem Ring, Brett und Boden. Brettwürfe zählen, „Swish!“ gibt es für Körbe ohne Berührung. Santa wirft mit derselben Physik. Das 8×8-Geheimlevel bleibt in den Daten.
+
+**Kamin-Sturz in zwei Stufen** (`src/mini/fall.js`, `src/mini/fallsim.js`): Wer den glühenden Kamin antippt, wählt
+*Leicht* (3 Herzen) oder *Schwer* (1 Herz, schneller, enger, überall Rußklumpen – mit perfekter Steuerung schaffbar,
+mit menschlicher Reaktionszeit nur in wenigen Prozent der Fälle). Geschafft: das Türchen und das nächste ungelöste
+gelten als gelöst, mit vollen Sternen und 0:01 (wie beim Nachtflug). Schwer geschafft: danach sofort ein
+**Gratis-Bonusflug** mit Rudolph (20 Schornsteine, kein Einsatz, Absturz kostet nichts, geschafft +2 Türchen).
+Verloren: Ruß-Level.
+
+**Bonussterne**: jeder 🍪 im Kamin und jede ❄ zwischen den Schornsteinen beim Rentierflug ist ein Bonusstern 🌟,
+aber nur bei geschafftem Lauf. Eingelöst werden sie vor dem Basketball-Duell:
+*Sichern* = 1 Bonusstern → 1 s Zeitgutschrift sofort, gespielt wird nur um Sterne. *Riskieren* = wer Santa schlägt,
+bekommt Bonussterne + geworfene Punkte als Sekunden (die Punkte zählen nur als Verbesserung des besten Risiko-Siegs),
+wer verliert, nichts. (Beim Risiko trifft Santa heimlich 20 % öfter.) Die Gutschrift wird als Sondereintrag
+`{"l":0,"b":Sekunden}` an `wp_submit` geschickt und in `wp_players.bonus_s` gespeichert.

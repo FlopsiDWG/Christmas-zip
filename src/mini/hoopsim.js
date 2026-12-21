@@ -129,7 +129,10 @@ export function simulateShot(mode, v, h = 1 / 240) {
   return { scored: b.scored, swish: b.scored && !b.rim && !b.board, bank: b.scored && b.board, rim: b.rim, ball: b };
 }
 
-export function createHoops(seed) {
+// opts.boost: Faktor auf Santas Trefferquote (Risiko-Variante: 1.2 – steht bewusst nirgends im Spiel).
+export const RISK_BOOST = 1.2;
+export const santaRate = (mode, boost = 1) => Math.min(0.95, HOOP.spots[mode].santa * boost);
+export function createHoops(seed, { boost = 1 } = {}) {
   const C = HOOP, rnd = rng((seed ^ 0x484f4f50) >>> 0);
   const sim = {
     status: "run", turn: "you", phase: "aim", mode: "free", t: 0, phaseT: 0,
@@ -164,7 +167,7 @@ export function createHoops(seed) {
   // Santa wirft mit derselben Physik. Er entscheidet mit fester Quote, ob er trifft, und sucht dazu einen leicht
   // verwackelten Wurf, der (laut Physik) trifft bzw. danebengeht – so sieht jeder Wurf anders aus.
   function santaShot() {
-    const S = C.spots[sim.mode], want = rnd() < S.santa;
+    const S = C.spots[sim.mode], want = rnd() < santaRate(sim.mode, boost);
     let v = null;
     for (let i = 0; i < 40 && !v; i++) {
       const deg = S.angle + (rnd() - 0.5) * 8;

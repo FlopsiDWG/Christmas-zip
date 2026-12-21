@@ -221,7 +221,7 @@ function renderMenu() {
   const done = solvedCount();
   $("progTxt").textContent = `${done} / ${DOORS}`;
   $("progBar").style.width = (100 * done / DOORS) + "%";
-  $("starTxt").textContent = "★ " + totalStars();
+  $("starTxt").textContent = "★ " + totalStars() + (S.bonus ? " · 🌟 " + S.bonus : "") + (S.credit ? " · ⏱ −" + S.credit + " s" : "");
   $("bNewRun").hidden = !Object.keys(S.solved).length && !Object.keys(S.skipped).length; // nur wenn es etwas zu löschen gibt
   const cal = $("cal"); cal.innerHTML = "";
   let cur = 1; while ((S.solved[cur] || S.skipped[cur]) && cur < DOORS) cur++;
@@ -601,14 +601,19 @@ const ERR = {
 const errText = (e) => ERR[e && e.message] || "Da ging etwas schief – bitte später noch einmal.";
 
 let flushing = null;
-function queueResult(id) { if (!Net.on) return; S.pending[id] = Object.assign({}, S.solved[id]); store.save(); }
+function queueResult(id) {
+  if (!Net.on) return;
+  if (S.credit) S.pending.b = { b: Math.min(600, S.credit | 0) }; // Zeitgutschrift reist mit jedem Ergebnis mit
+  if (S.solved[id]) S.pending[id] = Object.assign({}, S.solved[id]);
+  store.save();
+}
 function flush(check) {
   if (!Net.on || !S.player) return Promise.resolve(false);
   if (flushing) return flushing;
   const keys = Object.keys(S.pending);
   if (!keys.length && !check) return Promise.resolve(true); // check: Anmeldung auch ohne neue Ergebnisse prüfen
   const snap = keys.map((k) => S.pending[k]);
-  const scores = keys.map((k, i) => ({ l: +k, t: Math.max(1, Math.round(snap[i].t)), s: snap[i].s }));
+  const scores = keys.map((k, i) => (k === "b" ? { l: 0, b: snap[i].b } : { l: +k, t: Math.max(1, Math.round(snap[i].t)), s: snap[i].s }));
   flushing = Net.rpc("wp_submit", { p_id: S.player.id, p_secret: S.player.secret, p_scores: scores })
     .then(() => { keys.forEach((k, i) => { if (S.pending[k] === snap[i]) delete S.pending[k]; }); store.save(); return true; })
     .catch((e) => { if (e.message === "unauthorized") { S.player = null; store.save(); } return false; })
@@ -636,7 +641,7 @@ function rankRow(r, cls) {
   const marks = (r.fly ? "🦌" : "") + (r.secret ? "✨" : "");
   if (marks) { const m = document.createElement("span"); m.className = "mk"; m.textContent = marks; nm.appendChild(m); }
   const sc = document.createElement("span"); sc.className = "sc";
-  sc.innerHTML = `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Türchen<small>⏱ ${fmtTotal(r.ms)}</small>`;
+  sc.innerHTML = `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Türchen<small>⏱ ${fmtTotal(r.ms)}${r.bonus ? ` (−${r.bonus | 0} s Gutschrift)` : ""}</small>`;
   el.append(nm, sc);
   return el;
 }
@@ -710,7 +715,8 @@ $("rGo").onclick = () => { const d = gateDoor; gateDoor = 0; codeFresh = false; 
 $("rHave").onclick = () => { joinMode = "restore"; renderRankHead(); $("rRName").value = $("rName").value.trim(); $("rRErr").textContent = ""; ($("rRName").value ? $("rRCode") : $("rRName")).focus(); };
 $("rRCancel").onclick = () => { joinMode = "join"; renderRankHead(); };
 // Ergebnisse vom Server mit dem Gerät zusammenführen (beste Zeit, meiste Sterne)
-export function mergeScores(scores) {
+export function mergeScores(scores, bonus) {
+  if (bonus > (S.credit | 0)) S.credit = bonus;
   for (const r of scores || []) {
     const d = r.l | 0; if (d < 1 || d > SECRET) continue;
     const cur = S.solved[d];
@@ -727,8 +733,9 @@ $("rRForm").addEventListener("submit", async (ev) => {
     const r = await Net.rpc("wp_restore", { p_name: $("rRName").value.trim(), p_code: $("rRCode").value });
     const code = $("rRCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/(.{4})(?=.)/g, "$1-");
     S.player = { id: r.id, secret: r.secret, name: r.name, code };
-    mergeScores(r.scores);
+    mergeScores(r.scores, r.bonus | 0);
     for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // Fortschritt dieses Geräts nachreichen
+    if (S.credit) S.pending.b = { b: Math.min(600, S.credit) };
     store.save();
     toast(`Willkommen zurück, ${r.name}!`);
     $("rRCode").value = "";
@@ -749,6 +756,7 @@ $("rForm").addEventListener("submit", async (ev) => {
       const r = await Net.rpc("wp_register", { p_name: name });
       S.player = { id: r.id, secret: r.secret, name: r.name };
       for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // bisherigen Fortschritt übernehmen
+      if (S.credit) S.pending.b = { b: Math.min(600, S.credit) };
       store.save(); toast(`Willkommen, ${r.name}!`);
       await flush();
       await ensureCode(); // Code zeigen, bevor es losgeht (Knopf „Los geht's“)
@@ -935,6 +943,7 @@ window.__game = {
   start: (i) => startLevel(i),
   startCustom: (L) => playLevel(0, L),
   state: () => ({ path: G.path.slice(), won: G.won, door: G.door }),
+  save: () => S,
   gifts: () => ({ left: G.board.giftsLeft(), total: G.board.giftCount, open: G.board.goalOpen(), lock: G.board.lockShown() }),
   level: () => G.L,
   storm: () => storm.k,

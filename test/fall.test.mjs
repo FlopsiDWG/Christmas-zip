@@ -36,3 +36,28 @@ test("Kamin-Sturz: deterministisch, dauert 15–30 s, Kekse einsammelbar", () =>
   assert.ok(s.cookies > 0, "Kekse");
   assert.ok(s.rows.some((r) => r.lump), "Rußklumpen kommen vor");
 });
+
+test("Kamin-Sturz schwer: 1 Herz, schneller, mehr Reihen – mit perfekter Steuerung trotzdem schaffbar", () => {
+  const e = createFall(3), h = createFall(3, "hard");
+  assert.equal(e.mode, "easy"); assert.equal(h.mode, "hard");
+  assert.equal(h.maxHearts, 1); assert.equal(e.maxHearts, 3);
+  assert.ok(h.rows.length > e.rows.length);
+  assert.ok(h.rows.filter((r) => r.lump).length > e.rows.filter((r) => r.lump).length);
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = run(createFall(seed, "hard"), pilot);
+    assert.equal(s.status, "won", `Seed ${seed}: ${s.status}`);
+  }
+});
+
+test("Kamin-Sturz schwer: mit menschlicher Reaktionszeit fast unmöglich (≈ 1–5 %), leicht machbar", () => {
+  // Pilot mit 4 Bildern (≈ 130 ms) Verzögerung und etwas Zittern
+  const human = (seed) => { const q = []; let r = seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    return (sim) => { q.push(pilot(sim) + (rnd() - 0.5) * 0.03); return q.length > 4 ? q.shift() : 0.5; }; };
+  let hard = 0, easy = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    hard += run(createFall(seed, "hard"), human(seed + 7), 200).status === "won";
+    if (seed <= 100) easy += run(createFall(seed, "easy"), human(seed + 7), 200).status === "won";
+  }
+  assert.ok(hard >= 1 && hard <= 24, `schwer ${hard}/400`);
+  assert.ok(easy >= 80, `leicht ${easy}/100`);
+});

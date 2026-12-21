@@ -185,3 +185,25 @@ test("Neustart: wp_reset löscht nur die eigenen Ergebnisse; Name, Anmeldung und
   assert.deepEqual(back.scores, [{ l: 1, t: 9000, s: 1 }]);
   await assert.rejects(call(db, "select public.wp_reset($1, $2)::text as r", [SANTA, ""]), /unauthorized/);
 });
+
+test("Zeitgutschrift: {l:0,b} steigt nur, höchstens 600 s, wird von der Gesamtzeit abgezogen (nie unter 0); Restore und Reset", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Kekskrümel"]));
+  const sub = (sc) => call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, reg.secret, JSON.stringify(sc)]).then(JSON.parse);
+  const me = async () => JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id])).me;
+  assert.deepEqual(await sub([{ l: 1, t: 50000, s: 3 }, { l: 0, b: 12 }]), { accepted: 2, rejected: 0 });
+  let m = await me();
+  assert.equal(m.ms, 38000); assert.equal(m.bonus, 12); assert.equal(m.solved, 1, "Gutschrift ist kein Level");
+  assert.deepEqual(await sub([{ l: 0, b: 5 }, { l: 0, b: 601 }, { l: 0, b: -1 }, { l: 0 }, { l: 0, b: "x" }]), { accepted: 1, rejected: 4 });
+  assert.equal((await me()).bonus, 12, "sinkt nicht");
+  await sub([{ l: 0, b: 600 }]);
+  m = await me(); assert.equal(m.bonus, 600); assert.equal(m.ms, 0, "nie unter 0");
+  const { code } = JSON.parse(await call(db, "select public.wp_code($1, $2)::text as r", [reg.id, reg.secret]));
+  assert.equal(JSON.parse(await call(db, "select public.wp_restore($1, $2)::text as r", ["Kekskrümel", code])).bonus, 600);
+  await call(db, "select public.wp_reset($1, $2)::text as r", [reg.id, reg.secret]);
+  const { rows } = await db.query("select bonus_s from wp_players where id = $1", [reg.id]);
+  assert.equal(rows[0].bonus_s, 0, "Neustart setzt die Gutschrift zurück");
+  await assert.rejects(call(db, "select public.wp_submit($1, $2, $3)::text as r", [SANTA, "", '[{"l":0,"b":5}]']), /unauthorized/);
+  await assert.rejects(db.query("set role anon; select bonus_s from wp_players"), /permission denied/);
+  await db.query("reset role");
+});

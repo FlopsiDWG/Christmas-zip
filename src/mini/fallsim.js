@@ -5,6 +5,12 @@ export function rng(seed) {
 }
 
 export const FALL = { R: 0.055, speed: 2.0, steer: 2.2, rows: 32, gap: 1.6, thick: 0.14, hearts: 3, inv: 1.0, lumpR: 0.06 };
+// Stufen: leicht = wie bisher; schwer = schneller, enger, fast überall Rußklumpen, ein einziger Treffer genügt.
+// Schwer ist mit perfekter Steuerung immer lösbar (Test), für Menschen aber kaum zu schaffen.
+export const FALL_MODES = {
+  easy: { ...FALL, width: [0.56, 0.66], lump: 0.45, lumpFrom: 4, swap: 0.75 },
+  hard: { ...FALL, speed: 2.72, gap: 1.52, rows: 40, hearts: 1, width: [0.62, 0.7], lump: 0.9, lumpFrom: 1, swap: 0.95 },
+};
 
 // freie Bereiche einer Reihe (für Santa mit Radius R erreichbar)
 export function freeSpans(row, R) {
@@ -17,18 +23,18 @@ export function freeSpans(row, R) {
   return out;
 }
 
-export function createFall(seed) {
-  const C = FALL, rnd = rng(seed);
+export function createFall(seed, mode = "easy") {
+  const C = FALL_MODES[mode] || FALL_MODES.easy, rnd = rng(seed);
   const rows = [];
   let side = rnd() < 0.5 ? 0 : 1;
   for (let i = 0; i < C.rows; i++) {
-    if (i > 0 && rnd() < 0.75) side = 1 - side;
-    const w = 0.56 + rnd() * 0.1;
+    if (i > 0 && rnd() < C.swap) side = 1 - side;
+    const w = C.width[0] + rnd() * (C.width[1] - C.width[0]);
     const ledge = side === 0 ? [0, w] : [1 - w, 1];
     const gap = side === 0 ? [w, 1] : [0, 1 - w];
     const y = 3 + i * C.gap;
     let lump = null;
-    if (i >= 4 && gap[1] - gap[0] >= 0.4 && rnd() < 0.45) {
+    if (i >= C.lumpFrom && gap[1] - gap[0] >= 0.3 && rnd() < C.lump) {
       const r = C.lumpR, atLedge = rnd() < 0.5;
       const x = (side === 0) === atLedge ? gap[0] + r + 0.02 : gap[1] - r - 0.02;
       lump = { x, r };
@@ -42,7 +48,7 @@ export function createFall(seed) {
   }
   const depth = 3 + C.rows * C.gap + 1;
   const sim = {
-    R: C.R, rows, depth, x: 0.5, y: 0, hearts: C.hearts, cookies: 0, inv: 0, status: "run", t: 0, hitAt: -9,
+    mode: C === FALL_MODES.hard ? "hard" : "easy", maxHearts: C.hearts, R: C.R, rows, depth, x: 0.5, y: 0, hearts: C.hearts, cookies: 0, inv: 0, status: "run", t: 0, hitAt: -9,
     step(dt, targetX) {
       if (sim.status !== "run") return sim;
       const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
