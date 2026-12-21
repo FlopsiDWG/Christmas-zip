@@ -24,9 +24,14 @@ function santa(ctx, x, y, s, t, hurt) {
   ctx.restore();
 }
 
+// 1 Einheit = Schachtbreite; schmaler Schacht = weiter herausgezoomt. Der Weihnachtsmann fällt bei 20 % der Höhe,
+// darunter sind immer die nächsten zwei Simse zu sehen (Abstand FALL.gap = 1,6).
+export const FALL_AT = 0.2;
+export function shaft(W, H) { const sw = Math.min(W * 0.6, H * 0.3); return { sw, ox: (W - sw) / 2 }; }
+
 function draw(ctx, W, H, sim, t) {
-  const sw = Math.min(W * 0.92, H * 0.62), ox = (W - sw) / 2, sc = sw; // 1 Einheit = Schachtbreite
-  const camY = sim.y - (H * 0.3) / sc;
+  const { sw, ox } = shaft(W, H), sc = sw;
+  const camY = sim.y - (H * FALL_AT) / sc;
   const Y = (y) => (y - camY) * sc, X = (x) => ox + x * sc;
   // Hintergrund: Ziegel mit Ruß
   ctx.fillStyle = "#140b0a"; ctx.fillRect(0, 0, W, H);
@@ -82,7 +87,7 @@ export function playFall(seed) {
     title: "🔥 Kamin-Sturz!",
     hint: "Der Weihnachtsmann rutscht durch den Kamin. Halte den Finger links oder rechts, weiche Vorsprüngen und Rußklumpen aus und sammle Kekse. Drei Treffer, dann ist Schluss!",
     sim, draw,
-    control: (inp) => { const sw = Math.min(innerWidth * 0.92, innerHeight * 0.62), ox = (innerWidth - sw) / 2; return (inp.x * innerWidth - ox) / sw; },
+    control: (inp) => { const { sw, ox } = shaft(innerWidth, innerHeight); return (inp.x * innerWidth - ox) / sw; },
     hud: (s) => `<span>${"❤️".repeat(Math.max(0, s.hearts))}${"🖤".repeat(FALL.hearts - Math.max(0, s.hearts))}</span><span>🍪 ${s.cookies}</span>`,
   });
 }

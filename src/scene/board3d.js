@@ -111,6 +111,80 @@ export function createBoard3D(scene, level, lookName) {
     orns.set(c, { g, ball, gl, base: ball.material });
   }
 
+  // ---------- Geschenke: auf jedem freien Feld eins – „alles einsammeln“ macht klar, dass jedes Feld dran ist ----------
+  // (nicht auf Zahlen, Tunneln, Brücken und Einbahnen: die haben schon ihre eigene Figur)
+  const giftCells = [];
+  for (let c = 0; c < N; c++) {
+    if (B.blocked.has(c) || B.num.has(c) || B.partner.has(c) || B.bridges.has(c) || B.oneway.has(c)) continue;
+    giftCells.push(c);
+  }
+  const GIFT_COL = ["#e3243b", "#2f9e5a", "#3b7be3", "#b05be0", "#f08a1c"];
+  const gs = Math.min(0.24, 0.3 * s);
+  const giftBox = new THREE.InstancedMesh(G.box, toon("#ffffff"), Math.max(1, giftCells.length));
+  const giftBand = new THREE.InstancedMesh(G.box, toon("#ffd34d"), Math.max(1, giftCells.length) * 2);
+  giftBox.castShadow = true; giftBox.raycast = () => {}; giftBand.raycast = () => {};
+  giftCells.forEach((c, i) => giftBox.setColorAt(i, new THREE.Color(GIFT_COL[(c * 7 + 3) % GIFT_COL.length])));
+  giftBox.count = giftCells.length; giftBand.count = giftCells.length * 2;
+  root.add(giftBox, giftBand);
+  const gotAt = new Map(); // Feld → Zeitpunkt des Einsammelns (Pop-Animation), -1 = schon vorher weg
+  let clock = 0;
+  function placeGifts(t) {
+    giftCells.forEach((c, i) => {
+      const at = gotAt.get(c);
+      let k = 1, up = 0;
+      if (at !== undefined) { const q = at < 0 ? 1 : Math.min(1, (t - at) / 0.28); k = q < 0.35 ? 1 + q * 0.9 : Math.max(0, 1.3 * (1 - (q - 0.35) / 0.65)); up = q * 0.35; }
+      const bob = Math.sin(t * 2.4 + c) * 0.015;
+      const y = Y0 + gs * 0.5 + bob + up, sc = gs * k;
+      o3.rotation.set(0, Math.sin(t * 0.8 + c) * 0.25, 0);
+      o3.position.set(cellX(c), y, cellZ(c)); o3.scale.set(sc, sc * 0.9, sc); o3.updateMatrix(); giftBox.setMatrixAt(i, o3.matrix);
+      o3.scale.set(sc * 1.04, sc * 0.94, sc * 0.22); o3.updateMatrix(); giftBand.setMatrixAt(i * 2, o3.matrix);
+      o3.scale.set(sc * 0.22, sc * 0.94, sc * 1.04); o3.updateMatrix(); giftBand.setMatrixAt(i * 2 + 1, o3.matrix);
+    });
+    giftBox.instanceMatrix.needsUpdate = true; giftBand.instanceMatrix.needsUpdate = true;
+  }
+  anim((t) => { clock = t; placeGifts(t); });
+  function setGifts(vis) {
+    for (const c of giftCells) {
+      if (vis.has(c)) { if (!gotAt.has(c)) gotAt.set(c, clock || -1); }
+      else gotAt.delete(c);
+    }
+  }
+  const giftsLeft = () => giftCells.filter((c) => !gotAt.has(c)).length;
+
+  // ---------- Ziel-Schloss: das ★-Ziel öffnet sich erst, wenn alle anderen Felder besucht sind ----------
+  const lockCv = document.createElement("canvas"); lockCv.width = 128; lockCv.height = 160;
+  const lockTex = new THREE.CanvasTexture(lockCv); lockTex.colorSpace = THREE.SRGBColorSpace;
+  const lock = new THREE.Sprite(new THREE.SpriteMaterial({ map: lockTex, transparent: true, depthTest: false }));
+  lock.renderOrder = 7; lock.raycast = () => {};
+  let lockN = -1;
+  function drawLock(left) {
+    if (left === lockN) return; lockN = left;
+    const g = lockCv.getContext("2d"); g.clearRect(0, 0, 128, 160);
+    g.lineWidth = 9; g.strokeStyle = "#151515";
+    g.beginPath(); g.arc(64, 62, 28, Math.PI, 0); g.lineTo(92, 80); g.moveTo(36, 80); g.lineTo(36, 62); g.stroke(); // Bügel außen
+    g.lineWidth = 6; g.strokeStyle = "#cfd6e6"; g.beginPath(); g.arc(64, 62, 28, Math.PI, 0); g.lineTo(92, 80); g.moveTo(36, 80); g.lineTo(36, 62); g.stroke();
+    g.fillStyle = "#f4c430"; g.strokeStyle = "#151515"; g.lineWidth = 7;
+    g.beginPath(); g.roundRect(18, 76, 92, 76, 16); g.fill(); g.stroke();
+    g.font = `900 ${left > 9 ? 44 : 52}px ui-rounded, 'Baloo 2', system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.lineWidth = 8; g.strokeStyle = "#5a3a00"; g.strokeText(String(left), 64, 116); g.fillStyle = "#ffffff"; g.fillText(String(left), 64, 116);
+    lockTex.needsUpdate = true;
+  }
+  let goalOpen = false;
+  function setLock(path) {
+    const goal = orns.get(level.sol[level.sol.length - 1]);
+    if (!goal) return;
+    if (!lock.parent) { const rr = Math.min(0.3, 0.26 * s); lock.position.set(0, rr * 3.3, -0.12 * s); lock.scale.set(rr * 2.2, rr * 2.75, 1); goal.g.add(lock); }
+    const left = B.need - path.length - 1; // Felder vor dem Ziel, die noch fehlen
+    goalOpen = left <= 0;
+    lock.visible = !goalOpen;
+    if (!goalOpen) drawLock(left);
+  }
+  anim((t) => {
+    const goal = orns.get(level.sol[level.sol.length - 1]);
+    if (!goal || !goalOpen) return;
+    goal.gl.material.opacity = Math.max(goal.gl.material.opacity, 0.35 + 0.3 * Math.sin(t * 6));
+  });
+
   // ---------- Hindernisse (immer 3D) ----------
   for (const [a, b] of level.walls) {
     const vert = b === a + 1;
@@ -269,6 +343,7 @@ export function createBoard3D(scene, level, lookName) {
     const vis = new Set(path);
     setVisited(vis);
     for (const [c, o] of orns) { const on = vis.has(c); o.gl.material.opacity = on ? 0.55 : 0; o.ball.scale.setScalar(Math.min(0.3, 0.26 * s) * (on ? 1.12 : 1)); }
+    setGifts(vis); setLock(path);
     moveSanta(path);
   }
 
@@ -338,5 +413,6 @@ export function createBoard3D(scene, level, lookName) {
     root.traverse((o) => { if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); });
     tex.dispose();
   }
-  return { cellAtRay, cellWorld, setPath, showTip, dispose, santa: san, root, tapInfo, look: lookName, cellSize: s };
+  return { cellAtRay, cellWorld, setPath, showTip, dispose, santa: san, root, tapInfo, look: lookName, cellSize: s,
+    giftsLeft, giftCount: giftCells.length, goalOpen: () => goalOpen, lockShown: () => lock.visible && !!lock.parent };
 }

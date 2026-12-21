@@ -78,7 +78,7 @@ export function canStep(board, path, to) {
   const v = board.num.get(to);
   if (v !== undefined) {
     if (v !== lastNum(board, path) + 1) return "order";
-    if (v === board.K && path.length + 1 !== board.need) return "end";
+    if (v === board.K && path.length + 1 !== board.need) return "early"; // Ziel erst, wenn alle Felder besucht sind
   }
   return null;
 }

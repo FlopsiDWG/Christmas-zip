@@ -69,7 +69,7 @@ const tapTrain = (page) => page.evaluate(() => {
   cv.dispatchEvent(new PointerEvent("pointerup", { clientX: x, clientY: y, pointerId: 5, bubbles: true, pointerType: "touch" }));
 });
 
-test("Geheimnis: im Sturm 3× die Eisenbahn antippen vertreibt den Sturm (ohne Bonus-Stern)", async () => {
+test("Geheimnis: im Sturm 3× die Eisenbahn antippen vertreibt den Sturm für 15 s (ohne Bonus-Stern)", async () => {
   const init = () => {
     if (localStorage.getItem("__seeded")) return;
     localStorage.clear(); localStorage.setItem("__seeded", "1");
@@ -86,6 +86,12 @@ test("Geheimnis: im Sturm 3× die Eisenbahn antippen vertreibt den Sturm (ohne B
     await tapTrain(page);
     assert.equal(await page.evaluate(() => window.__game.calm()), true);
     await page.waitForFunction(() => window.__game.storm() < 0.05, null, { timeout: 8000 });
+    // nach 15 s kommt der Sturm zurück, der Bonus-Stern bleibt weg
+    const t0 = Date.now();
+    await page.waitForFunction(() => window.__game.storm() > 0.9, null, { timeout: 25000 });
+    const back = (Date.now() - t0) / 1000;
+    assert.ok(back > 9 && back < 20, `Sturm nach ~15 s zurück (${back.toFixed(1)} s)`);
+    assert.equal(await page.evaluate(() => window.__game.calm()), true, "Zug benutzt → kein Bonus-Stern mehr");
     // neues Level: Sturm wieder da
     await page.evaluate(() => window.__game.start(10));
     assert.equal(await page.evaluate(() => window.__game.calm()), false);
