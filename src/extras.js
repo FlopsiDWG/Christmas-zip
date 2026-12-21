@@ -92,7 +92,7 @@ const inGame = () => document.getElementById("game").classList.contains("on");
 // jedes geschaffte Türchen zählt; nach 3 will Rudolph fliegen
 hooks.onWin.push((door) => { if (door) { noteWin(S); store.save(); } });
 let noseOn = false;
-function setNose(on) { noseOn = on; W.rud.ready = on; }
+function setNose(on) { noseOn = on; W.rud.setReady(on); }
 hooks.onStart.push((door) => setNose(door >= 1 && door <= 24 && G.mode === "normal" && flightReady(S)));
 hooks.onMenu.push(() => setNose(false));
 
@@ -127,7 +127,7 @@ async function startFlight() {
     engine.hold = false; r.end(); startLevel(door);
   }
 }
-// Will Rudolph fliegen, rennt er herum (ein Wichtel hinterher) und ein Tipp genügt; sonst wie immer 3× tippen
+// Will Rudolph fliegen (Nase blinkt), genügt ein Tipp; sonst wie immer 3× tippen
 const tapRud = () => {
   if (document.getElementById("mini")) return;
   W.rud.taps++;

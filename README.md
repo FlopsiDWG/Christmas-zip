@@ -128,8 +128,9 @@ npm test           # Regeln, Generator, Verifikation, Mini-Spiele, Browser-Tests
 Alle 24 Türchen, das Geheimlevel und die 25 Ruß-Varianten sind eindeutig und gültig. Das versteckte 25. Türchen
 spielt inzwischen ein Basketball-Duell in Seitenansicht (`src/mini/hoops.js`, Physik in `src/mini/hoopsim.js`): nach hinten ziehen wie bei einer Steinschleuder und loslassen, Richtung = Winkel, Länge = Kraft. Punkte zeigen den Anfang der Flugbahn, beim Dreier kürzer. Der Ball hat echte Physik mit Rückwärtsdrall, vorderem und hinterem Ring, Brett und Boden. Brettwürfe zählen, „Swish!“ gibt es für Körbe ohne Berührung. Santa wirft mit derselben Physik. Das 8×8-Geheimlevel bleibt in den Daten.
 
-**Rudolph büxt aus**: Nach 3 geschafften Türchen in Folge will Rudolph fliegen. Dann wird er größer, seine Nase
-blinkt, er galoppiert vor dem Brett hin und her, und ein Wichtel rennt ihm hinterher und ruft „Halt, Rudolph!“.
+**Rudolph büxt aus**: Nach 3 geschafften Türchen in Folge will Rudolph fliegen. Dann büxt er zu Beginn des
+Levels einmal kurz aus (rund 6 s), und ein Wichtel rennt ihm hinterher und ruft einmal „Halt, Rudolph!“. Danach steht er
+wieder an seinem Platz: Nur die Nase blinkt, und etwa jede Minute hüpft er. Ist der Tipp-Wichtel da, hält er ganz still.
 Ein Tipp auf Rudolph startet den Nachtflug (sonst reagiert er erst auf 3 Tipps mit einem Nasenleuchten).
 
 **Kamin-Sturz in zwei Stufen** (`src/mini/fall.js`, `src/mini/fallsim.js`): Wer den glühenden Kamin antippt, wählt

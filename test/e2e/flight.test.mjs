@@ -103,7 +103,7 @@ test("Nachtflug verloren: Einsatz weg, Ruß-Level", async () => {
   } finally { await browser.close(); }
 });
 
-test("Will Rudolph fliegen, rennt er herum und ein Wichtel ruft hinterher; ein Tipp genügt", async () => {
+test("Will Rudolph fliegen, büxt er einmal kurz aus und steht dann still; ein Tipp genügt, auch danach", async () => {
   const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 2 } }, seed: 77, streak: 3 }) });
   try {
     const pos = () => page.evaluate(() => { const r = window.__engine.world.rud; return { x: r.root.position.x, elf: r.chaser.root.visible }; });
@@ -112,6 +112,18 @@ test("Will Rudolph fliegen, rennt er herum und ein Wichtel ruft hinterher; ein T
     const a = await pos(); await page.waitForTimeout(500); const b = await pos();
     assert.ok(Math.abs(a.x - b.x) > 0.3, `Rudolph läuft (${a.x.toFixed(2)} → ${b.x.toFixed(2)})`);
     assert.equal(b.elf, true, "Wichtel rennt hinterher");
+    // einmal hin und zurück, dann Ruhe an seinem Platz – fliegen will er weiterhin
+    await page.waitForFunction(() => { const r = window.__engine.world.rud; return !r.run && !r.chaser.root.visible && r.root.scale.x < 1.12; }, null, { timeout: 40000 });
+    const e = await pos(); await page.waitForTimeout(800); const f = await pos();
+    assert.equal(e.x, f.x, "steht still"); assert.equal(f.elf, false, "kein Wichtel mehr");
+    assert.equal(await page.evaluate(() => window.__game.noseReady()), true);
+    // Tipp-Wichtel da: Rudolph ist ganz ruhig
+    await page.evaluate(() => window.__game.stuck());
+    await page.waitForFunction(() => window.__engine.world.tipElf.shown && window.__engine.world.rud.quiet);
+    // nächstes Level: wieder einmal
+    await page.evaluate(() => window.__game.start(1));
+    await page.waitForFunction(() => window.__engine.world.rud.run);
+    await page.waitForFunction(() => !window.__engine.world.rud.run, null, { timeout: 40000 });
     await tapRudolph(page, 1);
     await page.waitForSelector("#mini .card:has-text('Nachtflug')");
     await page.click("#mini .card button.alt"); // Lieber nicht
