@@ -583,6 +583,7 @@ const Net = {
 };
 const ERR = {
   name_taken: "Dieser Name ist schon vergeben.",
+  bad_code: "Spitzname oder Code stimmt nicht.",
   name_length: "Der Name braucht 2 bis 20 Zeichen.",
   name_chars: "Bitte nur Buchstaben, Zahlen, Leerzeichen und . _ -",
   unauthorized: "Deine Anmeldung ist nicht mehr gültig – bitte neu eintragen.",
@@ -637,7 +638,13 @@ function play(i) {
 function renderRankHead() {
   const joined = !!S.player;
   $("rMe").hidden = !joined || joinMode === "rename";
-  $("rJoin").hidden = joined && joinMode !== "rename";
+  $("rJoin").hidden = (joined && joinMode !== "rename") || joinMode === "restore";
+  $("rRestore").hidden = joinMode !== "restore";
+  $("rHave").hidden = joined;
+  $("rGo").hidden = !joined || !gateDoor;
+  if (gateDoor) $("rGo").textContent = `Los geht's: Türchen ${gateDoor}`;
+  $("rCode").textContent = joined && S.player.code ? S.player.code : "wird geladen …";
+  $("rCodeBox").classList.toggle("fresh", !!codeFresh);
   $("rCancel").hidden = joinMode !== "rename";
   $("rOffline").hidden = true;
   $("rSwitchBox").hidden = true;
@@ -654,8 +661,55 @@ async function openRanking() {
   const had = !!S.player;
   await flush(true);
   if (had && !S.player) { renderRankHead(); $("rErr").textContent = ERR.unauthorized; } // Anmeldung ungültig (z. B. Rangliste zurückgesetzt)
+  ensureCode();
   loadRanking();
 }
+// Wiederherstellungs-Code: einmal vom Server holen und auf dem Gerät merken
+let codeFresh = false;
+async function ensureCode() {
+  if (!Net.on || !S.player || S.player.code) return;
+  try {
+    const r = await Net.rpc("wp_code", { p_id: S.player.id, p_secret: S.player.secret });
+    if (S.player && r && r.code) { S.player.code = r.code; store.save(); codeFresh = true; }
+  } catch (e) { /* später erneut */ }
+  if ($("rank").classList.contains("on")) renderRankHead();
+}
+$("rCopy").onclick = async () => {
+  if (!S.player || !S.player.code) return;
+  const txt = `Weihnachtspfad – Spitzname: ${S.player.name} · Code: ${S.player.code}`;
+  try { await navigator.clipboard.writeText(txt); toast("Code kopiert – leg ihn gut ab!"); }
+  catch (e) { toast(txt, 6000); }
+};
+$("rGo").onclick = () => { const d = gateDoor; gateDoor = 0; codeFresh = false; renderRankHead(); startLevel(d); };
+$("rHave").onclick = () => { joinMode = "restore"; renderRankHead(); $("rRName").value = $("rName").value.trim(); $("rRErr").textContent = ""; ($("rRName").value ? $("rRCode") : $("rRName")).focus(); };
+$("rRCancel").onclick = () => { joinMode = "join"; renderRankHead(); };
+// Ergebnisse vom Server mit dem Gerät zusammenführen (beste Zeit, meiste Sterne)
+export function mergeScores(scores) {
+  for (const r of scores || []) {
+    const d = r.l | 0; if (d < 1 || d > SECRET) continue;
+    const cur = S.solved[d];
+    S.solved[d] = cur ? { t: Math.min(cur.t, r.t), s: Math.max(cur.s, r.s) } : { t: r.t, s: r.s };
+    if (r.s >= 4 && d <= DOORS) S.storm[d] = true; // 4 Sterne gibt's nur im Sturm
+    if (S.skipped) delete S.skipped[d];
+  }
+  if (S.solved[SECRET]) S.secret = true;
+}
+$("rRForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("rRErr").textContent = ""; $("rRSubmit").disabled = true;
+  try {
+    const r = await Net.rpc("wp_restore", { p_name: $("rRName").value.trim(), p_code: $("rRCode").value });
+    const code = $("rRCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/(.{4})(?=.)/g, "$1-");
+    S.player = { id: r.id, secret: r.secret, name: r.name, code };
+    mergeScores(r.scores);
+    for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // Fortschritt dieses Geräts nachreichen
+    store.save();
+    toast(`Willkommen zurück, ${r.name}!`);
+    $("rRCode").value = "";
+    joinMode = "join"; renderRankHead(); flush().then(loadRanking);
+  } catch (e) { $("rRErr").textContent = errText(e); }
+  finally { $("rRSubmit").disabled = false; }
+});
 let leaveArmed = 0;
 $("rForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
@@ -671,12 +725,12 @@ $("rForm").addEventListener("submit", async (ev) => {
       for (const k in S.solved) S.pending[k] = Object.assign({}, S.solved[k]); // bisherigen Fortschritt übernehmen
       store.save(); toast(`Willkommen, ${r.name}!`);
       await flush();
-      if (gateDoor) { const d = gateDoor; gateDoor = 0; renderRankHead(); startLevel(d); return; }
+      await ensureCode(); // Code zeigen, bevor es losgeht (Knopf „Los geht's“)
     }
     joinMode = "join"; $("rName").value = ""; renderRankHead(); loadRanking();
   } catch (e) {
     if (e.message === "unauthorized") { S.player = null; store.save(); joinMode = "join"; renderRankHead(); }
-    $("rErr").textContent = errText(e);
+    $("rErr").textContent = errText(e) + (e.message === "name_taken" && joinMode === "join" ? " Ist es deiner? Dann tippe auf „Ich habe schon ein Konto“." : "");
     if (e.offline && gateDoor) $("rOffline").hidden = false;
   } finally { $("rSubmit").disabled = false; }
 });
@@ -724,7 +778,7 @@ $("rLeave").onclick = async () => {
     renderRankHead(); loadRanking();
   } catch (e) { $("rMsg").textContent = errText(e); }
 };
-$("rBack").onclick = () => { gateDoor = 0; show("menu"); renderMenu(); };
+$("rBack").onclick = () => { gateDoor = 0; codeFresh = false; show("menu"); renderMenu(); };
 $("rOffline").onclick = () => { const d = gateDoor; gateDoor = 0; renderRankHead(); startLevel(d); };
 $("rReload").onclick = () => { flush().then(loadRanking); };
 $("bRank").onclick = () => { Audio_.ensure(); openRanking(); };
