@@ -132,9 +132,10 @@ begin
     exception when others then
       bad := bad + 1; continue;
     end;
-    -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h
+    -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h; genau 1000 ms = per Rudolphs Nachtflug geschafft (Türchen 1–24)
     if lvl is null or lvl < 1 or lvl > 25 or st is null or st < 1 or st > 4
-       or ms is null or ms < wp_level_n(lvl) * wp_level_n(lvl) * 100 or ms > 86400000 then
+       or ms is null or ms > 86400000
+       or (ms < wp_level_n(lvl) * wp_level_n(lvl) * 100 and not (ms = 1000 and lvl <= 24)) then
       bad := bad + 1; continue;
     end if;
     insert into wp_scores (player_id, level, best_ms, stars) values (p_id, lvl, ms, st)

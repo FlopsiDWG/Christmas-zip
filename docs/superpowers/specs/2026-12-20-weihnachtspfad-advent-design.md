@@ -72,7 +72,7 @@ Kandidaten genommen. Freischalten: Türchen *i* ist offen, wenn *i ≤ höchstes
   für dieses Level darf man nicht noch einmal in den Kamin.
 
 ### 6.2 Rudolphs Nachtflug (Flappy-artig, sehr schwer)
-- Bedingung: **5 Level in Folge ohne Fehler** (Fehler = ungültiger Zug, Rückgängig oder Tipp).
+- Bedingung: **3 geschaffte Türchen** seit dem letzten Flug (Fehler und Tipps zählen nicht dagegen).
   Dann blinkt Rudolphs Nase; 3× antippen startet den Nachtflug.
 - **Einsatz selbst gewählt (Standard):**
 
@@ -81,6 +81,9 @@ Kandidaten genommen. Freischalten: Türchen *i* ist offen, wenn *i ≤ höchstes
 | 1★ | 12 Schornsteine | +1 Level |
 | 2★ | 20 Schornsteine | +1 Level und 2★ zurück |
 | 3★ | 25, mit wackelnden Eiszapfen | +2 Level und 3★ zurück |
+
+- Geschaffte Level gelten als **gelöst mit vollen Sternen** (3, im Sturm 4) und einer Zeit von **1 Sekunde**;
+  sie zählen auch in der Rangliste (der Server nimmt genau 1000 ms als Nachtflug-Zeit an).
 
 - Verloren: Einsatz weg und Ruß-Level als nächstes.
 
@@ -92,6 +95,8 @@ Kandidaten genommen. Freischalten: Türchen *i* ist offen, wenn *i ≤ höchstes
 - Weihnachtsmann 10× antippen: tanzt, Glockenspiel.
 - 6.12. (Nikolaus) und 24.12.: Dorf extra geschmückt, Schlitten fliegt öfter.
 - Kirche antippen: Glocke läutet; Pinguin antippen: Pirouette; Zug antippen: Pfeife und Gas.
+- Im Sturm-Level die Eisenbahn 3× kurz hintereinander antippen: der Zug pustet den Schneesturm weg
+  (dafür gibt es keinen Sturm-Bonus-Stern).
 
 ## 7. Aussehen
 

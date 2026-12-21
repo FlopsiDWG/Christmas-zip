@@ -367,6 +367,9 @@ function forwardWay(target) {
   return null;
 }
 /* Zum Zielfeld bewegen – auch bei schnellen Wischern Feld für Feld */
+// Beim Ziehen springt man höchstens ein kurzes Stück zurück (Finger rutscht auf ein altes Feld daneben
+// → sonst wäre ein großer Teil der Spur weg). Weiter zurück geht's per Doppeltipp oder Rückgängig.
+const DRAG_BACK = 3;
 function stepToward(target) {
   if (G.won) return;
   const n = G.L.n;
@@ -383,7 +386,10 @@ function stepToward(target) {
       const md = Math.abs(Math.floor(h / n) - Math.floor(target / n)) + Math.abs((h % n) - (target % n));
       if (way && way.length === md) { for (const x of way) extend(x); lastBad = -1; return; }
     }
-    if (idx >= 0) { truncateTo(idx + 1); lastBad = -1; return; }
+    if (idx >= 0) {
+      if (len - 1 - idx <= DRAG_BACK) { truncateTo(idx + 1); lastBad = -1; }
+      return;
+    }
     const hr = Math.floor(h / n), hc = h % n, tr = Math.floor(target / n), tc = target % n;
     const dr = tr - hr, dc = tc - hc;
     const opts = [];
@@ -435,6 +441,7 @@ function tapWorld(x, y) {
 }
 const cv = $("gl");
 let drag = null;
+const armed = { cell: -1, at: 0 }; // altes Feld, das auf den zweiten Tipp wartet
 cv.addEventListener("pointerdown", (ev) => {
   ev.preventDefault();
   Audio_.ensure();
@@ -449,7 +456,17 @@ cv.addEventListener("pointerdown", (ev) => {
   if (c === head()) { Audio_.grab(); drag.santa = true; return; }
   if (adjacent(head(), c) && canStep(G.B, G.path, c) === null) { Audio_.grab(); stepToward(c); return; }
   const idx = G.path.lastIndexOf(c);
-  if (idx >= 0) { Audio_.grab(); truncateTo(idx + 1); return; }
+  if (idx >= 0) {
+    // ein Schritt zurück sofort, weiter zurück erst beim zweiten Tippen aufs selbe Feld
+    const now = performance.now();
+    if (idx === G.path.length - 2 || (armed.cell === c && now - armed.at < 1500)) {
+      armed.cell = -1; Audio_.grab(); truncateTo(idx + 1); return;
+    }
+    armed.cell = c; armed.at = now; drag = null;
+    G.board.showTip([c]);
+    msg("Nochmal tippen, um bis hierher zurückzugehen.");
+    return;
+  }
   if (adjacent(head(), c)) { stepToward(c); return; }
   drag = null;
   if (!tapWorld(ev.clientX, ev.clientY)) reject("far", c);
@@ -534,9 +551,9 @@ function win() {
   const lvl = G.L;
   setTimeout(() => {
     if (G.L !== lvl || !G.won || !$("game").classList.contains("on")) return; // inzwischen anderes Level/Menü
-    const max = hooks.maxStars(door);
+    const max = hooks.maxStars(door) - (G.calm && isStorm(door) ? 1 : 0);
     $("wStars").innerHTML = "★".repeat(stars) + `<span class="e">${"★".repeat(Math.max(0, max - stars))}</span>`;
-    $("wTxt").innerHTML = `${door === SECRET ? "Das Geheimlevel" : door ? "Türchen " + door : "Probe"} in <b>${fmt(t)}</b> gelöst${newBest && prev ? " – neue Bestzeit!" : "!"}${G.tipUsed ? "<br><small>(mit Tipp)</small>" : ""}${bonus ? "<br><small>❄ Sturm-Bonus!</small>" : ""}${extra.map((x) => "<br><small>" + x + "</small>").join("")}`;
+    $("wTxt").innerHTML = `${door === SECRET ? "Das Geheimlevel" : door ? "Türchen " + door : "Probe"} in <b>${fmt(t)}</b> gelöst${newBest && prev ? " – neue Bestzeit!" : "!"}${G.tipUsed ? "<br><small>(mit Tipp)</small>" : ""}${bonus ? "<br><small>❄ Sturm-Bonus!</small>" : ""}${G.calm && isStorm(door) ? "<br><small>🚂 Sturm vertrieben</small>" : ""}${extra.map((x) => "<br><small>" + x + "</small>").join("")}`;
     $("wNext").style.display = nextDoor() ? "" : "none";
     $("win").classList.add("on");
     if (door) showLevelRank(door);
@@ -779,15 +796,31 @@ export function isStorm(door) {
   return !!S.storm[door];
 }
 hooks.maxStars = (door) => (isStorm(door) ? 4 : 3);
-hooks.starBonus = (door) => (isStorm(door) ? 1 : 0);
+// Sturm vertrieben (Geheimnis: Eisenbahn 3× antippen) → kein Bonus-Stern
+hooks.starBonus = (door) => (isStorm(door) && !G.calm ? 1 : 0);
 hooks.doorClass = (door) => (isStorm(door) ? " storm" : "");
 hooks.subText = (door) => (isStorm(door) ? ' <span class="badge">❄ Sturm</span>' : "");
 hooks.onStart.push((door, L) => {
+  G.calm = false; trainTaps = 0;
   storm.set(isStorm(door), G.board); storm.setPath(G.path, L.n);
   if (isStorm(door)) setTimeout(() => toast("❄️ Schneesturm! Du siehst nur, was direkt um dich ist – dafür gibt's einen Bonus-Stern."), 400);
 });
 hooks.onRender.push((path) => { if (storm.on) storm.setPath(path, G.L.n); });
 hooks.onMenu.push(() => storm.set(false, null));
+// Geheimnis: im Sturm-Level die Eisenbahn 3× antippen → der Zug pustet den Sturm weg
+let trainTaps = 0, trainAt = -9;
+function tapTrain() {
+  const now = engine.clock;
+  engine.world.train.toot = now;
+  if (!storm.on || G.calm || G.won || !$("game").classList.contains("on")) { toast("🚂 Tschu-tschuuu!"); return; }
+  trainTaps = now - trainAt < 2 ? trainTaps + 1 : 1; trainAt = now;
+  if (trainTaps < 3) { toast("🚂 Tschu-tschuuu!"); return; }
+  trainTaps = 0; G.calm = true;
+  storm.set(false);
+  Audio_.chime();
+  toast("🚂💨 Tschu-tschuuu! Der Zug hat den Schneesturm vertrieben.", 3200);
+}
+for (const part of engine.world.train.parts) worldTaps.push([part, tapTrain]);
 
 /* Test-Zugang (Playwright) */
 window.__game = {
@@ -796,6 +829,7 @@ window.__game = {
   state: () => ({ path: G.path.slice(), won: G.won, door: G.door }),
   level: () => G.L,
   storm: () => storm.k,
+  calm: () => !!G.calm,
   mode: () => G.mode,
   pending: () => Object.keys(S.pending).length,
   music: () => ({ on: Audio_.musicOn, songs: Audio_.songsPlayed }),
@@ -806,7 +840,7 @@ window.__game = {
   },
 };
 
-export { S, store, Audio_, toast, msg, show, renderMenu, isUnlocked, fmt, DATA, DOORS, SECRET, shakeEl };
+export { S, store, Audio_, toast, msg, show, renderMenu, isUnlocked, fmt, DATA, DOORS, SECRET, shakeEl, queueResult };
 applySettings();
 renderMenu();
 try { if (sessionStorage.getItem("wp_open_rank")) { sessionStorage.removeItem("wp_open_rank"); if (Net.on) openRanking(); } } catch (e) {}

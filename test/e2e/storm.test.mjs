@@ -59,3 +59,37 @@ test("Sturm nacheinander auf 7×7 und 8×8: Sicht-Maske wächst mit (kein GL-Feh
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+// Eisenbahn antippen (Mittelpunkt der Lok auf dem Bildschirm)
+const tapTrain = (page) => page.evaluate(() => {
+  const E = window.__engine, v = new E.THREE.Vector3();
+  new E.THREE.Box3().setFromObject(E.world.train.parts[0]).getCenter(v); v.project(E.camera);
+  const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, cv = document.getElementById("gl");
+  cv.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: y, pointerId: 5, bubbles: true, pointerType: "touch" }));
+  cv.dispatchEvent(new PointerEvent("pointerup", { clientX: x, clientY: y, pointerId: 5, bubbles: true, pointerType: "touch" }));
+});
+
+test("Geheimnis: im Sturm 3× die Eisenbahn antippen vertreibt den Sturm (ohne Bonus-Stern)", async () => {
+  const init = () => {
+    if (localStorage.getItem("__seeded")) return;
+    localStorage.clear(); localStorage.setItem("__seeded", "1");
+    localStorage.setItem("weihnachtspfad_v2", JSON.stringify({ solved: {}, seed: 4242 }));
+  };
+  const { browser, page, errors } = await openGame({ init });
+  try {
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(10); });
+    await page.waitForFunction(() => window.__game.storm() > 0.9, null, { timeout: 8000 });
+    // Zug fährt: vor jedem Tipp neu anpeilen
+    await tapTrain(page); await page.waitForTimeout(100);
+    await tapTrain(page); await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => window.__game.calm()), false, "zwei Tipps reichen nicht");
+    await tapTrain(page);
+    assert.equal(await page.evaluate(() => window.__game.calm()), true);
+    await page.waitForFunction(() => window.__game.storm() < 0.05, null, { timeout: 8000 });
+    // neues Level: Sturm wieder da
+    await page.evaluate(() => window.__game.start(10));
+    assert.equal(await page.evaluate(() => window.__game.calm()), false);
+    await page.waitForFunction(() => window.__game.storm() > 0.9, null, { timeout: 8000 });
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
