@@ -303,6 +303,23 @@ as $$
   )
 $$;
 
+-- Supabase Auth wird nicht gebraucht (Spieler haben nur Spitznamen, keine E-Mail): neue Auth-Konten sind gesperrt.
+-- Zusätzlich im Dashboard unter Authentication → Sign In / Providers „Allow new users to sign up“ ausschalten.
+create or replace function public.wp_block_auth_signup() returns trigger
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  raise exception 'signups_disabled' using errcode = '42501';
+end $$;
+revoke all on function public.wp_block_auth_signup() from public, anon, authenticated;
+do $$
+begin
+  if to_regclass('auth.users') is not null then -- nur auf Supabase (lokale Test-Datenbank hat kein auth-Schema)
+    drop trigger if exists wp_block_signup on auth.users;
+    create trigger wp_block_signup before insert on auth.users for each row execute function public.wp_block_auth_signup();
+  end if;
+end $$;
+
 -- Rechte: nur die öffentlichen Funktionen sind aufrufbar
 revoke all on function public.wp_hash(text), public.wp_auth(uuid, text), public.wp_clean_name(text), public.wp_level_n(int),
   public.wp_code_norm(text) from public, anon, authenticated;
