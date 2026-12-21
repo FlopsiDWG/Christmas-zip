@@ -382,6 +382,22 @@ export function buildWorld(scene, opts) {
   const starHit = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   starHit.position.copy(bigTree.star.position); starHit.scale.setScalar(0.36); bigTree.star.parent.add(starHit);
   bigTree.starHit = starHit;
+  // Freischalt-Baum mitten auf dem leeren Brett (im Menü, wenn das Geheimnis wartet); wächst beim Erscheinen
+  const boardTree = tree(0, TRAY + 0.1, 0.3, 1.7, true);
+  boardTree.pulse = true; boardTree.visible = false; boardTree.want = () => false;
+  {
+    let k = 0;
+    addAnim((t, dt) => {
+      const on = boardTree.want();
+      k = on ? Math.min(1, k + (dt || 0.016) * 2.5) : 0;
+      boardTree.visible = k > 0;
+      const e = 1 - (1 - k) ** 3, bounce = 1 + Math.sin(k * Math.PI) * 0.12;
+      boardTree.scale.setScalar(1.7 * Math.max(0.001, e * bounce));
+    });
+  }
+  const boardHit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  boardHit.position.set(0, 1.05, 0); boardHit.scale.set(1.6, 2.2, 1.6); boardTree.add(boardHit);
+  boardTree.hit = boardHit;
   // Festtage (6.12., 24.12.): Lichterketten vom Marktbaum ins Dorf
   if (opts.fest) {
     const top = new THREE.Vector3(); bigTree.star.getWorldPosition(top);
@@ -395,5 +411,5 @@ export function buildWorld(scene, opts) {
     }
     addAnim((t) => lamps.forEach((l, i) => (l.material.opacity = ((t * 3 + i * 0.37) % 2) < 1.3 ? 0.95 : 0.2)));
   }
-  return { kamin, houses, rud, sno, gifts, bigTree, train, tapables, fest: opts.fest || 0 };
+  return { kamin, houses, rud, sno, gifts, bigTree, boardTree, train, tapables, fest: opts.fest || 0 };
 }
