@@ -47,3 +47,35 @@ test("Pflicht-Anmeldung ohne Verbindung: Hinweis und trotzdem spielen", async ()
     assert.deepEqual(errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(e)), []);
   } finally { await browser.close(); }
 });
+
+test("Rangliste: lange Liste lässt sich bis zum letzten Eintrag scrollen", async () => {
+  const { browser, page } = await openGame({ player: false });
+  try {
+    await page.route(/supabase\.co/, (r) => r.abort("internetdisconnected"));
+    await page.evaluate(() => { document.getElementById("bRank").hidden = false; document.getElementById("bRank").style.display = ""; });
+    await page.click("#bRank", { force: true });
+    await page.waitForSelector("#rank.on");
+    // 40 Zeilen wie aus der echten Rangliste
+    await page.evaluate(() => {
+      const ol = document.getElementById("rList");
+      for (let i = 1; i <= 40; i++) { const li = document.createElement("li"); li.innerHTML = `<span class="rk">${i}</span><span class="nm">Spieler ${i}</span><span class="sc"><b>★ 1</b></span>`; ol.appendChild(li); }
+    });
+    const last = page.locator("#rList li:last-child");
+    const vh = page.viewportSize().height;
+    assert.ok((await last.boundingBox()).y > vh, "letzte Zeile liegt anfangs unterhalb des Bildschirms");
+    // mit dem Finger wischen: über einer Zeile und am Rand daneben
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = async (x) => {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: vh - 100 }] });
+      for (let y = vh - 110; y >= 150; y -= 10) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] }); await page.waitForTimeout(5); }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(6);
+    await page.waitForTimeout(200);
+    assert.ok((await page.evaluate(() => document.getElementById("rank").scrollTop)) > 100, "Wischen am Rand scrollt die Rangliste");
+    for (let i = 0; i < 6; i++) await swipe(200);
+    await page.waitForTimeout(300);
+    const b = await last.boundingBox();
+    assert.ok(b.y + b.height <= vh + 1, `letzte Zeile nach dem Scrollen sichtbar (y=${b.y.toFixed(0)}, Höhe ${vh})`);
+  } finally { await browser.close(); }
+});
