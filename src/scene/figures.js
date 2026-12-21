@@ -244,6 +244,9 @@ export function rudolph(x, y, z, s) {
     part(G.cyl, horn, { p: [-0.07, 0.2, ez * 0.04], r: [ez * 0.3, 0, 0.9], s: [0.02, 0.16, 0.02], to: a });
     part(G.cyl, horn, { p: [0.05, 0.26, ez * 0.05], r: [ez * 0.3, 0, -0.9], s: [0.02, 0.12, 0.02], to: a });
   }
+  // unsichtbare Trefferfläche: ein Tipp zwischen Beine, Hals und Geweih zählt auch
+  const hit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  hit.position.set(0.12, 0.75, 0); hit.scale.set(1.3, 1.5, 0.5); root.add(hit);
   // ready: will fliegen; run: büxt gerade aus; rest: Sekunden seit dem Ausbüxen; quiet: Tipp-Wichtel ist da
   const st = { root, taps: 0, flare: -9, grow: 0, ready: false, run: false, rest: 0, quiet: false };
   addAnim((t, dt = 1 / 60) => {

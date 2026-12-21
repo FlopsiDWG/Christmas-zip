@@ -41,7 +41,7 @@ export function card(layer, title, text, buttons) {
 }
 
 // Spielschleife: Titelkarte → Spiel → Ergebnis. draw(ctx, W, H, sim, t), control() liefert die Eingabe je Schritt
-export async function runMini({ title, hint, sim, draw, control, hud, onInput, onRelease, setup }) {
+export async function runMini({ title, hint, sim, draw, control, hud, onInput, onRelease, onCancel, setup }) {
   const L = openLayer();
   if (setup) setup(L);
   const ctx = L.cv.getContext("2d");
@@ -53,7 +53,9 @@ export async function runMini({ title, hint, sim, draw, control, hud, onInput, o
   L.root.addEventListener("pointerdown", (e) => { pos(e); input.down = true; input.x0 = input.x; input.y0 = input.y; input.taps++; if (onInput) onInput(input); });
   L.root.addEventListener("pointermove", (e) => { if (input.down || e.pointerType === "mouse") pos(e); });
   const up = (e) => { if (!input.down) return; if (e && e.clientX != null) pos(e); input.down = false; if (onRelease) onRelease(input); };
-  L.root.addEventListener("pointerup", up); L.root.addEventListener("pointercancel", up);
+  L.root.addEventListener("pointerup", up); 
+  // vom System abgebrochen (z. B. Wischgeste am Rand): kein Loslassen, also kein Wurf
+  L.root.addEventListener("pointercancel", () => { input.down = false; if (onCancel) onCancel(); });
   const key = (e) => {
     if (e.key === "ArrowLeft") input.x = Math.max(0, input.x - 0.18);
     else if (e.key === "ArrowRight") input.x = Math.min(1, input.x + 0.18);

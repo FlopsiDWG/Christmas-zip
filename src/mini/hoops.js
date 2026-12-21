@@ -258,6 +258,7 @@ export function playHoops(seed, opts = {}) {
     },
     onInput: () => { dragging = sim.turn === "you" && sim.phase === "aim"; },
     onRelease: (inp) => { if (dragging) shot = pullOf(inp, innerWidth, innerHeight); dragging = false; sim.aim = null; },
+    onCancel: () => { dragging = false; sim.aim = null; },
     control: (inp, s) => {
       if (dragging && inp.down && s.turn === "you" && s.phase === "aim") {
         const p = pullOf(inp, innerWidth, innerHeight);
