@@ -518,11 +518,12 @@ $("bTip").onclick = () => {
   const sol = G.L.sol;
   let k = 0;
   while (k < G.path.length && G.path[k] === sol[k]) k++;
-  if (k < G.path.length) { truncateTo(Math.max(1, k)); msg("Hier ging's falsch – ein Stück zurückgenommen."); }
+  const wrong = k < G.path.length;
+  if (wrong) truncateTo(Math.max(1, k));
   G.tipUsed = true; G.errs++;
   const from = G.path.length;
   G.board.showTip(sol.slice(from, from + 3));
-  if (k >= G.path.length) msg("Tipp: Die nächsten Schritte leuchten golden.");
+  msg(wrong ? "Hier ging's falsch – ein Stück zurückgenommen. Die nächsten Schritte leuchten golden." : "Tipp: Die nächsten Schritte leuchten golden.");
   startTimer();
 };
 function nextDoor() { return G.door && G.door < DOORS ? G.door + 1 : 0; }
@@ -645,10 +646,13 @@ function rankRow(r, cls) {
   el.append(nm, sc);
   return el;
 }
+let rankReq = 0;
 async function loadRanking() {
+  const req = ++rankReq; // nur die neueste Anfrage füllt die Liste
   const list = $("rList"); list.innerHTML = ""; $("rMsg").textContent = "Rangliste wird geladen …";
   try {
     const d = await Net.rpc("wp_leaderboard", { p_limit: 50, p_id: S.player ? S.player.id : null });
+    if (req !== rankReq) return;
     $("rSub").textContent = `${d.players} Spieler · Sterne, Türchen, Zeit`;
     if (!d.top.length) { $("rMsg").textContent = "Noch niemand eingetragen – sei die oder der Erste!"; return; }
     for (const r of d.top) list.appendChild(rankRow(r, r.me ? "me" : ""));
@@ -657,7 +661,7 @@ async function loadRanking() {
       list.appendChild(rankRow(d.me, "me"));
     }
     $("rMsg").textContent = "";
-  } catch (e) { $("rMsg").textContent = errText(e); }
+  } catch (e) { if (req === rankReq) $("rMsg").textContent = errText(e); }
 }
 let joinMode = "join";
 // Pflicht-Anmeldung: ohne Spitznamen führt ein Türchen erst zur Anmeldung, danach startet genau dieses Türchen
@@ -720,6 +724,7 @@ export function mergeScores(scores, bonus) {
     const d = r.l | 0; if (d < 1 || d > SECRET) continue;
     const cur = S.solved[d];
     S.solved[d] = cur ? { t: Math.min(cur.t, r.t), s: Math.max(cur.s, r.s) } : { t: r.t, s: r.s };
+    if (d === SECRET) S.solved[d].hoop = true; // vom Server kommen nur Duell-Werte
     if (r.s >= 4 && d <= DOORS) S.storm[d] = true; // 4 Sterne gibt's nur im Sturm
     if (S.skipped) delete S.skipped[d];
   }
@@ -792,7 +797,12 @@ $("rSwitch").onclick = () => {
     if (!a || !a.player) continue;
     const b = document.createElement("button"); b.type = "button"; b.className = "btn acc";
     b.textContent = `Zu „${a.player.name}“ wechseln · ★ ${starBank(a)}`;
-    b.onclick = () => switchAccount(a);
+    b.onclick = () => {
+      // ohne Anmeldung gehört der Fortschritt zu keinem Konto und wäre nach dem Wechsel weg
+      const n = S.player ? 0 : solvedCount();
+      if (n && !confirm(`Dein jetziger Fortschritt (${n} Türchen) gehört zu keinem Konto und geht beim Wechseln verloren. Trotzdem wechseln?\n\nZum Behalten erst mit einem Spitznamen anmelden.`)) return;
+      switchAccount(a);
+    };
     list.appendChild(b);
   }
   $("rWarn").hidden = !S.player; $("rNewAcc").hidden = !S.player;
@@ -827,7 +837,7 @@ async function restartAll() {
 $("bNewRun").onclick = restartAll;
 $("rRestart").onclick = restartAll;
 if (sessionStorage.getItem("wp_restarted")) { sessionStorage.removeItem("wp_restarted"); setTimeout(() => toast("🎄 Frische Runde – viel Spaß ab Türchen 1!", 3200), 600); }
-$("rBack").onclick = () => { gateDoor = 0; codeFresh = false; show("menu"); renderMenu(); };
+$("rBack").onclick = () => { gateDoor = 0; codeFresh = false; toMenu(); };
 $("rReload").onclick = () => { flush().then(loadRanking); };
 $("bRank").onclick = () => { Audio_.ensure(); openRanking(); };
 $("bRank").hidden = !Net.on;

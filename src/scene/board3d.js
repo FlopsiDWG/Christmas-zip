@@ -1,7 +1,7 @@
 // Das Spielbrett in 3D: Feld-Textur (5 Looks), Zahlen-Kugeln, Zuckerstangen-Spur,
 // Hindernisse als 3D-Objekte, Weihnachtsmann auf seinem Feld, Raycast Feld ↔ Bildschirm.
 import * as THREE from "three";
-import { ctx, addAnim, removeAnim, grad, toon, part, G, grp, glow } from "./toon.js";
+import { ctx, addAnim, removeAnim, grad, toon, part, G, grp, glow, glowTex, hulls } from "./toon.js";
 import { tree, santa as makeSanta } from "./figures.js";
 import { BOARD, BWu, TRAY } from "./world.js";
 import { makeBoard, dirOf } from "../rules.js";
@@ -24,7 +24,7 @@ export function createBoard3D(scene, level, lookName) {
   const cellX = (c) => ((c % n) - n / 2 + 0.5) * s;
   const cellZ = (c) => (((c / n) | 0) - n / 2 + 0.5) * s;
   const root = grp(scene);
-  const anims0 = ctx.anims.length;
+  const anims0 = ctx.anims.length, hulls0 = hulls.length;
   const anim = (fn) => addAnim(fn);
   const tapInfo = []; // [objekt, text]
 
@@ -381,7 +381,7 @@ export function createBoard3D(scene, level, lookName) {
   // ---------- Tipp-Ringe ----------
   const tipG = grp(root);
   function showTip(cells) {
-    for (const m of tipG.children.slice()) tipG.remove(m);
+    for (const m of tipG.children.slice()) { m.geometry.dispose(); tipG.remove(m); }
     cells.forEach((c, i) => {
       const ring = part(new THREE.TorusGeometry(0.34 * s, 0.05 * s, 8, 28), "#f4c430", { em: "#ffb400", ei: 1, r: [Math.PI / 2, 0, 0], p: [cellX(c), Y0 + 0.06, cellZ(c)], to: tipG, outline: false });
       ring.userData.i = i;
@@ -410,7 +410,14 @@ export function createBoard3D(scene, level, lookName) {
   function dispose() {
     for (const fn of added) removeAnim(fn);
     scene.remove(root);
-    root.traverse((o) => { if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); });
+    // Texturen gehören zu diesem Brett (Zahlen, Schloss, Spur …), nur glowTex ist gemeinsam
+    root.traverse((o) => {
+      if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose();
+      if (o.isInstancedMesh) o.dispose();
+      const map = o.material && o.material.map;
+      if (map && map !== glowTex) map.dispose();
+    });
+    stripeTex.dispose(); hulls.length = hulls0;
     tex.dispose();
   }
   return { cellAtRay, cellWorld, setPath, showTip, dispose, santa: san, root, tapInfo, look: lookName, cellSize: s,
