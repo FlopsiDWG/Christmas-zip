@@ -37,6 +37,9 @@ h1 small{color:var(--ink);text-shadow:0 0 5px rgba(255,255,255,.95)}
 header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);color:var(--ink)}
 #menu .progress{background:rgba(255,255,255,.82);color:var(--ink);font-weight:700}
 #menu .bar{background:rgba(28,35,64,.15)}
+#rank{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;pointer-events:auto;touch-action:pan-y;margin:0 -12px;padding:0 12px 12px} /* Rangliste scrollt, Wischen geht nicht ans Dorf */
+#rank>*{flex:none} /* Liste nicht zusammendrücken (sonst schneidet .board ab) */
+#rank>.topbar{position:sticky;top:0;z-index:2;margin:0 -12px 10px;padding:0 12px 8px;background:linear-gradient(180deg,#0b1530 85%,rgba(11,21,48,0))} /* Kopfzeile bleibt beim Scrollen stehen */
 #rank.on::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,21,48,.94),rgba(19,34,74,.9))} /* Rangliste: dunkler Grund über dem hellen Dorf */
 /* --- Menü / Adventskalender --- */
 .progress{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:10px}

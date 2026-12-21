@@ -174,8 +174,14 @@ await C.page.waitForSelector('#rank.on');
 check(await C.page.isHidden('#game.on'), 'Zurück ins Menü geht, aber ohne Anmeldung startet kein Türchen');
 await C.page.fill('#rName', 'Wichtel');
 await C.page.click('#rSubmit');
+// erst Wiederherstellungs-Code zeigen, dann „Los geht's: Türchen 1“
+await C.page.waitForSelector('#rGo:not([hidden])');
+check(/[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/.test(await text(C.page, '#rank')) && (await text(C.page, '#rGo')).includes('Türchen 1'),
+  'Nach dem Anmelden: Code sichtbar und „Los geht\'s: Türchen 1“');
+check(await C.page.isHidden('#game.on'), 'Ohne Antippen von „Los geht\'s“ startet das Türchen noch nicht');
+await C.page.click('#rGo');
 await C.page.waitForSelector('#game.on');
-check((await C.page.evaluate(() => window.__game.state().door)) === 1, 'Nach dem Anmelden startet das angetippte Türchen');
+check((await C.page.evaluate(() => window.__game.state().door)) === 1, 'Nach „Los geht\'s“ startet das angetippte Türchen');
 // nach dem Level: Zeiten der Gegner
 await solve(C, 1);
 await C.page.waitForFunction(() => document.querySelectorAll('#wRank ol li').length >= 2);
