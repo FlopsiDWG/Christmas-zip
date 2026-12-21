@@ -58,32 +58,41 @@ test("Sternekonto und Einsatz", () => {
 test("Nachtflug-Einsätze wie in der Spec", () => {
   assert.deepEqual([STAKES[1].obstacles, STAKES[2].obstacles, STAKES[3].obstacles], [12, 20, 25]);
   assert.equal(STAKES[3].icicles, true);
-  // 1★: +1, Einsatz weg
-  let S = fresh(); S.solved[1] = { s: 3, t: 1 }; S.streak = 5;
-  let r = applyFlight(S, 2, 1, true);
-  assert.deepEqual(r.skipped, [2]); assert.equal(starBank(S), 2); assert.equal(S.streak, 0);
+  const max = (d) => (d === 3 ? 4 : 3); // Türchen 3 sei ein Sturm-Türchen
+  // 1★: +1, Einsatz weg; Türchen gilt als gelöst mit vollen Sternen und 1 Sekunde
+  let S = fresh(); S.solved[1] = { s: 3, t: 1 }; S.streak = 3;
+  let r = applyFlight(S, 2, 1, true, max);
+  assert.deepEqual(r.solved, [2]); assert.equal(S.streak, 0);
+  assert.deepEqual(S.solved[2], { t: 1000, s: 3, fly: true });
+  assert.equal(starBank(S), 3 + 3 - 1);
   // 2★: +1, Einsatz zurück
   S = fresh(); S.solved[1] = { s: 3, t: 1 };
-  r = applyFlight(S, 2, 2, true);
-  assert.deepEqual(r.skipped, [2]); assert.equal(starBank(S), 3);
-  // 3★: +2, Einsatz zurück
+  r = applyFlight(S, 2, 2, true, max);
+  assert.deepEqual(r.solved, [2]); assert.equal(starBank(S), 6);
+  // 3★: +2, Einsatz zurück, Sturm-Türchen mit 4 Sternen
   S = fresh(); S.solved[1] = { s: 3, t: 1 };
-  r = applyFlight(S, 2, 3, true);
-  assert.deepEqual(r.skipped, [2, 3]); assert.equal(starBank(S), 3);
+  r = applyFlight(S, 2, 3, true, max);
+  assert.deepEqual(r.solved, [2, 3]); assert.equal(S.solved[3].s, 4); assert.equal(S.solved[3].t, 1000);
+  assert.equal(starBank(S), 3 + 3 + 4);
+  // gelöste Türchen werden übersprungen, Ruß-Level wird mitgelöst
+  S = fresh(); S.solved[2] = { s: 1, t: 9000 }; S.soot[3] = true;
+  r = applyFlight(S, 2, 3, true, max);
+  assert.deepEqual(r.solved, [3, 4]); assert.deepEqual(S.solved[2], { s: 1, t: 9000 }); assert.equal(isSoot(S, 3), false);
   // verloren: Einsatz weg, Ruß-Level
   S = fresh(); S.solved[1] = { s: 3, t: 1 };
-  r = applyFlight(S, 2, 2, false);
-  assert.deepEqual(r.skipped, []); assert.equal(starBank(S), 1); assert.equal(isSoot(S, 2), true);
+  r = applyFlight(S, 2, 2, false, max);
+  assert.deepEqual(r.solved, []); assert.equal(starBank(S), 1); assert.equal(isSoot(S, 2), true);
+  assert.equal(S.solved[2], undefined);
 });
 
-test("Fehlerfrei-Serie: 5 in Folge, Fehler setzt zurück", () => {
+test("Rudolph will nach 3 geschafften Türchen fliegen", () => {
   const S = fresh();
-  for (let i = 0; i < 4; i++) noteWin(S, true);
+  for (let i = 0; i < 2; i++) noteWin(S);
   assert.equal(flightReady(S), false);
-  noteWin(S, false);
-  assert.equal(S.streak, 0);
-  for (let i = 0; i < 5; i++) noteWin(S, true);
+  noteWin(S);
   assert.equal(flightReady(S), true);
+  applyFlight(S, 5, 1, false);
+  assert.equal(flightReady(S), false, "nach dem Flug beginnt die Zählung neu");
 });
 
 test("Geheimlevel: alle 24 gelöst, Übersprungenes zählt nicht", () => {

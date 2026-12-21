@@ -1,4 +1,4 @@
-// Browser: fehlerfreie Serie → Rudolphs Nase blinkt; 3× tippen → Einsatz → Nachtflug
+// Browser: 3 geschaffte Türchen → Rudolphs Nase blinkt; 3× tippen → Einsatz → Nachtflug
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openGame } from "./helpers.mjs";
@@ -34,26 +34,28 @@ const solve = () => {
   ev("pointerup", L.sol[L.sol.length - 1]);
 };
 
-test("Fehlerfreie Serie zählt; Fehler setzt sie zurück", async () => {
-  const { browser, page, errors } = await openGame({ init: init({ solved: {}, seed: 77, streak: 4 }) });
+test("Nach 3 geschafften Türchen will Rudolph fliegen (auch mit Tipp)", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: {}, seed: 77, streak: 1 }) });
   try {
     await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(1); });
     assert.equal(await page.evaluate(() => window.__game.noseReady()), false);
-    await page.evaluate(solve);
-    await page.waitForFunction(() => window.__game.state().won);
-    assert.equal((await save(page)).streak, 5);
-    await page.evaluate(() => window.__game.start(2));
-    assert.equal(await page.evaluate(() => window.__game.noseReady()), true, "Nase blinkt im nächsten Level");
     await page.click("#bTip");
     await page.evaluate(solve);
     await page.waitForFunction(() => window.__game.state().won);
-    assert.equal((await save(page)).streak, 0, "Tipp ist ein Fehler");
+    assert.equal((await save(page)).streak, 2, "Tipp zählt trotzdem als geschafft");
+    await page.evaluate(() => window.__game.start(2));
+    assert.equal(await page.evaluate(() => window.__game.noseReady()), false);
+    await page.evaluate(solve);
+    await page.waitForFunction(() => window.__game.state().won);
+    assert.equal((await save(page)).streak, 3);
+    await page.evaluate(() => window.__game.start(3));
+    assert.equal(await page.evaluate(() => window.__game.noseReady()), true, "Nase blinkt im nächsten Level");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
 
-test("Nase 3× tippen → Einsatz (nur mit genug Sternen) → Sieg 2★: +1 Türchen, Sterne zurück", async () => {
-  const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 2 } }, seed: 77, streak: 5 }) });
+test("Nase 3× tippen → Einsatz (nur mit genug Sternen) → Sieg 2★: Türchen gelöst mit vollen Sternen und 1 s", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 2 } }, seed: 77, streak: 3 }) });
   try {
     await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(2); });
     await page.waitForTimeout(300);
@@ -70,16 +72,17 @@ test("Nase 3× tippen → Einsatz (nur mit genug Sternen) → Sieg 2★: +1 Tür
     await page.click("#mini .card button");
     await page.waitForSelector("#mini", { state: "detached" });
     const st = await save(page);
-    assert.ok(st.skipped[2], "Türchen 2 übersprungen");
+    assert.equal(st.solved[2].t, 1000, "Türchen 2 in 1 Sekunde");
+    assert.equal(st.solved[2].s, await page.evaluate(() => window.__game.maxStars()), "volle Sterne");
     assert.equal(st.streak, 0);
     assert.equal(st.starAdj, 0, "Einsatz zurück");
-    assert.equal(await page.textContent("#starTxt"), "★ 2");
+    assert.equal(await page.textContent("#starTxt"), `★ ${2 + st.solved[2].s}`);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
 
 test("Nachtflug verloren: Einsatz weg, Ruß-Level", async () => {
-  const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 3 } }, seed: 77, streak: 6 }) });
+  const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 3 } }, seed: 77, streak: 4 }) });
   try {
     await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(2); });
     await page.waitForTimeout(300);

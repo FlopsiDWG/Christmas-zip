@@ -61,21 +61,38 @@ export function starBank(S) {
 }
 export function canStake(S, k) { return !!STAKES[k] && starBank(S) >= k; }
 
-// Einsatz wird beim Start abgezogen; bei Sieg mit „zurück“ wieder gutgeschrieben
-export function applyFlight(S, door, stake, won) {
+// Zeit, die ein per Nachtflug geschafftes Türchen bekommt
+export const FLIGHT_MS = 1000;
+// die nächsten `count` ungelösten Türchen ab `from` gelten als gelöst: volle Sterne, 1 Sekunde
+export function solveFrom(S, from, count, maxStars) {
+  const out = [];
+  for (let d = from; d <= DOORS && out.length < count; d++) {
+    if (S.solved[d]) continue;
+    S.solved[d] = { t: FLIGHT_MS, s: maxStars(d), fly: true };
+    if (S.skipped) delete S.skipped[d];
+    out.push(d);
+  }
+  return out;
+}
+
+// Einsatz wird beim Start abgezogen; bei Sieg mit „zurück“ wieder gutgeschrieben.
+// Gewonnen: Türchen gelten als gelöst mit vollen Sternen (maxStars je Türchen) und 1 Sekunde.
+export function applyFlight(S, door, stake, won, maxStars = () => 3) {
   const st = STAKES[stake];
   S.streak = 0;
   S.starAdj = (S.starAdj || 0) - stake;
   if (won) {
     if (st.back) S.starAdj += stake;
-    return { skipped: skipFrom(S, door, st.skip) };
+    return { solved: solveFrom(S, door, st.skip, maxStars) };
   }
   makeSoot(S, door);
-  return { skipped: [] };
+  return { solved: [] };
 }
 
-export function noteWin(S, flawless) { S.streak = flawless ? (S.streak || 0) + 1 : 0; }
-export function flightReady(S) { return (S.streak || 0) >= 5; }
+// Rudolph will fliegen, sobald 3 Türchen in Folge geschafft sind (seit dem letzten Flug)
+export const FLIGHT_STREAK = 3;
+export function noteWin(S) { S.streak = (S.streak || 0) + 1; }
+export function flightReady(S) { return (S.streak || 0) >= FLIGHT_STREAK; }
 
 /* ---------- Geheimlevel 25 ---------- */
 export function secretReady(S) {

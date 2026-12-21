@@ -127,3 +127,46 @@ test("schneller Wischer auf die Brücke (zweite Überquerung) geht vorwärts sta
     assert.deepEqual((await state(page)).path, [0, 1, 5, 9, 13, 12, 8, 4, 5]);
   } finally { await browser.close(); }
 });
+
+// 4×4-Schlange ohne Elemente
+const SN = { n: 4, sol: [0,1,2,3,7,6,5,4,8,9,10,11,15,14,13,12], h: [0,15], walls: [], blocked: [], tunnels: [], bridges: [], ice: [], oneway: [] };
+
+test("Finger rutscht beim Ziehen auf ein altes Feld: kein großer Rücksprung", async () => {
+  const { browser, page } = await openGame({ init: calm });
+  try {
+    await page.evaluate((L) => { window.__setPar(0, 0); window.__game.startCustom(L); }, SN);
+    await page.waitForTimeout(200);
+    const t = await touch(page);
+    const pts = await centers(page, [0, 1, 2, 3, 7, 6, 5]);
+    const [p1, p6] = await centers(page, [1, 6]);
+    await t.down(pts[0]); await t.moveOnly(pts.slice(1));
+    assert.deepEqual((await state(page)).path, [0, 1, 2, 3, 7, 6, 5]);
+    await t.moveOnly([p1]); // Feld 1 liegt direkt über 5, ist aber 5 Schritte zurück
+    assert.deepEqual((await state(page)).path, [0, 1, 2, 3, 7, 6, 5], "nichts abgeschnitten");
+    await t.moveOnly([p6]); // ein Schritt zurück geht weiterhin
+    assert.deepEqual((await state(page)).path, [0, 1, 2, 3, 7, 6]);
+    await t.up();
+  } finally { await browser.close(); }
+});
+
+test("Antippen eines alten Feldes: erst beim zweiten Tippen zurück", async () => {
+  const { browser, page } = await openGame({ init: calm });
+  try {
+    await page.evaluate((L) => { window.__setPar(0, 0); window.__game.startCustom(L); }, SN);
+    await page.waitForTimeout(200);
+    const t = await touch(page);
+    const pts = await centers(page, [0, 1, 2, 3, 7, 6]);
+    await t.down(pts[0]); await t.moveOnly(pts.slice(1)); await t.up();
+    const [p2, p7] = await centers(page, [2, 7]);
+    await t.down(p2); await t.up();
+    assert.deepEqual((await state(page)).path, [0, 1, 2, 3, 7, 6], "erster Tipp: nur Hinweis");
+    assert.match(await page.textContent("#msg"), /Nochmal tippen/);
+    await t.down(p2); await t.up();
+    assert.deepEqual((await state(page)).path, [0, 1, 2], "zweiter Tipp: zurück");
+    // direkt vorheriges Feld: sofort
+    await t.down(pts[3]); await t.moveOnly([p7]); await t.up();
+    const [p3] = await centers(page, [3]);
+    await t.down(p3); await t.up();
+    assert.deepEqual((await state(page)).path, [0, 1, 2, 3]);
+  } finally { await browser.close(); }
+});

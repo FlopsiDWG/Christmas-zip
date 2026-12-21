@@ -50,8 +50,10 @@ test("wp_submit: Level 1–25 und Sterne 1–4 angenommen, sonst abgelehnt", asy
   assert.deepEqual(await sub([{ l: 26, t: 60000, s: 3 }, { l: 3, t: 60000, s: 5 }, { l: 0, t: 60000, s: 1 }]), { accepted: 0, rejected: 3 });
   // Mindestzeit je Gittergröße: 8×8 → 6400 ms
   assert.deepEqual(await sub([{ l: 20, t: 6000, s: 3 }]), { accepted: 0, rejected: 1 });
+  // Rudolphs Nachtflug: genau 1000 ms für Türchen 1–24, nicht fürs Geheimlevel
+  assert.deepEqual(await sub([{ l: 20, t: 1000, s: 4 }, { l: 21, t: 1001, s: 3 }, { l: 25, t: 1000, s: 4 }]), { accepted: 1, rejected: 2 });
   const lb = JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
-  assert.equal(lb.me.stars, 7);
+  assert.equal(lb.me.stars, 11);
 });
 
 test("Umstellung vom alten Stand: alte Level > 25 verschwinden, neue Grenzen gelten", async (t) => {

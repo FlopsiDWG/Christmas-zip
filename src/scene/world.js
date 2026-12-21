@@ -137,6 +137,7 @@ export function buildWorld(scene, opts) {
     });
     tapables.push([loco, () => { st.toot = opts.clock(); opts.toast("🚂 Tschu-tschuuu!"); }]);
     cars.slice(1).forEach((c) => tapables.push([c.g, () => { st.toot = opts.clock(); opts.toast("🚂 Tschu-tschuuu!"); }]));
+    st.parts = cars.map((c) => c.g);
     return st;
   })();
 

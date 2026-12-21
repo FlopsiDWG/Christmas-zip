@@ -1,7 +1,7 @@
 // Geheimnisse im Spiel: Kamin-Sturz, Rudolphs Nachtflug, Geheimlevel, Easter Eggs.
 // Hängt sich über hooks/worldTaps an das Spiel; die Regeln stehen rein in secrets.js.
 import { engine } from "./engine.js";
-import { G, hooks, S, store, toast, toMenu, startLevel, worldTaps, Audio_, renderMenu } from "./game.js";
+import { G, hooks, S, store, toast, toMenu, startLevel, worldTaps, Audio_, renderMenu, queueResult } from "./game.js";
 import { kaminActive, applyKamin, noteWin, flightReady, canStake, applyFlight, STAKES, secretReady } from "./secrets.js";
 import { playFall } from "./mini/fall.js";
 import { playFlight } from "./mini/flight.js";
@@ -55,8 +55,8 @@ worldTaps.push([W.kamin.g, () => {
 
 /* ---------- Rudolphs Nachtflug ---------- */
 const inGame = () => document.getElementById("game").classList.contains("on");
-// Fehler = ungültiger Zug, Rückgängig, Neustart, Tipp (G.errs)
-hooks.onWin.push((door) => { if (door) { noteWin(S, G.errs === 0); store.save(); } });
+// jedes geschaffte Türchen zählt; nach 3 will Rudolph fliegen
+hooks.onWin.push((door) => { if (door) { noteWin(S); store.save(); } });
 let noseOn = false;
 function setNose(on) { noseOn = on; W.rud.ready = on; }
 hooks.onStart.push((door) => setNose(door >= 1 && door <= 24 && G.mode === "normal" && flightReady(S)));
@@ -67,7 +67,7 @@ async function startFlight() {
   const pick = openLayer();
   const bank = (k) => (canStake(S, k) ? "" : " disabled");
   const choice = await card(pick, "🦌 Rudolphs Nachtflug",
-    `Fünf Türchen ohne Fehler – Rudolph will fliegen!<br>Setz Sterne ein:<br><small>1★ → 12 Schornsteine, +1 Türchen<br>2★ → 20 Schornsteine, +1 Türchen, Sterne zurück<br>3★ → 25 mit Eiszapfen, +2 Türchen, Sterne zurück<br>Verloren: Einsatz weg und Ruß-Level.</small>`,
+    `Drei Türchen geschafft – Rudolph will fliegen!<br>Setz Sterne ein:<br><small>1★ → 12 Schornsteine, +1 Türchen<br>2★ → 20 Schornsteine, +1 Türchen, Sterne zurück<br>3★ → 25 mit Eiszapfen, +2 Türchen, Sterne zurück<br>Geschaffte Türchen gibt's mit vollen Sternen und 0:01.<br>Verloren: Einsatz weg und Ruß-Level.</small>`,
     [1, 2, 3].map((k) => ({ label: "★".repeat(k), disabled: !!bank(k) })).concat([{ label: "Lieber nicht", alt: true }]));
   pick.close();
   if (choice === 3) return;
@@ -77,12 +77,14 @@ async function startFlight() {
   Audio_.stopMusic();
   engine.hold = true;
   const r = await playFlight((S.seed ^ Math.imul(door, 104729) ^ stake) >>> 0, stake);
-  const res = applyFlight(S, door, stake, r.won);
+  const res = applyFlight(S, door, stake, r.won, hooks.maxStars);
+  for (const d of res.solved) queueResult(d);
   store.save();
   if (r.won) {
     Audio_.win();
     const back = STAKES[stake].back ? ` Deine ${stake}★ bekommst du zurück.` : "";
-    await card(r.layer, "🌟 Was für ein Flug!", `Türchen ${res.skipped.join(" und ") || door} ${res.skipped.length > 1 ? "gelten" : "gilt"} als übersprungen.${back}`, [{ label: "Zum Kalender" }]);
+    const got = res.solved.map((d) => `Türchen ${d}: ${"★".repeat(S.solved[d].s)} in 0:01`).join("<br>");
+    await card(r.layer, "🌟 Was für ein Flug!", `${got || "Alle Türchen sind schon gelöst."}${back}`, [{ label: "Zum Kalender" }]);
     engine.hold = false; r.end(); toMenu();
   } else {
     Audio_.bump();

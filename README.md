@@ -23,6 +23,8 @@ Ziehe den Weihnachtsmann von **1** bis zur höchsten Zahl, in aufsteigender Reih
   (bis zu 4). Sturm-Türchen sind im Kalender mit 🌨 markiert.
 - **Fünf Brett-Looks**, je Level zufällig: Glanz-Kacheln, Lebkuchen, Papier & Filz, Dorf von oben, Neon.
 - **Neigungs-Parallax:** Handy neigen dreht die Kamera leicht, ohne Sensor über den Finger oder die Maus.
+- Eingabe: Ziehen geht beim Zurückwischen höchstens ein paar Felder zurück; weiter zurück springt man durch zweimaliges
+  Antippen eines alten Feldes (so geht die Spur nicht mehr aus Versehen verloren).
 - Rückgängig, Neustart, Tipp (die nächsten 3 Schritte leuchten), Musik in Dauerschleife und Geräusche (synthetisch, gemeinfreie
   Melodien), Bestzeiten und Fortschritt im Browser.
 - **Geheimnisse:** Im Dorf gibt es Abkürzungen, Glücksspiele mit Einsatz und ein verstecktes 25. Türchen.
