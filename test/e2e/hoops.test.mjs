@@ -1,0 +1,63 @@
+// Browser: Türchen 25 = Basketball-Duell gegen Santa (Wischen = Wurf, Ergebnis → Sterne)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { openGame } from "./helpers.mjs";
+
+const init = (state) => `(() => {
+  if (localStorage.getItem("__seeded")) return;
+  localStorage.clear(); localStorage.setItem("__seeded", "1");
+  localStorage.setItem("weihnachtspfad_v2", ${JSON.stringify(JSON.stringify({ player: { id: "00000000-0000-4000-8000-000000000000", secret: "test", name: "Testwichtel" }, ...state }))});
+})()`;
+const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("weihnachtspfad_v2")));
+const all = (n) => { const s = {}; for (let i = 1; i <= n; i++) s[i] = { t: 1000, s: 2 }; return s; };
+// Rest des Duells mit idealen Würfen durchspielen (direkt über die Simulation)
+const finish = () => {
+  const s = window.__mini.sim;
+  for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? { up: 0.33, side: 0 } : null);
+  return { you: s.you, santa: s.santa, status: s.status };
+};
+
+test("Wisch nach oben wirft; ganzes Duell → Sterne für Türchen 25, Nochmal startet neu", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: all(24), seed: 9, secret: true }) });
+  try {
+    await page.click(".door.secret");
+    await page.click("#mini .card button");
+    // echter Wisch: von unten ein Drittel der Höhe nach oben
+    const { width: W, height: H } = page.viewportSize();
+    await page.mouse.move(W / 2, H * 0.8); await page.mouse.down();
+    await page.mouse.move(W / 2, H * 0.62, { steps: 4 }); await page.mouse.move(W / 2, H * 0.47, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.__mini.sim.shotsYou === 1);
+    assert.equal(await page.evaluate(() => window.__mini.sim.phase !== "aim" || window.__mini.sim.turn === "santa"), true);
+    await page.waitForFunction(() => window.__mini.sim.turn === "santa", null, { timeout: 8000 });
+    const r = await page.evaluate(finish);
+    assert.notEqual(r.status, "run");
+    await page.waitForSelector("#mini .card");
+    assert.match(await page.textContent("#mini .card"), new RegExp(`${r.you}\\s*:\\s*${r.santa}`));
+    const rec = (await save(page)).solved[25];
+    assert.equal(rec.hoop, true);
+    assert.ok(rec.s >= 3, `Sterne ${rec.s}`);
+    assert.equal(rec.t, 60000 - r.you * 1000);
+    assert.equal(await page.evaluate(() => window.__game.pending()), 1, "Ergebnis wartet auf Übertragung");
+    // Nochmal: neues Duell, schlechtes Ergebnis überschreibt die Bestmarke nicht
+    await page.click("#mini .card button:not(.alt)");
+    await page.click("#mini .card button");
+    await page.evaluate(() => { const s = window.__mini.sim; for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? { up: 0.15, side: 0 } : null); });
+    await page.waitForSelector("#mini .card");
+    assert.match(await page.textContent("#mini .card"), /mindestens 3 Körbe/);
+    assert.deepEqual((await save(page)).solved[25], rec);
+    await page.click("#mini .card button.alt");
+    assert.equal(await page.$$eval("#mini", (m) => m.length), 0);
+    assert.match(await page.textContent(".door.secret"), /★/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Altes Rätsel-Ergebnis für Türchen 25 wird übernommen: Sterne bleiben, zählt als 0 Körbe", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: { ...all(24), 25: { t: 30000, s: 4 } }, seed: 9, secret: true }) });
+  try {
+    assert.deepEqual((await save(page)).solved[25], { t: 60000, s: 4, hoop: true });
+    assert.equal(await page.$$eval(".door.secret .st", (d) => d[0].textContent), "★★★★");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

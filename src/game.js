@@ -38,6 +38,8 @@ const S = store.data;
 store.save();
 for (const k of ["skipped", "soot", "kamin"]) if (!S[k] || typeof S[k] !== "object") S[k] = {};
 S.starAdj = S.starAdj | 0; S.streak = S.streak | 0;
+// Türchen 25 war früher ein Rätsel, jetzt das Basketball-Duell: Sterne bleiben, die alte Zeit zählt als 0 Körbe
+if (S.solved[25] && !S.solved[25].hoop) { S.solved[25] = { t: 60000, s: S.solved[25].s, hoop: true }; store.save(); }
 // Übersprungene Türchen (Kamin/Nachtflug) zählen fürs Freischalten
 function isUnlocked(i) { return i === SECRET ? S.secret : (i <= doneMax(S) + 2 || !!S.solved[i] || !!S.skipped[i]); }
 function totalStars() { return starBank(S); }
@@ -229,7 +231,7 @@ function renderMenu() {
     const sv = S.solved[i], un = isUnlocked(i), sk = !sv && S.skipped[i];
     const max = hooks.maxStars(i);
     d.className = "door" + (sv ? " solved" : "") + (un ? "" : " locked") + (i === cur && !sv ? " cur" : "") + (i === SECRET ? " secret" : "") + (sk ? " skipped" : "") + (isSoot(S, i) ? " soot" : "") + (hooks.doorClass(i) || "");
-    d.innerHTML = `${i === SECRET ? "★" : i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(Math.max(0, max - sv.s))}</span>` : sk ? `<span class="st">⏭</span>` : ""}`;
+    d.innerHTML = `${i === SECRET ? "🏀" : i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(Math.max(0, max - sv.s))}</span>` : sk ? `<span class="st">⏭</span>` : ""}`;
     d.setAttribute("aria-label", `Türchen ${i}${sv ? ", gelöst" : sk ? ", übersprungen" : un ? "" : ", gesperrt"}`);
     d.onclick = () => { if (un) { Audio_.ensure(); play(i); } else shakeEl(d); };
     cal.appendChild(d);
@@ -248,6 +250,7 @@ export const G = { door: 0, L: null, B: null, board: null, path: [], hist: [], t
 // Erweiterungen (Sturm, Kamin, Nachtflug …) hängen sich hier ein
 export const hooks = {
   maxStars: () => 3, doorClass: () => "", onStart: [], onWin: [], onStep: [], onRender: [], onMenu: [], onSanta: [], starBonus: () => 0, subText: () => "",
+  secretGame: null, // Türchen 25: Basketball-Duell statt Rätsel (extras.js)
 };
 
 function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
@@ -298,6 +301,7 @@ export function playLevel(door, L, mode = "normal") {
 }
 export function startLevel(i) {
   i = Math.max(1, Math.min(SECRET, i));
+  if (i === SECRET && hooks.secretGame) { hooks.secretGame(); return; }
   if (isSoot(S, i)) playLevel(i, DATA.soot[i - 1], "soot");
   else playLevel(i, levelOf(i));
 }

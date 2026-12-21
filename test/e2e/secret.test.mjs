@@ -23,7 +23,7 @@ const tapAt = (page, which, times) => page.evaluate(([w, k]) => {
   }
 }, [which, times]);
 
-test("Alle 24 gelöst → Baumstern pulsiert; 3× tippen öffnet Türchen 25", async () => {
+test("Alle 24 gelöst → Baumstern pulsiert; 3× tippen öffnet Türchen 25 (Basketball-Duell)", async () => {
   const { browser, page, errors } = await openGame({ init: init({ solved: all(24), seed: 5 }) });
   try {
     assert.equal(await page.$$eval(".door", (d) => d.length), 24);
@@ -37,8 +37,10 @@ test("Alle 24 gelöst → Baumstern pulsiert; 3× tippen öffnet Türchen 25", a
     assert.equal(await page.evaluate(() => window.__game.treePulse()), false);
     await page.click("#bBack");
     assert.equal(await page.$$eval(".door.secret", (d) => d.length), 1);
+    assert.equal((await page.textContent(".door.secret")).trim(), "🏀");
     await page.click(".door.secret");
-    assert.match(await page.textContent("#gTitle"), /Geheimlevel/);
+    await page.waitForSelector("#mini .card");
+    assert.match(await page.textContent("#mini .card h2"), /Korbwurf gegen Santa/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

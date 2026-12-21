@@ -50,7 +50,7 @@ test("wp_submit: Level 1–25 und Sterne 1–4 angenommen, sonst abgelehnt", asy
   assert.deepEqual(await sub([{ l: 26, t: 60000, s: 3 }, { l: 3, t: 60000, s: 5 }, { l: 0, t: 60000, s: 1 }]), { accepted: 0, rejected: 3 });
   // Mindestzeit je Gittergröße: 8×8 → 6400 ms
   assert.deepEqual(await sub([{ l: 20, t: 6000, s: 3 }]), { accepted: 0, rejected: 1 });
-  // Rudolphs Nachtflug: genau 1000 ms für Türchen 1–24, nicht fürs Geheimlevel
+  // Rudolphs Nachtflug: genau 1000 ms für Türchen 1–24, nicht fürs Geheimlevel (Basketball)
   assert.deepEqual(await sub([{ l: 20, t: 1000, s: 4 }, { l: 21, t: 1001, s: 3 }, { l: 25, t: 1000, s: 4 }]), { accepted: 1, rejected: 2 });
   const lb = JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
   assert.equal(lb.me.stars, 11);
@@ -63,6 +63,23 @@ test("Umstellung vom alten Stand: alte Level > 25 verschwinden, neue Grenzen gel
   await assert.rejects(db.query("insert into wp_scores values ('00000000-0000-0000-0000-000000000001', 30, 99999, 3, now())"));
   await db.query("insert into wp_scores values ('00000000-0000-0000-0000-000000000001', 25, 99999, 4, now())");
   await db.query(SQL); // erneut ausführen bleibt gefahrlos
+  // altes Rätsel-Ergebnis im Geheimlevel → 0 Körbe, Sterne bleiben
+  const r25 = await db.query("select best_ms, stars from wp_scores where player_id = '00000000-0000-0000-0000-000000000001' and level = 25");
+  assert.deepEqual(r25.rows[0], { best_ms: 60000, stars: 4 });
+});
+
+test("Geheimlevel 25 = Basketball-Duell: nur 60000 − 1000·Körbe, zählt nicht zur Gesamtzeit; erneutes Ausführen behält Ergebnisse", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Korbjäger"]));
+  const sub = (scores) => call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, reg.secret, JSON.stringify(scores)]).then(JSON.parse);
+  assert.deepEqual(await sub([{ l: 25, t: 30000, s: 4 }, { l: 25, t: 49000, s: 4 }, { l: 25, t: 61000, s: 1 }, { l: 25, t: 52500, s: 3 }]), { accepted: 0, rejected: 4 });
+  assert.deepEqual(await sub([{ l: 25, t: 54000, s: 2 }, { l: 1, t: 5000, s: 3 }]), { accepted: 2, rejected: 0 });
+  assert.deepEqual(await sub([{ l: 25, t: 51000, s: 4 }]), { accepted: 1, rejected: 0 });
+  const lb = JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
+  assert.equal(lb.me.ms, 5000, "nur Türchen 1–24 zählen zur Zeit"); assert.equal(lb.me.stars, 7); assert.equal(lb.me.secret, true);
+  await db.query(SQL);
+  const { rows } = await db.query("select best_ms from wp_scores where player_id = $1 and level = 25", [reg.id]);
+  assert.equal(rows[0].best_ms, 51000);
 });
 
 test("Wiederherstellung: Code holen, mit Name + Code zurück, alte Anmeldung bleibt gültig", async (t) => {
@@ -103,14 +120,15 @@ test("Santa Claus: schnellster Weg, knapp schlagbar, nicht anmeld- oder löschba
   const board = async () => JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
   // gleich gut wie Santa (gleiche Zeiten, 3 Sterne): gleicher Platz 1, Santa wird zuerst gelistet
   const FLY = [4, 5, 9, 10, 14, 15, 19, 20, 24], N = (l) => (l <= 2 ? 5 : l <= 8 ? 6 : l <= 16 ? 7 : 8);
-  const santaMs = (l) => (FLY.includes(l) ? 1000 : N(l) * N(l) * 120);
-  const total = Array.from({ length: 25 }, (_, i) => santaMs(i + 1)).reduce((a, b) => a + b, 0);
+  // Türchen 25: Basketball-Duell, Santa wirft 8 von 10 → 60000 − 8000 ms (zählt nicht zur Gesamtzeit)
+  const santaMs = (l) => (l === 25 ? 52000 : FLY.includes(l) ? 1000 : N(l) * N(l) * 120);
+  const total = Array.from({ length: 24 }, (_, i) => santaMs(i + 1)).reduce((a, b) => a + b, 0);
   await sub(Array.from({ length: 25 }, (_, i) => ({ l: i + 1, t: santaMs(i + 1), s: 3 })));
   let lb = await board();
   const s = lb.top[0];
   assert.equal(s.name, "Santa Claus"); assert.equal(s.npc, true); assert.equal(s.rank, 1);
   assert.equal(s.solved, 25); assert.equal(s.fly, 9); assert.equal(s.secret, true);
-  assert.equal(s.ms, total); assert.equal(total, 101880); assert.equal(s.stars, 75);
+  assert.equal(s.ms, total); assert.equal(total, 94200); assert.equal(s.stars, 75);
   assert.equal(lb.me.rank, 1); assert.equal(lb.top[1].me, true); assert.equal(lb.top[1].npc, false);
   assert.equal(lb.me.fly, 9); assert.equal(lb.me.secret, true); assert.equal(lb.me.ms, total);
   // Türchen 1 ist nicht flugfähig: Santa braucht 5×5 · 120 ms = 3 s

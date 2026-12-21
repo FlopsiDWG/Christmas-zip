@@ -3,7 +3,8 @@
 Ein Adventskalender als Pfad-Puzzle fürs Handy: **24 Türchen** und ein **Geheimlevel**, gespielt auf einem
 schräg liegenden 3D-Spielbrett mitten in einem lebendigen Comic-Winterdorf.
 Ziehe den Weihnachtsmann von **1** bis zur höchsten Zahl, in aufsteigender Reihenfolge, und besuche dabei
-**jedes Feld genau einmal**. Jedes Level hat genau eine Lösung.
+**jedes Feld genau einmal**. Jedes Level hat genau eine Lösung. Auf jedem freien Feld liegt ein 🎁, und das Ziel ★
+bleibt mit einem Schloss zu, bis alle Geschenke eingesammelt sind. So sieht man sofort, dass der kürzeste Weg nicht reicht.
 
 **Spielen:** `index.html` öffnen. Die Datei enthält alles (three.js, Spiel, Leveldaten) und lädt nichts nach.
 
@@ -61,14 +62,15 @@ Bitte niemandem raten, die Websitedaten zu löschen: Dabei geht der Spielstand v
 
 So funktioniert sie:
 - Spieler tragen sich mit einem Spitznamen ein. Der bisherige Fortschritt auf dem Gerät wird übernommen.
-- Gewertet wird nach Sternen, dann nach gelösten Türchen, dann nach Gesamtzeit. Dazu gibt es Bestzeiten je Türchen.
+- Gewertet wird nach Sternen, dann nach gelösten Türchen, dann nach Gesamtzeit (nur Türchen 1–24). Dazu gibt es Bestzeiten je Türchen.
   Übersprungene Türchen zählen nicht.
 - Die Rangliste zeigt Sterne, Türchen und Gesamtzeit. Kleine Symbole ohne Erklärung machen neugierig:
   🦌 = mindestens ein Türchen per Rudolphs Nachtflug, ✨ = Geheimlevel gelöst.
 - **Santa Claus** ist ein fiktiver Spieler mit dem schnellsten Weg, den die Regeln erlauben: Rudolphs Nachtflug erst
   nach 3 selbst gelösten Türchen, dann 2 Türchen mit 0:01 (geflogen: 4, 5, 9, 10, 14, 15, 19, 20, 24), alle anderen
-  in Rekordzeit (0,12 s pro Feld), zusammen 1:41. Er hat nur 3 Sterne je Türchen (75 ★) und ist knapp schlagbar: Wer
-  alles schafft und dazu Sturm-Bonussterne holt, zieht vorbei. Bei Gleichstand wird Santa zuerst gelistet, auch in den
+  in Rekordzeit (0,12 s pro Feld), zusammen 1:34. Im versteckten 25. Türchen, einem Basketball-Duell, trifft er 8 von 10.
+  Er hat nur 3 Sterne je Türchen (75 ★) und ist knapp schlagbar: Wer alles schafft und dazu Sturm-Bonussterne holt oder
+  Santa im Duell schlägt, zieht vorbei. Bei Gleichstand wird Santa zuerst gelistet, auch in den
   Türchen-Bestenlisten. Niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.
 - Ohne Verbindung werden Ergebnisse zwischengespeichert und später nachgereicht.
 - **Konto zurückholen:** In der Rangliste steht ein Code (z. B. `ABCD-EFGH-JKLM`). Mit Spitzname und Code holt man das
@@ -114,4 +116,5 @@ npm test           # Regeln, Generator, Verifikation, Mini-Spiele, Browser-Tests
 | 17–24 | 8×8 | dazu Brücke |
 | Geheimlevel | 8×8 | alles, immer im Schneesturm |
 
-Alle 24 Türchen, das Geheimlevel und die 25 Ruß-Varianten sind eindeutig und gültig.
+Alle 24 Türchen, das Geheimlevel und die 25 Ruß-Varianten sind eindeutig und gültig. Das versteckte 25. Türchen
+spielt inzwischen ein Basketball-Duell (`src/mini/hoops.js`); das 8×8-Geheimlevel bleibt in den Daten.
