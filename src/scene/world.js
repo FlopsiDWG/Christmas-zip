@@ -1,7 +1,7 @@
 // Die Comic-Welt rund um das Brett (Dorf, Zug, Teich, Schlitten, Himmel) – aus dem Prototyp
 import * as THREE from "three";
-import { ctx, addAnim, grad, toon, hullGeo, hullMat, hulls, part, G, grp, glow, glowTex } from "./toon.js";
-import { tree, triGeo, smoke, house, rudolph, snowman, elf, gift } from "./figures.js";
+import { ctx, addAnim, grad, toon, hullGeo, hullMat, hulls, part, G, grp, glow, glowTex, bubbleTex } from "./toon.js";
+import { tree, triGeo, smoke, house, rudolph, snowman, elf, gift, runElf } from "./figures.js";
 
 // Brett-Maße in Welt-Einheiten: Spielfläche immer 8 Einheiten breit (kleinere Gitter haben größere Felder)
 export const BOARD = { size: 8, margin: 0.26, TRAY: 0.18 };
@@ -290,6 +290,42 @@ export function buildWorld(scene, opts) {
   }
   const rud = rudolph(3.25, 0, NZ - 0.15, 1.1);
   rud.root.rotation.y = 0.5;
+  // Will Rudolph fliegen, büxt er aus: er galoppiert vor dem Brett hin und her, ein Wichtel rennt ihm rufend hinterher.
+  {
+    const home = { x: 3.25, z: NZ - 0.15, ry: 0.5 }, X0 = -1.7, X1 = 3.0, SP = 1.7;
+    const chaser = runElf(home.x + 1.2, NZ + 0.1, 1.7);
+    chaser.root.rotation.x = -0.42;
+    let rx = home.x, dir = -1, ex = home.x + 1.4, shoutT = 0;
+    const SHOUTS = ["Halt, Rudolph!", "Bleib stehen!", "Rudolph!!", "STOPP!"];
+    let shoutIx = 0; const shoutTex = [chaser.bub.material.map];
+    addAnim((t, dt = 1 / 60) => {
+      dt = Math.min(dt, 0.05);
+      if (rud.ready) {
+        rx += dir * SP * dt;
+        if (rx < X0) { rx = X0; dir = 1; } else if (rx > X1) { rx = X1; dir = -1; }
+        rud.root.position.set(rx, 0, home.z + Math.sin(t * 2.2) * 0.12);
+        rud.root.rotation.y = dir > 0 ? 0.25 : Math.PI - 0.25;
+        // der Wichtel bleibt ein Stück hinter Rudolph und holt nie ganz auf
+        const tx = rx - dir * 1.3; ex += Math.sign(tx - ex) * Math.min(Math.abs(tx - ex), SP * 0.95 * dt);
+        chaser.root.visible = true;
+        chaser.root.position.set(ex, Math.abs(Math.sin(t * 14)) * 0.08, NZ + 0.15);
+        chaser.root.rotation.y = tx > ex ? 0.6 : -0.6;
+        chaser.legs.forEach((l, i) => (l.rotation.x = Math.sin(t * 14 + i * Math.PI) * 0.8));
+        chaser.arms.forEach((a, i) => (a.rotation.z = (i ? -1 : 1) * (2.4 + Math.sin(t * 9 + i) * 0.4))); // Arme wedeln über dem Kopf
+        // laut rufen: Blase 2,2 s an, 0,8 s aus, mit wechselndem Ruf
+        shoutT += dt;
+        if (shoutT > 3) { shoutT = 0; shoutIx = (shoutIx + 1) % SHOUTS.length; chaser.bub.material.map = shoutTex[shoutIx] || (shoutTex[shoutIx] = bubbleTex(SHOUTS[shoutIx])); }
+        chaser.bub.visible = shoutT < 2.2;
+        chaser.bub.position.x += ((ex > 0.6 ? -0.62 : 0.62) - chaser.bub.position.x) * Math.min(1, dt * 3); // zur Bildmitte hin, nie abgeschnitten
+        chaser.bub.scale.x = (3 / 1.7) * (1 + 0.06 * Math.sin(t * 18)); // zittert vor Aufregung
+      } else {
+        rx = home.x; dir = -1; ex = home.x + 1.4; shoutT = 0;
+        rud.root.position.set(home.x, 0, home.z); rud.root.rotation.y = home.ry;
+        chaser.root.visible = false;
+      }
+    });
+    rud.chaser = chaser;
+  }
   const sno = snowman(-0.4, 0, NZ + 0.75, 1.05);
   const gifts = [gift(-1.2, 0, NZ + 1.4, 0.6, "#d62839", "#ffffff"), gift(0.55, 0, NZ + 1.2, 0.52, "#2f8a5a", "#ff5a6e"), gift(0.95, 0, NZ + 1.55, 0.42, "#c08bff", "#ffe14d")];
   for (const o of [rud.root, sno.root, ...gifts.map((g) => g.root)]) o.rotation.x = -0.42;

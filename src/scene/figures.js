@@ -244,20 +244,22 @@ export function rudolph(x, y, z, s) {
     part(G.cyl, horn, { p: [-0.07, 0.2, ez * 0.04], r: [ez * 0.3, 0, 0.9], s: [0.02, 0.16, 0.02], to: a });
     part(G.cyl, horn, { p: [0.05, 0.26, ez * 0.05], r: [ez * 0.3, 0, -0.9], s: [0.02, 0.12, 0.02], to: a });
   }
-  const st = { root, taps: 0, flare: -9 };
-  addAnim((t) => {
+  const st = { root, taps: 0, flare: -9, grow: 0 };
+  addAnim((t, dt = 1 / 60) => {
     const ft = t - st.flare;
-    // ruhig glühen; bereit für den Nachtflug: schnelles Blinken
-    const blink = st.ready ? ((t * 3) % 1 < 0.5 ? 2.4 : 0.25) : 0.8 + 0.1 * Math.sin(t * 2);
+    // ruhig glühen; bereit für den Nachtflug: größer, hüpft ständig, Nase blinkt kräftig und strahlt weit
+    st.grow += ((st.ready ? 1 : 0) - st.grow) * Math.min(1, dt * 4);
+    root.scale.setScalar(s * (1 + 0.3 * st.grow));
+    const blink = st.ready ? ((t * 3) % 1 < 0.5 ? 3.6 : 0.6) : 0.8 + 0.1 * Math.sin(t * 2);
     const f = ft < 1.5 ? 3.2 - ft * 1.3 : blink;
-    ng.scale.setScalar(0.55 + 0.45 * f); ng.material.opacity = Math.min(1, 0.35 + 0.5 * f);
+    ng.scale.setScalar((0.55 + 0.45 * f) * (1 + 0.35 * st.grow)); ng.material.opacity = Math.min(1, 0.35 + 0.5 * f);
     nose.material.emissiveIntensity = 0.6 + 0.6 * f;
     head.rotation.z = Math.sin(t * 1.6) * 0.12 - 0.05; head.rotation.y = Math.sin(t * 0.8) * 0.3;
     tail.rotation.z = Math.sin(t * 14) * 0.5;
     ears[0].rotation.x = (t % 4) < 0.25 ? Math.sin(t * 60) * 0.5 : 0;
     ears[1].rotation.x = ((t + 1.7) % 5) < 0.25 ? Math.sin(t * 60) * 0.5 : 0;
     body.scale.y = 1 + Math.sin(t * 2.4) * 0.02;
-    const hc = t % 8; // kleiner Hüpfer ab und zu
+    const hc = st.ready ? (t % 1.1) * (0.5 / 0.55) : t % 8; // kleiner Hüpfer ab und zu, bereit: ständig
     if (hc < 0.5 || ft < 0.6) {
       const k = ft < 0.6 ? ft / 0.6 : hc / 0.5;
       hop.position.y = Math.sin(k * Math.PI) * 0.3;
@@ -330,6 +332,38 @@ export function elf(houseSt, s) {
   houseSt.body.add(ball); ball.visible = false;
   const poof = glow("#ffffff", 0.5, houseSt.body, [0, 0, 0.1], 0);
   return { root, body, head, hat, arm, ball, poof };
+}
+
+// ---------- Wichtel am Boden, der Rudolph hinterherrennt ----------
+export function runElf(x, z, s) {
+  const root = grp(ctx.scene, [x, 0, z]); root.scale.setScalar(s);
+  const body = grp(root, [0, 0.16, 0]);
+  part(G.sph, "#2f9a4c", { p: [0, 0.22, 0], s: [0.16, 0.2, 0.14], to: body });
+  part(G.cyl, "#d62839", { p: [0, 0.17, 0], s: [0.165, 0.04, 0.145], to: body });
+  const legs = [];
+  for (const lx of [-0.07, 0.07]) {
+    const l = grp(body, [lx, 0.06, 0]);
+    part(G.cyl, "#d62839", { p: [0, -0.1, 0], s: [0.04, 0.16, 0.04], to: l });
+    part(G.sph, "#2b1a12", { p: [0, -0.19, 0.03], s: [0.05, 0.035, 0.08], to: l });
+    legs.push(l);
+  }
+  const head = grp(body, [0, 0.5, 0]);
+  part(G.sph, "#f2c1a0", { s: 0.13, to: head });
+  for (const ex of [-1, 1]) part(G.cone, "#f2c1a0", { p: [ex * 0.14, 0.02, 0], r: [0, 0, -ex * 1.2], s: [0.03, 0.12, 0.03], to: head });
+  for (const ex of [-0.045, 0.045]) part(G.sph, "#151515", { p: [ex, 0.02, 0.12], s: 0.02, to: head, outline: false });
+  part(G.sph, "#7a1020", { p: [0, -0.05, 0.12], s: [0.04, 0.035, 0.02], to: head, outline: false }); // rufender Mund
+  const hat = grp(head, [0, 0.09, 0]);
+  part(G.cone, "#2f9a4c", { p: [0, 0.14, 0], r: [0, 0, 0.3], s: [0.13, 0.3, 0.13], to: hat });
+  part(G.sph, "#ffd34d", { p: [-0.09, 0.28, 0], s: 0.04, to: hat });
+  const arms = [];
+  for (const ax of [-1, 1]) {
+    const a = grp(body, [ax * 0.15, 0.3, 0]);
+    part(G.sph, "#2f9a4c", { p: [ax * 0.03, 0.08, 0], s: [0.04, 0.1, 0.04], to: a });
+    arms.push(a);
+  }
+  const bub = bubbleSprite("Halt, Rudolph!", 3 / s); bub.position.set(0.25, 1.35, 0); root.add(bub);
+  root.visible = false;
+  return { root, body, legs, arms, head, bub };
 }
 
 // ---------- Geschenke ----------
