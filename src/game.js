@@ -614,16 +614,33 @@ function li(cls, cells) {
   for (const [c, t, html] of cells) { const sp = document.createElement("span"); sp.className = c; if (html) sp.innerHTML = html; else sp.textContent = t; el.appendChild(sp); }
   return el;
 }
+// Gesamtzeit: m:ss, ab einer Stunde h:mm:ss
+function fmtTotal(ms) {
+  const s = Math.floor((ms || 0) / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
+}
+// Zeile der Gesamtrangliste. 🦌 = Türchen per Nachtflug, ✨ = Geheimlevel – bewusst ohne Erklärung.
+function rankRow(r, cls) {
+  const el = li([cls, r.npc ? "npc" : ""].filter(Boolean).join(" "), [["rk", r.rank]]);
+  const nm = document.createElement("span"); nm.className = "nm";
+  const n = document.createElement("span"); n.className = "n"; n.textContent = (r.npc ? "🎅 " : "") + r.name; nm.appendChild(n);
+  const marks = (r.fly ? "🦌" : "") + (r.secret ? "✨" : "");
+  if (marks) { const m = document.createElement("span"); m.className = "mk"; m.textContent = marks; nm.appendChild(m); }
+  const sc = document.createElement("span"); sc.className = "sc";
+  sc.innerHTML = `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Türchen<small>⏱ ${fmtTotal(r.ms)}</small>`;
+  el.append(nm, sc);
+  return el;
+}
 async function loadRanking() {
   const list = $("rList"); list.innerHTML = ""; $("rMsg").textContent = "Rangliste wird geladen …";
   try {
     const d = await Net.rpc("wp_leaderboard", { p_limit: 50, p_id: S.player ? S.player.id : null });
-    $("rSub").textContent = `${d.players} Spieler · meiste Sterne`;
+    $("rSub").textContent = `${d.players} Spieler · Sterne, Türchen, Zeit`;
     if (!d.top.length) { $("rMsg").textContent = "Noch niemand eingetragen – sei die oder der Erste!"; return; }
-    for (const r of d.top) list.appendChild(li(r.me ? "me" : "", [["rk", r.rank], ["nm", r.name], ["sc", "", `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Türchen`]]));
+    for (const r of d.top) list.appendChild(rankRow(r, r.me ? "me" : ""));
     if (d.me && !d.top.some((r) => r.me)) {
       list.appendChild(li("gap", [["", "⋯"]]));
-      list.appendChild(li("me", [["rk", d.me.rank], ["nm", d.me.name], ["sc", "", `<b>★ ${d.me.stars | 0}</b> · ${d.me.solved | 0} Türchen`]]));
+      list.appendChild(rankRow(d.me, "me"));
     }
     $("rMsg").textContent = "";
   } catch (e) { $("rMsg").textContent = errText(e); }
