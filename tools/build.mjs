@@ -4,6 +4,7 @@
 //   node tools/build.mjs [--out datei.html]
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 
@@ -33,10 +34,15 @@ const bundle = buildSync({
 
 const out = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : path.join(root, "index.html");
 const tpl = fs.readFileSync(path.join(root, "src", "game.html"), "utf8");
-for (const ph of ['"__LEVELS__"', '"__LB_CONFIG__"', "/*__BUNDLE__*/"]) if (!tpl.includes(ph)) throw new Error(`Platzhalter ${ph} fehlt in src/game.html`);
-const html = tpl
+for (const ph of ['"__LEVELS__"', '"__LB_CONFIG__"', '"__VERSION__"', "/*__BUNDLE__*/"]) if (!tpl.includes(ph)) throw new Error(`Platzhalter ${ph} fehlt in src/game.html`);
+const body = tpl
   .replace('"__LEVELS__"', () => JSON.stringify(LEVELS))
   .replace('"__LB_CONFIG__"', () => JSON.stringify({ url: lb.url.replace(/\/+$/, ""), key: lb.key }).replace(/</g, "\\u003c"))
   .replace("/*__BUNDLE__*/", () => bundle);
+// Version = Hash des Inhalts: gleicher Stand ergibt dieselbe Version, jede Änderung eine neue.
+// version.json liegt neben index.html; das Spiel vergleicht beide und zeigt sonst den Update-Hinweis.
+const version = createHash("sha256").update(body).digest("hex").slice(0, 12);
+const html = body.replace('"__VERSION__"', () => JSON.stringify(version));
 fs.writeFileSync(out, html);
-console.log(`25 Level eingebettet -> ${path.relative(root, out) || out} (${(html.length / 1024).toFixed(0)} KB), Rangliste: ${lb.url ? lb.url : "aus"}`);
+fs.writeFileSync(path.join(path.dirname(out), "version.json"), JSON.stringify({ v: version }) + "\n");
+console.log(`25 Level eingebettet -> ${path.relative(root, out) || out} (${(html.length / 1024).toFixed(0)} KB), Version ${version}, Rangliste: ${lb.url ? lb.url : "aus"}`);

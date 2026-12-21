@@ -2,3 +2,4 @@
 import "./engine.js";
 import "./game.js";
 import "./extras.js";
+import "./update.js";

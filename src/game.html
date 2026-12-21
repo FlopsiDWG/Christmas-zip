@@ -107,6 +107,11 @@ header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);col
 .wrank .lnk{color:var(--red);font-size:14px;padding:4px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);z-index:70;background:#fff;color:var(--ink);padding:10px 16px;border-radius:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+/* Update-Hinweis */
+#update{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);z-index:65;display:none;align-items:center;gap:8px;background:#fff;color:var(--ink);padding:6px 4px 6px 14px;border-radius:16px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:94vw;white-space:nowrap}
+#update.on{display:flex}
+#update .btn{min-height:40px;padding:6px 14px;margin:0;box-shadow:0 3px 0 #151515}
+#update .ux{background:none;border:0;font-size:18px;color:#6a7090;padding:6px;cursor:pointer}
 /* Gewonnen-Dialog */
 .overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(4,8,20,.55);padding:20px}
 .overlay.on{display:flex}
@@ -202,7 +207,7 @@ header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);col
 </div>
 
 <script>
-window.WP = { LEVELS: "__LEVELS__", LB: "__LB_CONFIG__" };
+window.WP = { LEVELS: "__LEVELS__", LB: "__LB_CONFIG__", VERSION: "__VERSION__" };
 </script>
 <script>/*__BUNDLE__*/</script>
 </body>

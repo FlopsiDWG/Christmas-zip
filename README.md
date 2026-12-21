@@ -35,6 +35,13 @@ Ziehe den Weihnachtsmann von **1** bis zur höchsten Zahl, in aufsteigender Reih
 3. Nach etwa einer Minute läuft das Spiel unter `https://<benutzername>.github.io/<repo>/`. Den Link teilen
    (oder im Spiel auf **Einladen** tippen).
 
+### Updates
+`npm run build` schreibt neben `index.html` auch `version.json` (Hash des Inhalts). Beides committen und pushen.
+Spieler müssen nichts löschen: Das Spiel fragt beim Start, beim Zurückkehren in den Tab und alle 30 Minuten
+`version.json` ab. Gibt es eine neuere Version, erscheint im Menü oder nach einem gewonnenen Level
+„🎁 Neue Version verfügbar – Neu laden“, nie mitten im Rätsel. Fortschritt und Konto bleiben beim Neuladen erhalten.
+Bitte niemandem raten, die Websitedaten zu löschen: Dabei geht der Spielstand verloren.
+
 ## Globale Rangliste (Supabase, optional)
 1. Kostenloses Projekt auf [supabase.com](https://supabase.com) anlegen.
 2. Im Dashboard unter *SQL Editor* den kompletten Inhalt von [`supabase/schema.sql`](supabase/schema.sql) ausführen.
@@ -78,6 +85,7 @@ npm test           # Regeln, Generator, Verifikation, Mini-Spiele, Browser-Tests
 | `src/game.js`, `src/extras.js` | Spielablauf, Eingabe, Kalender, Rangliste; Geheimnisse und Easter Eggs |
 | `src/mini/` | Mini-Spiele: reine Simulation (`*sim.js`) plus Zeichnung auf 2D-Canvas |
 | `src/game.html` | Seitenvorlage (HUD, Menü, Dialoge) |
+| `src/update.js` | Update-Hinweis: vergleicht die eingebaute Version mit `version.json` |
 | `tools/gen-levels.mjs` | Generator: Hamiltonpfad mit Tunnel/Brücke, Elemente, Zahlen bis eindeutig, dann minimiert; je Level eine schwerere Ruß-Variante |
 | `tools/verify.mjs` | unabhängiger Löser: prüft Eindeutigkeit und Lösung aller 50 Level |
 | `tools/leaderboard-test.mjs` | Ende-zu-Ende-Test der Rangliste gegen lokales PostgreSQL (`PGURL=… node tools/leaderboard-test.mjs`) |
