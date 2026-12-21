@@ -48,9 +48,11 @@ alter table public.wp_scores add constraint wp_scores_level_check check (level b
 alter table public.wp_scores add constraint wp_scores_stars_check check (stars between 1 and 4);
 create index if not exists wp_scores_level_ms on public.wp_scores (level, best_ms);
 
--- Santa Claus: fiktiver Spieler mit dem schnellstmöglichen Weg, aber knapp schlagbar.
--- Türchen 1–24 per Rudolphs Nachtflug (1000 ms), Geheimlevel in der Mindestzeit (8×8 → 6400 ms).
--- Sterne: überall 3 (75 ★), ohne Sturm-Bonus. Wer alles schafft und Sturm-Sterne holt, überholt ihn.
+-- Santa Claus: fiktiver Spieler mit dem schnellsten Weg, den die Spielregeln erlauben, aber knapp schlagbar.
+-- Rudolphs Nachtflug gibt es erst nach 3 selbst gelösten Türchen in Folge und er löst höchstens die nächsten 2
+-- (0:01). Bester Weg: 3 lösen, 2 fliegen, … → geflogen: 4, 5, 9, 10, 14, 15, 19, 20, 24 (1000 ms).
+-- Alle anderen Türchen und das Geheimlevel in Rekordzeit: 120 ms pro Feld (n² · 120 ms, etwas schneller als die
+-- besten echten Spieler). Sterne: überall 3 (75 ★), ohne Sturm-Bonus. Wer alles schafft und Sturm-Sterne holt, überholt ihn.
 -- Ohne Geheimnis und Code: niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.
 alter table public.wp_players add column if not exists npc boolean not null default false;
 -- Heißt schon ein echter Spieler so, bekommt Santa einen Ausweichnamen (der echte Spieler bleibt unberührt).
@@ -64,7 +66,8 @@ begin
 end $$;
 insert into public.wp_scores (player_id, level, best_ms, stars)
   select '5a47a000-c1a0-4500-8000-000000002412', l,
-         case when l = 25 then 6400 else 1000 end,
+         case when l in (4, 5, 9, 10, 14, 15, 19, 20, 24) then 1000
+              else (case when l <= 2 then 5 when l <= 8 then 6 when l <= 16 then 7 else 8 end) ^ 2 * 120 end,
          3
   from generate_series(1, 25) l
   on conflict (player_id, level) do update set best_ms = excluded.best_ms, stars = excluded.stars;

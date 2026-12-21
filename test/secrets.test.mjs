@@ -103,3 +103,19 @@ test("Geheimlevel: alle 24 gelöst, Übersprungenes zählt nicht", () => {
   S.solved[24] = { s: 1, t: 1 };
   assert.equal(secretReady(S), true);
 });
+
+test("Santa Claus in der Rangliste fliegt genau die Türchen, die der schnellste Weg erlaubt", async () => {
+  const { readFileSync } = await import("node:fs");
+  // bester Weg: jedes Türchen selbst lösen, sobald Rudolph bereit ist, mit 3★ fliegen (2 Türchen)
+  const S = fresh(), flown = [];
+  for (let d = 1; d <= 24; d++) {
+    if (S.solved[d]) continue;
+    if (flightReady(S)) { S.starAdj += 3; flown.push(...applyFlight(S, d, 3, true).solved); continue; }
+    S.solved[d] = { t: 5000, s: 3 }; noteWin(S);
+  }
+  assert.deepEqual(flown, [4, 5, 9, 10, 14, 15, 19, 20, 24]);
+  const sql = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
+  const m = sql.match(/case when l in \(([\d, ]+)\) then 1000/);
+  assert.ok(m, "Santa-Flugtürchen im Schema gefunden");
+  assert.deepEqual(m[1].split(",").map(Number), flown);
+});

@@ -101,15 +101,21 @@ test("Santa Claus: schnellster Weg, knapp schlagbar, nicht anmeld- oder löschba
   const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Elfe"]));
   const sub = (scores) => call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, reg.secret, JSON.stringify(scores)]);
   const board = async () => JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
-  // gleich gut wie Santa (alles per Flug, 3 Sterne): gleicher Platz 1, Santa wird zuerst gelistet
-  await sub(Array.from({ length: 24 }, (_, i) => ({ l: i + 1, t: 1000, s: 3 })).concat([{ l: 25, t: 6400, s: 3 }]));
+  // gleich gut wie Santa (gleiche Zeiten, 3 Sterne): gleicher Platz 1, Santa wird zuerst gelistet
+  const FLY = [4, 5, 9, 10, 14, 15, 19, 20, 24], N = (l) => (l <= 2 ? 5 : l <= 8 ? 6 : l <= 16 ? 7 : 8);
+  const santaMs = (l) => (FLY.includes(l) ? 1000 : N(l) * N(l) * 120);
+  const total = Array.from({ length: 25 }, (_, i) => santaMs(i + 1)).reduce((a, b) => a + b, 0);
+  await sub(Array.from({ length: 25 }, (_, i) => ({ l: i + 1, t: santaMs(i + 1), s: 3 })));
   let lb = await board();
   const s = lb.top[0];
   assert.equal(s.name, "Santa Claus"); assert.equal(s.npc, true); assert.equal(s.rank, 1);
-  assert.equal(s.solved, 25); assert.equal(s.fly, 24); assert.equal(s.secret, true);
-  assert.equal(s.ms, 24 * 1000 + 6400); assert.equal(s.stars, 75);
+  assert.equal(s.solved, 25); assert.equal(s.fly, 9); assert.equal(s.secret, true);
+  assert.equal(s.ms, total); assert.equal(total, 101880); assert.equal(s.stars, 75);
   assert.equal(lb.me.rank, 1); assert.equal(lb.top[1].me, true); assert.equal(lb.top[1].npc, false);
-  assert.equal(lb.me.fly, 24); assert.equal(lb.me.secret, true); assert.equal(lb.me.ms, 30400);
+  assert.equal(lb.me.fly, 9); assert.equal(lb.me.secret, true); assert.equal(lb.me.ms, total);
+  // Türchen 1 ist nicht flugfähig: Santa braucht 5×5 · 120 ms = 3 s
+  const t1 = JSON.parse(await call(db, "select public.wp_level_top(1, null)::text as r", []));
+  assert.equal(t1.top[0].name, "Santa Claus"); assert.equal(t1.top[0].ms, 3000);
   // ein Sturm-Bonusstern mehr: Santa ist geschlagen
   await sub([{ l: 4, t: 1000, s: 4 }]);
   lb = await board();
@@ -119,8 +125,8 @@ test("Santa Claus: schnellster Weg, knapp schlagbar, nicht anmeld- oder löschba
   await assert.rejects(call(db, "select public.wp_register($1)::text as r", ["santa claus"]));
   await assert.rejects(call(db, "select public.wp_restore($1, $2)::text as r", ["Santa Claus", "AAAA-AAAA-AAAA"]), /bad_code/);
   await assert.rejects(call(db, "select public.wp_delete($1, $2)::text as r", [SANTA, ""]), /unauthorized/);
-  // Türchen-Bestenliste: Santa ganz vorne mit 0:01
-  const top = JSON.parse(await call(db, "select public.wp_level_top(7, null)::text as r", []));
+  // Flug-Türchen: Santa ganz vorne mit 0:01
+  const top = JSON.parse(await call(db, "select public.wp_level_top(9, null)::text as r", []));
   assert.equal(top.top[0].name, "Santa Claus"); assert.equal(top.top[0].ms, 1000);
   await db.query(SQL); // erneut ausführen bleibt gefahrlos
   const { rows } = await db.query("select count(*)::int as c from wp_scores where player_id = $1", [SANTA]);
