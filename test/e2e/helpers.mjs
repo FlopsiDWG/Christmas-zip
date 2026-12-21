@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 // Playwright ist global vorinstalliert (nicht in package.json)
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -22,8 +22,11 @@ export function buildOnce() {
 let served = null;
 function serve() {
   if (!served) served = new Promise((res) => {
-    const html = readFileSync(buildOnce());
-    const srv = createServer((req, rsp) => { rsp.writeHead(200, { "content-type": "text/html; charset=utf-8" }); rsp.end(html); });
+    const html = readFileSync(buildOnce()), ver = readFileSync(join(dirname(buildOnce()), "version.json"));
+    const srv = createServer((req, rsp) => {
+      if (req.url.startsWith("/version.json")) { rsp.writeHead(200, { "content-type": "application/json" }); rsp.end(ver); return; }
+      rsp.writeHead(200, { "content-type": "text/html; charset=utf-8" }); rsp.end(html);
+    });
     srv.unref();
     srv.listen(0, "127.0.0.1", () => res(`http://127.0.0.1:${srv.address().port}/`));
   });
