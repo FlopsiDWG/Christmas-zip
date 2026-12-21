@@ -166,3 +166,22 @@ test("Santa Claus: heißt schon ein echter Spieler so, bleibt der unberührt", a
   const { rows } = await db.query("select id, name, npc from wp_players order by name");
   assert.deepEqual(rows.map((r) => [r.name, r.npc]), [["Echter Santa Claus", true], ["santa claus", false]]);
 });
+
+test("Neustart: wp_reset löscht nur die eigenen Ergebnisse; Name, Anmeldung und Code bleiben; Santa nicht", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Wichtel"]));
+  const other = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Rudi"]));
+  const sub = (p, sc) => call(db, "select public.wp_submit($1, $2, $3)::text as r", [p.id, p.secret, JSON.stringify(sc)]);
+  await sub(reg, [{ l: 1, t: 5000, s: 3 }, { l: 2, t: 6000, s: 2 }]); await sub(other, [{ l: 1, t: 4000, s: 3 }]);
+  const { code } = JSON.parse(await call(db, "select public.wp_code($1, $2)::text as r", [reg.id, reg.secret]));
+  await assert.rejects(call(db, "select public.wp_reset($1, $2)::text as r", [reg.id, "falsch"]), /unauthorized/);
+  assert.deepEqual(JSON.parse(await call(db, "select public.wp_reset($1, $2)::text as r", [reg.id, reg.secret])), { reset: true });
+  const lb = JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
+  assert.equal(lb.me, null, "ohne Ergebnisse nicht mehr in der Rangliste");
+  assert.ok(lb.top.some((r) => r.name === "Rudi"), "andere bleiben");
+  // dieselbe Anmeldung spielt weiter, neue (auch schlechtere) Zeiten zählen
+  assert.deepEqual(JSON.parse(await sub(reg, [{ l: 1, t: 9000, s: 1 }])), { accepted: 1, rejected: 0 });
+  const back = JSON.parse(await call(db, "select public.wp_restore($1, $2)::text as r", ["Wichtel", code]));
+  assert.deepEqual(back.scores, [{ l: 1, t: 9000, s: 1 }]);
+  await assert.rejects(call(db, "select public.wp_reset($1, $2)::text as r", [SANTA, ""]), /unauthorized/);
+});

@@ -27,7 +27,7 @@ test("Wurfart wählen, Ziehen und Loslassen wirft (mit Vorschau); ganzes Duell �
     await page.click('#mini .modes button[data-mode="three"]');
     assert.equal(await page.evaluate(() => window.__mini.sim.mode), "three");
     assert.ok(await page.evaluate(() => window.__mini.sim.ball.x < -6));
-    assert.match(await page.getAttribute('#mini .modes button[data-mode="three"]', "class"), /on/);
+    await page.waitForSelector('#mini .modes button[data-mode="three"].on'); // die Markierung setzt das nächste Bild
     await page.click('#mini .modes button[data-mode="free"]');
     assert.equal(await page.evaluate(() => window.__mini.sim.shotsYou), 0, "Knopf wirft nicht");
     // echtes Ziehen: nach links unten, so weit wie der ideale Freiwurf; während des Ziehens gibt es eine Vorschau

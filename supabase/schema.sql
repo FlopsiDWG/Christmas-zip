@@ -153,6 +153,19 @@ begin
   return json_build_object('deleted', true);
 end $$;
 
+-- Neustart: alle eigenen Ergebnisse löschen, Spitzname, Konto und Wiederherstellungs-Code bleiben (Santa nicht)
+create or replace function public.wp_reset(p_id uuid, p_secret text) returns json
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  perform wp_auth(p_id, p_secret);
+  if exists (select 1 from wp_players where id = p_id and npc) then
+    raise exception 'unauthorized' using errcode = '28000';
+  end if;
+  delete from wp_scores where player_id = p_id;
+  return json_build_object('reset', true);
+end $$;
+
 -- Ergebnisse hochladen (Stapel): p_scores = [{"l":12,"t":34567,"s":3}, ...]
 create or replace function public.wp_submit(p_id uuid, p_secret text, p_scores json) returns json
 language plpgsql security definer set search_path = public, pg_temp
@@ -278,7 +291,7 @@ revoke all on function public.wp_hash(text), public.wp_auth(uuid, text), public.
   public.wp_code_norm(text) from public, anon, authenticated;
 revoke all on function public.wp_register(text), public.wp_rename(uuid, text, text), public.wp_delete(uuid, text),
   public.wp_submit(uuid, text, json), public.wp_leaderboard(int, uuid), public.wp_level_top(int, uuid),
-  public.wp_code(uuid, text), public.wp_restore(text, text) from public;
+  public.wp_code(uuid, text), public.wp_restore(text, text), public.wp_reset(uuid, text) from public;
 grant execute on function public.wp_register(text), public.wp_rename(uuid, text, text), public.wp_delete(uuid, text),
   public.wp_submit(uuid, text, json), public.wp_leaderboard(int, uuid), public.wp_level_top(int, uuid),
-  public.wp_code(uuid, text), public.wp_restore(text, text) to anon, authenticated;
+  public.wp_code(uuid, text), public.wp_restore(text, text), public.wp_reset(uuid, text) to anon, authenticated;

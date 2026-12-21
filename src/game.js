@@ -222,6 +222,7 @@ function renderMenu() {
   $("progTxt").textContent = `${done} / ${DOORS}`;
   $("progBar").style.width = (100 * done / DOORS) + "%";
   $("starTxt").textContent = "★ " + totalStars();
+  $("bRestart").hidden = !Object.keys(S.solved).length && !Object.keys(S.skipped).length; // nur wenn es etwas zu löschen gibt
   const cal = $("cal"); cal.innerHTML = "";
   let cur = 1; while ((S.solved[cur] || S.skipped[cur]) && cur < DOORS) cur++;
   const doors = [...Array(DOORS).keys()].map((i) => i + 1);
@@ -554,6 +555,7 @@ function win() {
   Audio_.win();
   G.board.santa.jump = engine.clock;
   burst(innerWidth / 2, innerHeight * 0.45);
+  dispatchEvent(new Event("wp-level-done")); // Update-Prüfung (update.js)
   const extra = hooks.onWin.map((f) => f(door, { t, stars, base, bonus, tip: G.tipUsed })).filter(Boolean);
   const lvl = G.L;
   setTimeout(() => {
@@ -802,6 +804,23 @@ $("rLeave").onclick = async () => {
     renderRankHead(); loadRanking();
   } catch (e) { $("rMsg").textContent = errText(e); }
 };
+// Neu starten: Spitzname und Konto bleiben, alles andere fängt bei Türchen 1 an (auch die Ranglisten-Ergebnisse)
+async function restartAll() {
+  const lb = Net.on && S.player;
+  if (!confirm(`Wirklich ganz von vorne beginnen?\n\nAlle Türchen, Sterne und Bestzeiten${lb ? " – auch in der Rangliste –" : ""} werden gelöscht. ${S.player ? `Dein Spitzname „${S.player.name}“ bleibt.` : ""}`)) return;
+  if (lb) {
+    try { await Net.rpc("wp_reset", { p_id: S.player.id, p_secret: S.player.secret }); }
+    catch (e) { toast(e.offline ? "Neu starten geht nur mit Verbindung – die Rangliste muss mitmachen." : errText(e)); return; }
+  }
+  const data = { solved: {}, settings: S.settings, player: S.player, pending: {}, seed: 0, secret: false };
+  try { localStorage.setItem("weihnachtspfad_v2", JSON.stringify(data)); } catch (e) { toast("Speichern nicht möglich"); return; }
+  store.save = () => {}; // bis zum Neuladen nichts mehr überschreiben
+  sessionStorage.setItem("wp_restarted", "1");
+  location.reload();
+}
+$("bRestart").onclick = restartAll;
+$("rRestart").onclick = restartAll;
+if (sessionStorage.getItem("wp_restarted")) { sessionStorage.removeItem("wp_restarted"); setTimeout(() => toast("🎄 Frische Runde – viel Spaß ab Türchen 1!", 3200), 600); }
 $("rBack").onclick = () => { gateDoor = 0; codeFresh = false; show("menu"); renderMenu(); };
 $("rOffline").onclick = () => { const d = gateDoor; gateDoor = 0; renderRankHead(); startLevel(d); };
 $("rReload").onclick = () => { flush().then(loadRanking); };

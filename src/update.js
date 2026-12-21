@@ -1,4 +1,5 @@
 // Update-Hinweis: vergleicht die eingebaute Version mit version.json auf dem Server.
+// Geprüft wird beim Start, beim Zurückkehren in den Tab, alle 30 Minuten und nach jedem beendeten Level.
 // Ist dort eine neuere, erscheint im Menü oder nach einem gewonnenen Level ein Hinweis
 // mit „Neu laden“. Mitten im Rätsel wird nicht gestört. Fortschritt liegt in localStorage
 // und bleibt beim Neuladen erhalten.
@@ -38,6 +39,8 @@ async function check() {
 }
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+// nach jedem beendeten Level sofort nachsehen; ein weggeklickter Hinweis kommt dann wieder
+addEventListener("wp-level-done", () => { dismissed = null; if (newer) refresh(); else check(); });
 setInterval(() => { if (newer) refresh(); else if (!document.hidden && Date.now() - last > EVERY) check(); }, 1000);
 check();
 

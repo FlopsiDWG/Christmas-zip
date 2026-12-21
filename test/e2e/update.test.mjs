@@ -48,3 +48,32 @@ test("während eines Levels kein Hinweis, danach im Menü; Neu laden behält den
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("nach jedem beendeten Level wird sofort geprüft; ein weggeklickter Hinweis kommt dann wieder", async () => {
+  const { browser, page, errors } = await openGame({});
+  try {
+    await page.waitForTimeout(800);
+    // Server meldet eine neue Version, aber ohne Tab-Wechsel und lange vor den 30 Minuten
+    await page.route("**/version.json", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ v: "neu000000009" }) }));
+    const solve = async () => {
+      await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(1); });
+      await page.waitForTimeout(300);
+      const sol = await page.evaluate(() => window.__game.level().sol);
+      const pts = await page.evaluate((cs) => cs.map((c) => window.__game.cellCenter(c)), sol);
+      await page.mouse.move(pts[0].x, pts[0].y); await page.mouse.down();
+      for (const p of pts.slice(1)) await page.mouse.move(p.x, p.y, { steps: 2 });
+      await page.mouse.up();
+      await page.waitForSelector("#win.on", { timeout: 4000 });
+      await page.waitForTimeout(1300); // der Hinweis folgt spätestens eine Sekunde nach dem Sieg-Dialog
+    };
+    assert.equal(await shown(page), false);
+    await solve();
+    assert.equal(await shown(page), true, "Hinweis nach dem gewonnenen Level");
+    await page.click("#updNo");
+    assert.equal(await shown(page), false);
+    await solve();
+    assert.equal(await shown(page), true, "nach dem nächsten Level wieder da");
+    // der Test sperrt den Server: dass die Ergebnisse nicht ankommen, ist hier gewollt
+    assert.deepEqual(errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)), []);
+  } finally { await browser.close(); }
+});
