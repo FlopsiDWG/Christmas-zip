@@ -38,7 +38,7 @@ async function startKamin() {
   const door = G.door;
   const pick = openLayer();
   const choice = await card(pick, "🔥 Ab durch den Kamin!",
-    `Wie tief soll's gehen?<br><small><b>Leicht</b>: 3 Herzen. Geschafft → 2 Türchen gelöst (volle Sterne, 0:01).<br><b>Schwer</b>: 1 Herz, fast unmöglich. Geschafft → 2 Türchen gelöst <i>und</i> direkt ein Gratis-Rentierflug.<br>Jeder 🍪 wird ein Bonusstern. Verloren: Ruß-Level.</small>`,
+    `Wie tief soll's gehen?<br><small><b>Leicht</b>: 3 Herzen. Geschafft → 2 Türchen gelöst (volle Sterne, 0:01).<br><b>Schwer</b>: 1 Herz, schneller und enger. Geschafft → 2 Türchen gelöst <i>und</i> direkt ein Gratis-Rentierflug.<br>Jeder 🍪 wird ein Bonusstern. Verloren: Ruß-Level.</small>`,
     [{ label: "Leicht" }, { label: "Schwer" }, { label: "Lieber nicht", alt: true }]);
   pick.close();
   if (choice === 2) return;

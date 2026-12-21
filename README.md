@@ -124,8 +124,7 @@ Alle 24 Türchen, das Geheimlevel und die 25 Ruß-Varianten sind eindeutig und g
 spielt inzwischen ein Basketball-Duell in Seitenansicht (`src/mini/hoops.js`, Physik in `src/mini/hoopsim.js`): nach hinten ziehen wie bei einer Steinschleuder und loslassen, Richtung = Winkel, Länge = Kraft. Punkte zeigen den Anfang der Flugbahn, beim Dreier kürzer. Der Ball hat echte Physik mit Rückwärtsdrall, vorderem und hinterem Ring, Brett und Boden. Brettwürfe zählen, „Swish!“ gibt es für Körbe ohne Berührung. Santa wirft mit derselben Physik. Das 8×8-Geheimlevel bleibt in den Daten.
 
 **Kamin-Sturz in zwei Stufen** (`src/mini/fall.js`, `src/mini/fallsim.js`): Wer den glühenden Kamin antippt, wählt
-*Leicht* (3 Herzen) oder *Schwer* (1 Herz, schneller, enger, überall Rußklumpen – mit perfekter Steuerung schaffbar,
-mit menschlicher Reaktionszeit nur in wenigen Prozent der Fälle). Geschafft: das Türchen und das nächste ungelöste
+*Leicht* (3 Herzen) oder *Schwer* (1 Herz, schneller, enger, ab und zu ein Rußklumpen). Geschafft: das Türchen und das nächste ungelöste
 gelten als gelöst, mit vollen Sternen und 0:01 (wie beim Nachtflug). Schwer geschafft: danach sofort ein
 **Gratis-Bonusflug** mit Rudolph (20 Schornsteine, kein Einsatz, Absturz kostet nichts, geschafft +2 Türchen).
 Verloren: Ruß-Level.
