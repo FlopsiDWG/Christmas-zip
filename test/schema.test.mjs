@@ -94,3 +94,51 @@ test("Wiederherstellung: Code holen, mit Name + Code zurück, alte Anmeldung ble
   // Tabellen bleiben für anon gesperrt
   await assert.rejects(call(db, "select count(*) as r from wp_logins", []));
 });
+
+const SANTA = "5a47a000-c1a0-4500-8000-000000002412";
+test("Santa Claus: schnellster Weg, knapp schlagbar, nicht anmeld- oder löschbar", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Elfe"]));
+  const sub = (scores) => call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, reg.secret, JSON.stringify(scores)]);
+  const board = async () => JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
+  // gleich gut wie Santa (alles per Flug, 3 Sterne): gleicher Platz 1, Santa wird zuerst gelistet
+  await sub(Array.from({ length: 24 }, (_, i) => ({ l: i + 1, t: 1000, s: 3 })).concat([{ l: 25, t: 6400, s: 3 }]));
+  let lb = await board();
+  const s = lb.top[0];
+  assert.equal(s.name, "Santa Claus"); assert.equal(s.npc, true); assert.equal(s.rank, 1);
+  assert.equal(s.solved, 25); assert.equal(s.fly, 24); assert.equal(s.secret, true);
+  assert.equal(s.ms, 24 * 1000 + 6400); assert.equal(s.stars, 75);
+  assert.equal(lb.me.rank, 1); assert.equal(lb.top[1].me, true); assert.equal(lb.top[1].npc, false);
+  assert.equal(lb.me.fly, 24); assert.equal(lb.me.secret, true); assert.equal(lb.me.ms, 30400);
+  // ein Sturm-Bonusstern mehr: Santa ist geschlagen
+  await sub([{ l: 4, t: 1000, s: 4 }]);
+  lb = await board();
+  assert.equal(lb.top[0].me, true); assert.equal(lb.me.rank, 1);
+  assert.equal(lb.top[1].name, "Santa Claus"); assert.equal(lb.top[1].rank, 2);
+  // der Name ist vergeben, ohne Geheimnis/Code kommt niemand an Santas Konto
+  await assert.rejects(call(db, "select public.wp_register($1)::text as r", ["santa claus"]));
+  await assert.rejects(call(db, "select public.wp_restore($1, $2)::text as r", ["Santa Claus", "AAAA-AAAA-AAAA"]), /bad_code/);
+  await assert.rejects(call(db, "select public.wp_delete($1, $2)::text as r", [SANTA, ""]), /unauthorized/);
+  // Türchen-Bestenliste: Santa ganz vorne mit 0:01
+  const top = JSON.parse(await call(db, "select public.wp_level_top(7, null)::text as r", []));
+  assert.equal(top.top[0].name, "Santa Claus"); assert.equal(top.top[0].ms, 1000);
+  await db.query(SQL); // erneut ausführen bleibt gefahrlos
+  const { rows } = await db.query("select count(*)::int as c from wp_scores where player_id = $1", [SANTA]);
+  assert.equal(rows[0].c, 25);
+});
+
+test("Santa Claus: heißt schon ein echter Spieler so, bleibt der unberührt", async (t) => {
+  const admin = new pg.Client({ connectionString: BASE });
+  try { await admin.connect(); } catch (e) { t.skip("keine PostgreSQL-Datenbank erreichbar"); return; }
+  const name = "wp_t_" + Math.random().toString(36).slice(2, 10);
+  await admin.query(`create database ${name}`);
+  const db = new pg.Client({ connectionString: BASE.replace(/\/[^/]*$/, "/" + name) });
+  await db.connect();
+  t.after(async () => { await db.end(); await admin.query(`drop database ${name}`); await admin.end(); });
+  await db.query(`create table public.wp_players (id uuid primary key default gen_random_uuid(), name text not null, created_at timestamptz not null default now());
+    create unique index wp_players_name_ci on public.wp_players (lower(name));
+    insert into wp_players (id, name) values ('00000000-0000-0000-0000-000000000002', 'santa claus');`);
+  await db.query(SQL);
+  const { rows } = await db.query("select id, name, npc from wp_players order by name");
+  assert.deepEqual(rows.map((r) => [r.name, r.npc]), [["Echter Santa Claus", true], ["santa claus", false]]);
+});
