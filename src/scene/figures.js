@@ -244,13 +244,14 @@ export function rudolph(x, y, z, s) {
     part(G.cyl, horn, { p: [-0.07, 0.2, ez * 0.04], r: [ez * 0.3, 0, 0.9], s: [0.02, 0.16, 0.02], to: a });
     part(G.cyl, horn, { p: [0.05, 0.26, ez * 0.05], r: [ez * 0.3, 0, -0.9], s: [0.02, 0.12, 0.02], to: a });
   }
-  const st = { root, taps: 0, flare: -9, grow: 0 };
+  // ready: will fliegen; run: büxt gerade aus; rest: Sekunden seit dem Ausbüxen; quiet: Tipp-Wichtel ist da
+  const st = { root, taps: 0, flare: -9, grow: 0, ready: false, run: false, rest: 0, quiet: false };
   addAnim((t, dt = 1 / 60) => {
     const ft = t - st.flare;
-    // ruhig glühen; bereit für den Nachtflug: größer, hüpft ständig, Nase blinkt kräftig und strahlt weit
-    st.grow += ((st.ready ? 1 : 0) - st.grow) * Math.min(1, dt * 4);
+    // ruhig glühen; bereit für den Nachtflug: Nase blinkt; nur beim Ausbüxen größer und ständig am Hüpfen
+    st.grow += ((st.run ? 1 : 0) - st.grow) * Math.min(1, dt * 4);
     root.scale.setScalar(s * (1 + 0.3 * st.grow));
-    const blink = st.ready ? ((t * 3) % 1 < 0.5 ? 3.6 : 0.6) : 0.8 + 0.1 * Math.sin(t * 2);
+    const blink = st.ready && !st.quiet ? ((t * 3) % 1 < 0.5 ? 3.6 : 0.6) : 0.8 + 0.1 * Math.sin(t * 2);
     const f = ft < 1.5 ? 3.2 - ft * 1.3 : blink;
     ng.scale.setScalar((0.55 + 0.45 * f) * (1 + 0.35 * st.grow)); ng.material.opacity = Math.min(1, 0.35 + 0.5 * f);
     nose.material.emissiveIntensity = 0.6 + 0.6 * f;
@@ -259,7 +260,7 @@ export function rudolph(x, y, z, s) {
     ears[0].rotation.x = (t % 4) < 0.25 ? Math.sin(t * 60) * 0.5 : 0;
     ears[1].rotation.x = ((t + 1.7) % 5) < 0.25 ? Math.sin(t * 60) * 0.5 : 0;
     body.scale.y = 1 + Math.sin(t * 2.4) * 0.02;
-    const hc = st.ready ? (t % 1.1) * (0.5 / 0.55) : t % 8; // kleiner Hüpfer ab und zu, bereit: ständig
+    const hc = st.run ? (t % 1.1) * (0.5 / 0.55) : st.quiet ? 9 : st.ready ? (st.rest + 1) % 60 : t % 8; // kleiner Hüpfer ab und zu, bereit: einmal je Minute, beim Ausbüxen ständig
     if (hc < 0.5 || ft < 0.6) {
       const k = ft < 0.6 ? ft / 0.6 : hc / 0.5;
       hop.position.y = Math.sin(k * Math.PI) * 0.3;

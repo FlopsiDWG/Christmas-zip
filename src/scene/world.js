@@ -290,39 +290,36 @@ export function buildWorld(scene, opts) {
   }
   const rud = rudolph(3.25, 0, NZ - 0.15, 1.1);
   rud.root.rotation.y = 0.5;
-  // Will Rudolph fliegen, büxt er aus: er galoppiert vor dem Brett hin und her, ein Wichtel rennt ihm rufend hinterher.
+  // Will Rudolph fliegen, büxt er zu Beginn des Levels einmal kurz aus (eine Runde vor dem Brett, rund 6 s), und ein
+  // Wichtel rennt hinterher und ruft einmal. Danach steht er wieder an seinem Platz, nur die Nase blinkt.
   {
-    const home = { x: 3.25, z: NZ - 0.15, ry: 0.5 }, X0 = -1.7, X1 = 3.0, SP = 1.7;
-    const chaser = runElf(home.x + 1.2, NZ + 0.1, 1.7);
+    const home = { x: 3.25, z: NZ - 0.15, ry: 0.5 }, X0 = -1.7, SP = 1.7, ELF = 1.7;
+    const chaser = runElf(home.x + 1.2, NZ + 0.1, ELF);
     chaser.root.rotation.x = -0.42;
-    let rx = home.x, dir = -1, ex = home.x + 1.4, shoutT = 0;
-    const SHOUTS = ["Halt, Rudolph!", "Bleib stehen!", "Rudolph!!", "STOPP!"];
-    let shoutIx = 0; const shoutTex = [chaser.bub.material.map];
+    let rx = home.x, dir = -1, ex = 0, runT = 0, fade = 0;
+    rud.setReady = (on) => { rud.ready = rud.run = on; rud.rest = 0; rx = home.x; dir = -1; ex = home.x + 1.4; runT = 0; fade = on ? 1 : 0; };
     addAnim((t, dt = 1 / 60) => {
       dt = Math.min(dt, 0.05);
-      if (rud.ready) {
-        rx += dir * SP * dt;
-        if (rx < X0) { rx = X0; dir = 1; } else if (rx > X1) { rx = X1; dir = -1; }
+      if (rud.run) {
+        runT += dt; rx += dir * SP * dt;
+        if (rx < X0) { rx = X0; dir = 1; }
+        if (rud.quiet || (dir > 0 && rx >= home.x)) rud.run = false;
+      } else if (rud.ready) rud.rest += dt;
+      if (rud.run) {
         rud.root.position.set(rx, 0, home.z + Math.sin(t * 2.2) * 0.12);
         rud.root.rotation.y = dir > 0 ? 0.25 : Math.PI - 0.25;
-        // der Wichtel bleibt ein Stück hinter Rudolph und holt nie ganz auf
-        const tx = rx - dir * 1.3; ex += Math.sign(tx - ex) * Math.min(Math.abs(tx - ex), SP * 0.95 * dt);
-        chaser.root.visible = true;
-        chaser.root.position.set(ex, Math.abs(Math.sin(t * 14)) * 0.08, NZ + 0.15);
-        chaser.root.rotation.y = tx > ex ? 0.6 : -0.6;
-        chaser.legs.forEach((l, i) => (l.rotation.x = Math.sin(t * 14 + i * Math.PI) * 0.8));
-        chaser.arms.forEach((a, i) => (a.rotation.z = (i ? -1 : 1) * (2.4 + Math.sin(t * 9 + i) * 0.4))); // Arme wedeln über dem Kopf
-        // laut rufen: Blase 2,2 s an, 0,8 s aus, mit wechselndem Ruf
-        shoutT += dt;
-        if (shoutT > 3) { shoutT = 0; shoutIx = (shoutIx + 1) % SHOUTS.length; chaser.bub.material.map = shoutTex[shoutIx] || (shoutTex[shoutIx] = bubbleTex(SHOUTS[shoutIx])); }
-        chaser.bub.visible = shoutT < 2.2;
-        chaser.bub.position.x += ((ex > 0.6 ? -0.62 : 0.62) - chaser.bub.position.x) * Math.min(1, dt * 3); // zur Bildmitte hin, nie abgeschnitten
-        chaser.bub.scale.x = (3 / 1.7) * (1 + 0.06 * Math.sin(t * 18)); // zittert vor Aufregung
-      } else {
-        rx = home.x; dir = -1; ex = home.x + 1.4; shoutT = 0;
-        rud.root.position.set(home.x, 0, home.z); rud.root.rotation.y = home.ry;
-        chaser.root.visible = false;
-      }
+      } else { rud.root.position.set(home.x, 0, home.z); rud.root.rotation.y = home.ry; fade = Math.max(0, fade - dt * 3); }
+      chaser.root.visible = fade > 0;
+      if (!fade) return;
+      // der Wichtel bleibt ein Stück hinter Rudolph und holt nie ganz auf
+      const tx = rx - dir * 1.3; ex += Math.sign(tx - ex) * Math.min(Math.abs(tx - ex), SP * 0.95 * dt);
+      chaser.root.scale.setScalar(ELF * fade);
+      chaser.root.position.set(ex, Math.abs(Math.sin(t * 14)) * 0.08, NZ + 0.15);
+      chaser.root.rotation.y = tx > ex ? 0.6 : -0.6;
+      chaser.legs.forEach((l, i) => (l.rotation.x = Math.sin(t * 14 + i * Math.PI) * 0.8));
+      chaser.arms.forEach((a, i) => (a.rotation.z = (i ? -1 : 1) * (2.4 + Math.sin(t * 9 + i) * 0.4))); // Arme wedeln über dem Kopf
+      chaser.bub.visible = runT > 1 && runT < 3.4; // ein einziger Ruf, sobald er im Bild ist
+      chaser.bub.position.x += ((ex > 0.6 ? -0.62 : 0.62) - chaser.bub.position.x) * Math.min(1, dt * 3); // zur Bildmitte hin, nie abgeschnitten
     });
     rud.chaser = chaser;
   }
@@ -460,10 +457,10 @@ export function buildWorld(scene, opts) {
       call(name, place) {
         if (name !== called) { tex.forEach((x) => x.dispose()); tex = [`${name}!`, `Hey, ${name}!`].map(bubbleTex); called = name; }
         const p = PLACE[place]; e.root.position.set(...p); y = p[1];
-        want = calling = true; t0 = 0;
+        want = calling = rud.quiet = true; t0 = 0; // solange er da ist, hält Rudolph still
       },
       talk() { calling = false; },
-      hide() { want = calling = false; },
+      hide() { want = calling = rud.quiet = false; },
       get name() { return called; }, get calling() { return calling; }, get shown() { return want; },
     };
   })();
