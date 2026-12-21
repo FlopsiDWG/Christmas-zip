@@ -41,8 +41,9 @@ export function card(layer, title, text, buttons) {
 }
 
 // Spielschleife: Titelkarte → Spiel → Ergebnis. draw(ctx, W, H, sim, t), control() liefert die Eingabe je Schritt
-export async function runMini({ title, hint, sim, draw, control, hud, onInput, onRelease }) {
+export async function runMini({ title, hint, sim, draw, control, hud, onInput, onRelease, setup }) {
   const L = openLayer();
+  if (setup) setup(L);
   const ctx = L.cv.getContext("2d");
   let W = 0, H = 0, dpr = 1;
   const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; L.cv.width = W * dpr; L.cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };

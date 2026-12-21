@@ -17,11 +17,19 @@ const finish = () => {
   return { you: s.you, santa: s.santa, status: s.status };
 };
 
-test("Wisch nach oben wirft; ganzes Duell → Sterne für Türchen 25, Nochmal startet neu", async () => {
+test("Wurfart wählen, Wisch nach oben wirft; ganzes Duell → Sterne für Türchen 25, Nochmal startet neu", async () => {
   const { browser, page, errors } = await openGame({ init: init({ solved: all(24), seed: 9, secret: true }) });
   try {
     await page.click(".door.secret");
     await page.click("#mini .card button");
+    // Wurfart: Knöpfe sichtbar, Dreier wählen und zurück – Tippen auf einen Knopf ist kein Wurf
+    await page.waitForSelector("#mini .modes:not(.off)");
+    await page.click('#mini .modes button[data-mode="three"]');
+    assert.equal(await page.evaluate(() => window.__mini.sim.mode), "three");
+    assert.ok(await page.evaluate(() => window.__mini.sim.ball.z < -2));
+    assert.match(await page.getAttribute('#mini .modes button[data-mode="three"]', "class"), /on/);
+    await page.click('#mini .modes button[data-mode="free"]');
+    assert.equal(await page.evaluate(() => window.__mini.sim.shotsYou), 0, "Knopf wirft nicht");
     // echter Wisch: von unten ein Drittel der Höhe nach oben
     const { width: W, height: H } = page.viewportSize();
     await page.mouse.move(W / 2, H * 0.8); await page.mouse.down();
@@ -30,6 +38,7 @@ test("Wisch nach oben wirft; ganzes Duell → Sterne für Türchen 25, Nochmal s
     await page.waitForFunction(() => window.__mini.sim.shotsYou === 1);
     assert.equal(await page.evaluate(() => window.__mini.sim.phase !== "aim" || window.__mini.sim.turn === "santa"), true);
     await page.waitForFunction(() => window.__mini.sim.turn === "santa", null, { timeout: 8000 });
+    assert.equal(await page.$$eval("#mini .modes.off", (m) => m.length), 1, "während Santa wirft keine Knöpfe");
     const r = await page.evaluate(finish);
     assert.notEqual(r.status, "run");
     await page.waitForSelector("#mini .card");
@@ -44,7 +53,7 @@ test("Wisch nach oben wirft; ganzes Duell → Sterne für Türchen 25, Nochmal s
     await page.click("#mini .card button");
     await page.evaluate(() => { const s = window.__mini.sim; for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? { up: 0.15, side: 0 } : null); });
     await page.waitForSelector("#mini .card");
-    assert.match(await page.textContent("#mini .card"), /mindestens 3 Körbe/);
+    assert.match(await page.textContent("#mini .card"), /mindestens 3 Punkte/);
     assert.deepEqual((await save(page)).solved[25], rec);
     await page.click("#mini .card button.alt");
     assert.equal(await page.$$eval("#mini", (m) => m.length), 0);
@@ -53,7 +62,7 @@ test("Wisch nach oben wirft; ganzes Duell → Sterne für Türchen 25, Nochmal s
   } finally { await browser.close(); }
 });
 
-test("Altes Rätsel-Ergebnis für Türchen 25 wird übernommen: Sterne bleiben, zählt als 0 Körbe", async () => {
+test("Altes Rätsel-Ergebnis für Türchen 25 wird übernommen: Sterne bleiben, zählt als 0 Punkte", async () => {
   const { browser, page, errors } = await openGame({ init: init({ solved: { ...all(24), 25: { t: 30000, s: 4 } }, seed: 9, secret: true }) });
   try {
     assert.deepEqual((await save(page)).solved[25], { t: 60000, s: 4, hoop: true });

@@ -68,18 +68,18 @@ test("Umstellung vom alten Stand: alte Level > 25 verschwinden, neue Grenzen gel
   assert.deepEqual(r25.rows[0], { best_ms: 60000, stars: 4 });
 });
 
-test("Geheimlevel 25 = Basketball-Duell: nur 60000 − 1000·Körbe, zählt nicht zur Gesamtzeit; erneutes Ausführen behält Ergebnisse", async (t) => {
+test("Geheimlevel 25 = Basketball-Duell: nur 60000 − 1000·Punkte (0–30), zählt nicht zur Gesamtzeit; erneutes Ausführen behält Ergebnisse", async (t) => {
   const db = await freshDb(t); if (!db) return;
   const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Korbjäger"]));
   const sub = (scores) => call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, reg.secret, JSON.stringify(scores)]).then(JSON.parse);
-  assert.deepEqual(await sub([{ l: 25, t: 30000, s: 4 }, { l: 25, t: 49000, s: 4 }, { l: 25, t: 61000, s: 1 }, { l: 25, t: 52500, s: 3 }]), { accepted: 0, rejected: 4 });
+  assert.deepEqual(await sub([{ l: 25, t: 29000, s: 4 }, { l: 25, t: 12345, s: 4 }, { l: 25, t: 61000, s: 1 }, { l: 25, t: 52500, s: 3 }]), { accepted: 0, rejected: 4 });
   assert.deepEqual(await sub([{ l: 25, t: 54000, s: 2 }, { l: 1, t: 5000, s: 3 }]), { accepted: 2, rejected: 0 });
-  assert.deepEqual(await sub([{ l: 25, t: 51000, s: 4 }]), { accepted: 1, rejected: 0 });
+  assert.deepEqual(await sub([{ l: 25, t: 37000, s: 4 }]), { accepted: 1, rejected: 0 });
   const lb = JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
   assert.equal(lb.me.ms, 5000, "nur Türchen 1–24 zählen zur Zeit"); assert.equal(lb.me.stars, 7); assert.equal(lb.me.secret, true);
   await db.query(SQL);
   const { rows } = await db.query("select best_ms from wp_scores where player_id = $1 and level = 25", [reg.id]);
-  assert.equal(rows[0].best_ms, 51000);
+  assert.equal(rows[0].best_ms, 37000);
 });
 
 test("Wiederherstellung: Code holen, mit Name + Code zurück, alte Anmeldung bleibt gültig", async (t) => {
@@ -120,8 +120,8 @@ test("Santa Claus: schnellster Weg, knapp schlagbar, nicht anmeld- oder löschba
   const board = async () => JSON.parse(await call(db, "select public.wp_leaderboard(50, $1)::text as r", [reg.id]));
   // gleich gut wie Santa (gleiche Zeiten, 3 Sterne): gleicher Platz 1, Santa wird zuerst gelistet
   const FLY = [4, 5, 9, 10, 14, 15, 19, 20, 24], N = (l) => (l <= 2 ? 5 : l <= 8 ? 6 : l <= 16 ? 7 : 8);
-  // Türchen 25: Basketball-Duell, Santa wirft 8 von 10 → 60000 − 8000 ms (zählt nicht zur Gesamtzeit)
-  const santaMs = (l) => (l === 25 ? 52000 : FLY.includes(l) ? 1000 : N(l) * N(l) * 120);
+  // Türchen 25: Basketball-Duell, Santa holt 12 Punkte → 60000 − 12000 ms (zählt nicht zur Gesamtzeit)
+  const santaMs = (l) => (l === 25 ? 48000 : FLY.includes(l) ? 1000 : N(l) * N(l) * 120);
   const total = Array.from({ length: 24 }, (_, i) => santaMs(i + 1)).reduce((a, b) => a + b, 0);
   await sub(Array.from({ length: 25 }, (_, i) => ({ l: i + 1, t: santaMs(i + 1), s: 3 })));
   let lb = await board();

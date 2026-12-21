@@ -68,7 +68,7 @@ So funktioniert sie:
   🦌 = mindestens ein Türchen per Rudolphs Nachtflug, ✨ = Geheimlevel gelöst.
 - **Santa Claus** ist ein fiktiver Spieler mit dem schnellsten Weg, den die Regeln erlauben: Rudolphs Nachtflug erst
   nach 3 selbst gelösten Türchen, dann 2 Türchen mit 0:01 (geflogen: 4, 5, 9, 10, 14, 15, 19, 20, 24), alle anderen
-  in Rekordzeit (0,12 s pro Feld), zusammen 1:34. Im versteckten 25. Türchen, einem Basketball-Duell, trifft er 8 von 10.
+  in Rekordzeit (0,12 s pro Feld), zusammen 1:34. Im versteckten 25. Türchen, einem Basketball-Duell (Freiwurf 1 Punkt, Dreier 3 Punkte), holt er 12 Punkte.
   Er hat nur 3 Sterne je Türchen (75 ★) und ist knapp schlagbar: Wer alles schafft und dazu Sturm-Bonussterne holt oder
   Santa im Duell schlägt, zieht vorbei. Bei Gleichstand wird Santa zuerst gelistet, auch in den
   Türchen-Bestenlisten. Niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.

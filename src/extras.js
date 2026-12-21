@@ -6,7 +6,7 @@ import { kaminActive, applyKamin, noteWin, flightReady, canStake, applyFlight, S
 import { playFall } from "./mini/fall.js";
 import { playFlight } from "./mini/flight.js";
 import { playHoops } from "./mini/hoops.js";
-import { HOOP_MS, hoopHits } from "./mini/hoopsim.js";
+import { HOOP_MS, hoopPoints } from "./mini/hoopsim.js";
 import { card, current, openLayer } from "./mini/overlay.js";
 
 const { THREE } = engine;
@@ -145,8 +145,8 @@ async function startHoops() {
   } else Audio_.bump();
   const head = st === 4 ? "🏆 Santa geschlagen!" : st ? "🏀 Gut geworfen!" : "🎅 Santa gewinnt";
   const rec = S.solved[SECRET_DOOR];
-  const txt = `Du <b>${you}</b> : <b>${santa}</b> Santa<br>${st ? `${"★".repeat(st)}${"☆".repeat(4 - st)}${best && prev ? " – neuer Rekord!" : ""}` : "Für einen Stern brauchst du mindestens 3 Körbe."}`
-    + (rec ? `<br><small>Bestes Ergebnis: ${hoopHits(rec.t)} Körbe · ${"★".repeat(rec.s)}</small>` : "");
+  const txt = `Du <b>${you}</b> : <b>${santa}</b> Santa<br>${st ? `${"★".repeat(st)}${"☆".repeat(4 - st)}${best && prev ? " – neuer Rekord!" : ""}` : "Für einen Stern brauchst du mindestens 3 Punkte."}`
+    + (rec ? `<br><small>Bestes Ergebnis: ${hoopPoints(rec.t)} Punkte · ${"★".repeat(rec.s)}</small>` : "");
   const again = await card(r.layer, head, txt, [{ label: "Nochmal" }, { label: "Zum Kalender", alt: true }]);
   engine.hold = false; r.end(); hoopsBusy = false;
   renderMenu();

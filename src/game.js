@@ -38,7 +38,7 @@ const S = store.data;
 store.save();
 for (const k of ["skipped", "soot", "kamin"]) if (!S[k] || typeof S[k] !== "object") S[k] = {};
 S.starAdj = S.starAdj | 0; S.streak = S.streak | 0;
-// Türchen 25 war früher ein Rätsel, jetzt das Basketball-Duell: Sterne bleiben, die alte Zeit zählt als 0 Körbe
+// Türchen 25 war früher ein Rätsel, jetzt das Basketball-Duell: Sterne bleiben, die alte Zeit zählt als 0 Punkte
 if (S.solved[25] && !S.solved[25].hoop) { S.solved[25] = { t: 60000, s: S.solved[25].s, hoop: true }; store.save(); }
 // Übersprungene Türchen (Kamin/Nachtflug) zählen fürs Freischalten
 function isUnlocked(i) { return i === SECRET ? S.secret : (i <= doneMax(S) + 2 || !!S.solved[i] || !!S.skipped[i]); }

@@ -1,9 +1,9 @@
--- Geheimlevel 25 wird zum Basketball-Duell gegen Santa: gespeichert wird 60000 − 1000 · Körbe (0–10).
--- Alte Rätsel-Ergebnisse zählen als 0 Körbe (Sterne bleiben). Level 25 zählt nicht mehr zur Gesamtzeit.
--- Santa wirft 8 von 10 (52000 ms), 3 ★.
+-- Geheimlevel 25 wird zum Basketball-Duell gegen Santa: gespeichert wird 60000 − 1000 · Punkte (0–30; Freiwurf 1, Dreier 3).
+-- Alte Rätsel-Ergebnisse zählen als 0 Punkte (Sterne bleiben). Level 25 zählt nicht mehr zur Gesamtzeit.
+-- Santa holt 12 Punkte (48000 ms), 3 ★.
 update public.wp_scores set best_ms = 60000
- where level = 25 and not (best_ms between 50000 and 60000 and best_ms % 1000 = 0);
-update public.wp_scores set best_ms = 52000, stars = 3
+ where level = 25 and not (best_ms between 30000 and 60000 and best_ms % 1000 = 0);
+update public.wp_scores set best_ms = 48000, stars = 3
  where player_id = '5a47a000-c1a0-4500-8000-000000002412' and level = 25;
 
 create or replace function public.wp_submit(p_id uuid, p_secret text, p_scores json) returns json
@@ -22,11 +22,11 @@ begin
       bad := bad + 1; continue;
     end;
     -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h; genau 1000 ms = per Rudolphs Nachtflug geschafft (Türchen 1–24).
-    -- Level 25 (Basketball-Duell): nur 60000 − 1000 · Körbe, 0–10 Körbe
+    -- Level 25 (Basketball-Duell): nur 60000 − 1000 · Punkte, 0–30 Punkte (Freiwurf 1, Dreier 3)
     if lvl is null or lvl < 1 or lvl > 25 or st is null or st < 1 or st > 4
        or ms is null or ms > 86400000
        or (lvl <= 24 and ms < wp_level_n(lvl) * wp_level_n(lvl) * 100 and ms <> 1000)
-       or (lvl = 25 and not (ms between 50000 and 60000 and ms % 1000 = 0)) then
+       or (lvl = 25 and not (ms between 30000 and 60000 and ms % 1000 = 0)) then
       bad := bad + 1; continue;
     end if;
     insert into wp_scores (player_id, level, best_ms, stars) values (p_id, lvl, ms, st)

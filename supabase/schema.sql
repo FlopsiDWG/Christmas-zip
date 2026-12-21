@@ -52,7 +52,7 @@ create index if not exists wp_scores_level_ms on public.wp_scores (level, best_m
 -- Rudolphs Nachtflug gibt es erst nach 3 selbst gelösten Türchen in Folge und er löst höchstens die nächsten 2
 -- (0:01). Bester Weg: 3 lösen, 2 fliegen, … → geflogen: 4, 5, 9, 10, 14, 15, 19, 20, 24 (1000 ms).
 -- Alle anderen Türchen in Rekordzeit: 120 ms pro Feld (n² · 120 ms, etwas schneller als die besten echten Spieler).
--- Geheimlevel 25 ist das Basketball-Duell: Santa wirft 8 von 10 (52000 ms, siehe weiter unten), 3 ★.
+-- Geheimlevel 25 ist das Basketball-Duell: Santa holt 12 Punkte (48000 ms, siehe weiter unten), 3 ★.
 -- Sterne: überall 3 (75 ★), ohne Sturm-Bonus. Wer alles schafft und Sturm-Sterne holt oder Santa im Duell schlägt, überholt ihn.
 -- Ohne Geheimnis und Code: niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.
 alter table public.wp_players add column if not exists npc boolean not null default false;
@@ -68,7 +68,7 @@ end $$;
 insert into public.wp_scores (player_id, level, best_ms, stars)
   select '5a47a000-c1a0-4500-8000-000000002412', l,
          case when l in (4, 5, 9, 10, 14, 15, 19, 20, 24) then 1000
-              when l = 25 then 52000
+              when l = 25 then 48000
               else (case when l <= 2 then 5 when l <= 8 then 6 when l <= 16 then 7 else 8 end) ^ 2 * 120 end,
          3
   from generate_series(1, 25) l
@@ -170,11 +170,11 @@ begin
       bad := bad + 1; continue;
     end;
     -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h; genau 1000 ms = per Rudolphs Nachtflug geschafft (Türchen 1–24).
-    -- Level 25 (Basketball-Duell): nur 60000 − 1000 · Körbe, 0–10 Körbe
+    -- Level 25 (Basketball-Duell): nur 60000 − 1000 · Punkte, 0–30 Punkte (Freiwurf 1, Dreier 3)
     if lvl is null or lvl < 1 or lvl > 25 or st is null or st < 1 or st > 4
        or ms is null or ms > 86400000
        or (lvl <= 24 and ms < wp_level_n(lvl) * wp_level_n(lvl) * 100 and ms <> 1000)
-       or (lvl = 25 and not (ms between 50000 and 60000 and ms % 1000 = 0)) then
+       or (lvl = 25 and not (ms between 30000 and 60000 and ms % 1000 = 0)) then
       bad := bad + 1; continue;
     end if;
     insert into wp_scores (player_id, level, best_ms, stars) values (p_id, lvl, ms, st)
@@ -225,10 +225,10 @@ begin
                         from wp_scores where player_id = pid), '[]'::json));
 end $$;
 
--- Geheimlevel 25 = Basketball-Duell: gespeichert wird 60000 − 1000 · Körbe (0–10), damit „kleiner = besser“ gilt.
--- Ältere Einträge aus dem früheren Rätsel zählen als 0 Körbe (Sterne bleiben); erneut ausführen ändert nichts.
+-- Geheimlevel 25 = Basketball-Duell: gespeichert wird 60000 − 1000 · Punkte (0–30; Freiwurf 1, Dreier 3), damit „kleiner = besser“ gilt.
+-- Ältere Einträge aus dem früheren Rätsel zählen als 0 Punkte (Sterne bleiben); erneut ausführen ändert nichts.
 update public.wp_scores set best_ms = 60000
- where level = 25 and not (best_ms between 50000 and 60000 and best_ms % 1000 = 0);
+ where level = 25 and not (best_ms between 30000 and 60000 and best_ms % 1000 = 0);
 
 -- Gesamtrangliste: meiste Sterne, dann meiste Level, dann geringste Gesamtzeit (nur Türchen 1–24; Level 25 hat keine Zeit).
 -- Santa Claus (npc) steht nur bei Gleichstand vorne. fly = per Rudolphs Nachtflug geschaffte Türchen (genau 1000 ms),
