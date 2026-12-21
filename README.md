@@ -39,7 +39,7 @@ Ziehe den Weihnachtsmann von **1** bis zur höchsten Zahl, in aufsteigender Reih
 
 ### Updates
 `npm run build` schreibt neben `index.html` auch `version.json` (Hash des Inhalts). Beides committen und pushen.
-Spieler müssen nichts löschen: Das Spiel fragt beim Start, beim Zurückkehren in den Tab und alle 30 Minuten
+Im Menü steht unten die Versionsnummer; Antippen sucht sofort nach einem Update. Spieler müssen nichts löschen: Das Spiel fragt beim Start, beim Zurückkehren in den Tab und alle 30 Minuten
 `version.json` ab. Gibt es eine neuere Version, erscheint im Menü oder nach einem gewonnenen Level
 „🎁 Neue Version verfügbar – Neu laden“, nie mitten im Rätsel. Fortschritt und Konto bleiben beim Neuladen erhalten.
 Bitte niemandem raten, die Websitedaten zu löschen: Dabei geht der Spielstand verloren.
@@ -64,6 +64,10 @@ So funktioniert sie:
 - Gewertet wird nach Sternen, dann nach gelösten Türchen, dann nach Gesamtzeit. Dazu gibt es Bestzeiten je Türchen.
   Übersprungene Türchen zählen nicht.
 - Ohne Verbindung werden Ergebnisse zwischengespeichert und später nachgereicht.
+- **Konto zurückholen:** In der Rangliste steht ein Code (z. B. `ABCD-EFGH-JKLM`). Mit Spitzname und Code holt man das
+  Konto samt Fortschritt zurück, wenn die Browserdaten gelöscht wurden, oder spielt damit auf einem zweiten Gerät.
+  Auf dem Server liegt nur der Hash des Codes. Wer keinen Code hat, bekommt vom Betreiber einen neuen
+  (`update wp_secrets set code_hash = wp_hash('NEUERCODE') where player_id = …`).
 - Namen ändern oder austreten löscht die Daten.
 - Datenschutz: Gespeichert werden nur Spitzname, Türchen, Bestzeit und Sterne. Die Tabellen sind per RLS gesperrt und nur
   über geprüfte Funktionen erreichbar. Jeder Spieler hat ein geheimes Token im Browser, nur dessen Hash liegt in der Datenbank.

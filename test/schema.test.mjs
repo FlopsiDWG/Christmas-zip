@@ -64,3 +64,33 @@ test("Umstellung vom alten Stand: alte Level > 25 verschwinden, neue Grenzen gel
   await db.query("insert into wp_scores values ('00000000-0000-0000-0000-000000000001', 25, 99999, 4, now())");
   await db.query(SQL); // erneut ausführen bleibt gefahrlos
 });
+
+test("Wiederherstellung: Code holen, mit Name + Code zurück, alte Anmeldung bleibt gültig", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  const reg = JSON.parse(await call(db, "select public.wp_register($1)::text as r", ["Rentier"]));
+  await call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, reg.secret, JSON.stringify([{ l: 1, t: 5000, s: 3 }, { l: 2, t: 1000, s: 3 }])]);
+  // ohne Code geht nichts
+  await assert.rejects(call(db, "select public.wp_restore($1, $2)::text as r", ["Rentier", ""]), /bad_code/);
+  await assert.rejects(call(db, "select public.wp_code($1, $2)::text as r", [reg.id, "falsch"]), /unauthorized/);
+  const { code } = JSON.parse(await call(db, "select public.wp_code($1, $2)::text as r", [reg.id, reg.secret]));
+  assert.match(code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+  await assert.rejects(call(db, "select public.wp_restore($1, $2)::text as r", ["Elch", code]), /bad_code/, "falscher Name");
+  // Groß/Kleinschreibung und Bindestriche egal
+  const back = JSON.parse(await call(db, "select public.wp_restore($1, $2)::text as r", ["rentier", code.toLowerCase().replace(/-/g, " ")]));
+  assert.equal(back.id, reg.id); assert.equal(back.name, "Rentier"); assert.notEqual(back.secret, reg.secret);
+  assert.deepEqual(back.scores, [{ l: 1, t: 5000, s: 3 }, { l: 2, t: 1000, s: 3 }]);
+  // beide Anmeldungen funktionieren
+  for (const sec of [reg.secret, back.secret]) {
+    assert.deepEqual(JSON.parse(await call(db, "select public.wp_submit($1, $2, $3)::text as r", [reg.id, sec, JSON.stringify([{ l: 3, t: 9000, s: 2 }])])), { accepted: 1, rejected: 0 });
+  }
+  // neuer Code ersetzt den alten
+  const { code: c2 } = JSON.parse(await call(db, "select public.wp_code($1, $2)::text as r", [reg.id, back.secret]));
+  await assert.rejects(call(db, "select public.wp_restore($1, $2)::text as r", ["Rentier", code]), /bad_code/);
+  assert.equal(JSON.parse(await call(db, "select public.wp_restore($1, $2)::text as r", ["Rentier", c2])).id, reg.id);
+  // Austreten löscht auch die Anmeldungen
+  await call(db, "select public.wp_delete($1, $2)::text as r", [reg.id, back.secret]);
+  const { rows } = await db.query("select count(*)::int as c from wp_logins");
+  assert.equal(rows[0].c, 0);
+  // Tabellen bleiben für anon gesperrt
+  await assert.rejects(call(db, "select count(*) as r from wp_logins", []));
+});

@@ -89,6 +89,14 @@ header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);col
 .panel input:focus{outline:none;border-color:var(--gold)}
 .panel .btn{min-height:48px;padding:0 16px}
 #rSwitchBox .btn{width:100%;margin-top:8px}
+.panel form.col{flex-direction:column}
+.code{margin:8px 0 4px}
+.code b{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;color:var(--gold);font-size:17px;white-space:nowrap}
+.code.fresh{outline:2px solid var(--gold);border-radius:12px;padding:8px}
+#rGo{width:100%;margin:8px 0}
+.btn[hidden]{display:none}
+.ver{text-align:center;margin:10px 0 4px}
+.ver .lnk{background:rgba(255,255,255,.82);color:var(--ink);font-size:13px;text-decoration:none;border-radius:10px;padding:5px 12px}
 .lnk{background:none;border:none;color:var(--gold);font:700 15px var(--font);padding:10px 6px;cursor:pointer;text-decoration:underline}
 .err{color:#ffb3ba;min-height:20px;font-size:14px;margin-top:6px}
 .board{list-style:none;margin:0;padding:0;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06)}
@@ -142,6 +150,7 @@ header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);col
       <button class="btn red" id="bShare"><span class="ic">📨</span>Einladen</button>
     </div>
     <div class="cal" id="cal"></div>
+    <div class="ver"><button class="lnk" id="bVer" type="button">Version</button></div>
   </section>
 
   <section class="screen" id="game">
@@ -176,9 +185,24 @@ header .ibtn{background:rgba(255,255,255,.82);border-color:rgba(28,35,64,.3);col
       <button class="lnk" id="rCancel" type="button" hidden>Abbrechen</button>
       <button class="lnk" id="rOffline" type="button" hidden>Ohne Verbindung trotzdem spielen</button>
       <button class="lnk" id="rSwitch2" type="button" hidden>Gespeichertes Konto öffnen</button>
+      <button class="lnk" id="rHave" type="button">Ich habe schon ein Konto</button>
+    </div>
+    <div class="panel" id="rRestore" hidden>
+      <p><b>Konto zurückholen</b><br>Gib deinen Spitznamen und deinen Code ein. Dein Fortschritt kommt von der Rangliste zurück.</p>
+      <form id="rRForm" autocomplete="off" class="col">
+        <input id="rRName" maxlength="20" placeholder="Spitzname" aria-label="Spitzname">
+        <input id="rRCode" maxlength="20" placeholder="Code, z. B. ABCD-EFGH-JKLM" aria-label="Code" autocapitalize="characters" spellcheck="false">
+        <button class="btn red" id="rRSubmit" type="submit">Zurückholen</button>
+      </form>
+      <div class="err" id="rRErr"></div>
+      <small>Keinen Code? Dann frag den, der das Spiel betreut – er kann dir einen neuen geben.</small>
+      <button class="lnk" id="rRCancel" type="button">Abbrechen</button>
     </div>
     <div class="panel" id="rMe" hidden>
       Du spielst als <b id="rMyName"></b>
+      <div class="code" id="rCodeBox">Dein Code zum Zurückholen: <b id="rCode">wird geladen …</b> <button class="lnk" id="rCopy" type="button">Kopieren</button>
+        <small>Schreib ihn dir auf! Damit holst du dein Konto zurück, wenn die Browserdaten gelöscht wurden oder du auf einem anderen Gerät spielst.</small></div>
+      <button class="btn red" id="rGo" type="button" hidden>Los geht's</button>
       <div><button class="lnk" id="rRename" type="button">Namen ändern</button><button class="lnk" id="rSwitch" type="button">Konto wechseln</button><button class="lnk" id="rLeave" type="button">Austreten</button></div>
     </div>
     <div class="panel" id="rSwitchBox" hidden>

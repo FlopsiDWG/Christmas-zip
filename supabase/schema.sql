@@ -21,6 +21,15 @@ create table if not exists public.wp_secrets (
   secret_hash text not null
 );
 
+-- Wiederherstellung: Code (nur als Hash) und weitere Anmeldungen (z. B. nach gelöschten Browserdaten, zweites Gerät)
+alter table public.wp_secrets add column if not exists code_hash text;
+create table if not exists public.wp_logins (
+  player_id uuid not null references public.wp_players (id) on delete cascade,
+  secret_hash text not null,
+  created_at timestamptz not null default now(),
+  primary key (player_id, secret_hash)
+);
+
 create table if not exists public.wp_scores (
   player_id uuid not null references public.wp_players (id) on delete cascade,
   level int not null check (level between 1 and 25),
@@ -42,7 +51,8 @@ create index if not exists wp_scores_level_ms on public.wp_scores (level, best_m
 alter table public.wp_players enable row level security;
 alter table public.wp_secrets enable row level security;
 alter table public.wp_scores enable row level security;
-revoke all on table public.wp_players, public.wp_secrets, public.wp_scores from anon, authenticated, public;
+alter table public.wp_logins enable row level security;
+revoke all on table public.wp_players, public.wp_secrets, public.wp_scores, public.wp_logins from anon, authenticated, public;
 
 -- ---------- Hilfsfunktionen (nicht öffentlich) ----------
 create or replace function public.wp_hash(p_secret text) returns text
@@ -53,7 +63,8 @@ create or replace function public.wp_auth(p_id uuid, p_secret text) returns void
 language plpgsql set search_path = public, pg_temp
 as $$
 begin
-  if not exists (select 1 from wp_secrets where player_id = p_id and secret_hash = wp_hash(p_secret)) then
+  if not exists (select 1 from wp_secrets where player_id = p_id and secret_hash = wp_hash(p_secret))
+     and not exists (select 1 from wp_logins where player_id = p_id and secret_hash = wp_hash(p_secret)) then
     raise exception 'unauthorized' using errcode = '28000';
   end if;
 end $$;
@@ -148,6 +159,44 @@ begin
   return json_build_object('accepted', ok, 'rejected', bad);
 end $$;
 
+-- Wiederherstellungs-Code: 12 Zeichen (ohne 0/O/1/I), ~60 Bit; nur der Hash wird gespeichert.
+-- Jeder Aufruf erzeugt einen neuen Code, der alte gilt dann nicht mehr.
+create or replace function public.wp_code_norm(p_code text) returns text
+language sql immutable set search_path = public, pg_temp
+as $$ select regexp_replace(upper(coalesce(p_code, '')), '[^A-Z0-9]', '', 'g') $$;
+
+create or replace function public.wp_code(p_id uuid, p_secret text) returns json
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare abc text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; u bytea := decode(replace(gen_random_uuid()::text, '-', ''), 'hex');
+  c text := ''; i int;
+begin
+  perform wp_auth(p_id, p_secret);
+  -- zufällige Bytes der UUID (ohne die Versions-/Varianten-Bytes 6 und 8), ohne pgcrypto
+  foreach i in array array[0, 1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14] loop c := c || substr(abc, (get_byte(u, i) % 32) + 1, 1); end loop;
+  update wp_secrets set code_hash = wp_hash(c) where player_id = p_id;
+  return json_build_object('code', substr(c, 1, 4) || '-' || substr(c, 5, 4) || '-' || substr(c, 9, 4));
+end $$;
+
+-- Konto mit Spitzname + Code zurückholen: neue Anmeldung für dieses Gerät, dazu alle Ergebnisse
+create or replace function public.wp_restore(p_name text, p_code text) returns json
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare pid uuid; pname text; sec text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin
+  select p.id, p.name into pid, pname from wp_players p join wp_secrets s on s.player_id = p.id
+   where lower(p.name) = lower(btrim(coalesce(p_name, ''))) and s.code_hash is not null
+     and s.code_hash = wp_hash(wp_code_norm(p_code));
+  if pid is null then
+    perform pg_sleep(0.5); -- Raten bremsen
+    raise exception 'bad_code' using errcode = '28000';
+  end if;
+  insert into wp_logins (player_id, secret_hash) values (pid, wp_hash(sec));
+  return json_build_object('id', pid, 'secret', sec, 'name', pname,
+    'scores', coalesce((select json_agg(json_build_object('l', level, 't', best_ms, 's', stars) order by level)
+                        from wp_scores where player_id = pid), '[]'::json));
+end $$;
+
 -- Gesamtrangliste: meiste Sterne, dann meiste Level, dann geringste Gesamtzeit
 create or replace function public.wp_leaderboard(p_limit int default 50, p_id uuid default null) returns json
 language sql stable security definer set search_path = public, pg_temp
@@ -186,8 +235,11 @@ as $$
 $$;
 
 -- Rechte: nur die öffentlichen Funktionen sind aufrufbar
-revoke all on function public.wp_hash(text), public.wp_auth(uuid, text), public.wp_clean_name(text), public.wp_level_n(int) from public, anon, authenticated;
+revoke all on function public.wp_hash(text), public.wp_auth(uuid, text), public.wp_clean_name(text), public.wp_level_n(int),
+  public.wp_code_norm(text) from public, anon, authenticated;
 revoke all on function public.wp_register(text), public.wp_rename(uuid, text, text), public.wp_delete(uuid, text),
-  public.wp_submit(uuid, text, json), public.wp_leaderboard(int, uuid), public.wp_level_top(int, uuid) from public;
+  public.wp_submit(uuid, text, json), public.wp_leaderboard(int, uuid), public.wp_level_top(int, uuid),
+  public.wp_code(uuid, text), public.wp_restore(text, text) from public;
 grant execute on function public.wp_register(text), public.wp_rename(uuid, text, text), public.wp_delete(uuid, text),
-  public.wp_submit(uuid, text, json), public.wp_leaderboard(int, uuid), public.wp_level_top(int, uuid) to anon, authenticated;
+  public.wp_submit(uuid, text, json), public.wp_leaderboard(int, uuid), public.wp_level_top(int, uuid),
+  public.wp_code(uuid, text), public.wp_restore(text, text) to anon, authenticated;
