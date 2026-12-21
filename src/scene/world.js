@@ -434,6 +434,39 @@ export function buildWorld(scene, opts) {
   const boardHit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   boardHit.position.set(0, 1.05, 0); boardHit.scale.set(1.6, 2.2, 1.6); boardTree.add(boardHit);
   boardTree.hit = boardHit;
+  // Tipp-Wichtel (elf.js): steht im Menü auf dem leeren Brett, im Level vorn im Schnee, winkt und ruft den Namen
+  const tipElf = (() => {
+    const SC = 2.4, e = runElf(0, 0, SC);
+    e.root.rotation.x = -0.42;
+    // unsichtbare Trefferfläche: Wichtel samt Sprechblase
+    const hit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    hit.position.set(0, 0.8, 0.1); hit.scale.set(1.2, 1.7, 0.3); e.root.add(hit);
+    e.bub.position.set(0.12, 1.3, 0);
+    const PLACE = { menu: [0, TRAY, 1.6], game: [-0.3, 0, NZ + 2.0] };
+    let k = 0, want = false, calling = false, t0 = 0, y = 0, called = "", tex = [];
+    addAnim((t, dt = 1 / 60) => {
+      k = Math.max(0, Math.min(1, k + (want ? 3 : -4) * Math.min(dt, 0.05)));
+      e.root.visible = k > 0;
+      if (!k) return;
+      t0 += dt;
+      e.root.scale.setScalar(SC * Math.max(0.001, k * (1 + Math.sin(k * Math.PI) * 0.25)));
+      e.root.position.y = y + (calling ? Math.abs(Math.sin(t * 6)) * 0.18 : 0); // hüpft, bis er angetippt wird
+      e.arms.forEach((a, i) => (a.rotation.z = (i ? -1 : 1) * (calling ? 2.4 + Math.sin(t * 9 + i) * 0.4 : 0.6)));
+      e.bub.visible = calling && t0 % 3 < 2.3;
+      if (tex.length) e.bub.material.map = tex[Math.floor(t0 / 3) % tex.length];
+    });
+    return {
+      root: e.root, hit, bub: e.bub,
+      call(name, place) {
+        if (name !== called) { tex.forEach((x) => x.dispose()); tex = [`${name}!`, `Hey, ${name}!`].map(bubbleTex); called = name; }
+        const p = PLACE[place]; e.root.position.set(...p); y = p[1];
+        want = calling = true; t0 = 0;
+      },
+      talk() { calling = false; },
+      hide() { want = calling = false; },
+      get name() { return called; }, get calling() { return calling; }, get shown() { return want; },
+    };
+  })();
   // Festtage (6.12., 24.12.): Lichterketten vom Marktbaum ins Dorf
   if (opts.fest) {
     const top = new THREE.Vector3(); bigTree.star.getWorldPosition(top);
@@ -447,5 +480,5 @@ export function buildWorld(scene, opts) {
     }
     addAnim((t) => lamps.forEach((l, i) => (l.material.opacity = ((t * 3 + i * 0.37) % 2) < 1.3 ? 0.95 : 0.2)));
   }
-  return { kamin, houses, rud, sno, gifts, bigTree, boardTree, train, tapables, fest: opts.fest || 0 };
+  return { kamin, houses, rud, sno, gifts, bigTree, boardTree, tipElf, train, tapables, fest: opts.fest || 0 };
 }

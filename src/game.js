@@ -946,6 +946,8 @@ window.__game = {
   storm: () => storm.k,
   calm: () => !!G.calm,
   mode: () => G.mode,
+  tipUsed: () => G.tipUsed,
+  stuck: () => { G.elapsed = G.L.n * G.L.n * 1300; }, // als wäre die Richtzeit vorbei
   pending: () => Object.keys(S.pending).length,
   music: () => ({ on: Audio_.musicOn, songs: Audio_.songsPlayed }),
   maxStars: () => hooks.maxStars(G.door),
@@ -955,7 +957,7 @@ window.__game = {
   },
 };
 
-export { S, store, Audio_, toast, msg, show, renderMenu, isUnlocked, fmt, DATA, DOORS, SECRET, shakeEl, queueResult };
+export { S, store, Audio_, toast, msg, show, renderMenu, isUnlocked, fmt, DATA, DOORS, SECRET, shakeEl, queueResult, elapsedMs };
 applySettings();
 renderMenu();
 try { if (sessionStorage.getItem("wp_open_rank")) { sessionStorage.removeItem("wp_open_rank"); if (Net.on) openRanking(); } } catch (e) {}

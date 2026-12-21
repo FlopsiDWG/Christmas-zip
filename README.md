@@ -28,6 +28,10 @@ bleibt mit einem Schloss zu, bis alle Geschenke eingesammelt sind. So sieht man 
   Antippen eines alten Feldes (so geht die Spur nicht mehr aus Versehen verloren).
 - Rückgängig, Neustart, Tipp (die nächsten 3 Schritte leuchten), Musik in Dauerschleife und Geräusche (synthetisch, gemeinfreie
   Melodien), Bestzeiten und Fortschritt im Browser.
+- **Tipp-Wichtel:** Wer wirklich festhängt, bekommt Besuch: Ein Wichtel hüpft herbei und ruft den Spitznamen. Erst beim
+  Antippen verrät er etwas, und es kostet keinen Stern. Im Level kommt er höchstens einmal je Versuch (Richtzeit vorbei, oder nach
+  60 % davon mindestens 10 Fehlversuche) und sagt, bis zu welcher Zahl der Weg stimmt. Im Menü kommt er höchstens einmal je
+  Spielstart, wenn ein Türchen ausgelassen wurde oder mindestens 3 Sterne fehlen; jeden dieser Tipps gibt es nur einmal.
 - **Geheimnisse:** Im Dorf gibt es Abkürzungen, Glücksspiele mit Einsatz und ein verstecktes 25. Türchen.
   Erklärt wird nichts. Wer genau hinschaut und auch mal etwas antippt, findet sie.
 
@@ -102,6 +106,7 @@ npm test           # Regeln, Generator, Verifikation, Mini-Spiele, Browser-Tests
 | `src/secrets.js` | Regeln der Geheimnisse (Abkürzungen, Einsatz, Geheimlevel), rein |
 | `src/engine.js`, `src/scene/` | 3D-Welt mit three.js: Toon-Shading, Konturen, Dorf, Figuren, Brett, Kamera, Sturm |
 | `src/game.js`, `src/extras.js` | Spielablauf, Eingabe, Kalender, Rangliste; Geheimnisse und Easter Eggs |
+| `src/helper.js`, `src/elf.js` | Tipp-Wichtel: Regeln (rein) und Auftritt im Spiel |
 | `src/mini/` | Mini-Spiele: reine Simulation (`*sim.js`) plus Zeichnung auf 2D-Canvas |
 | `src/game.html` | Seitenvorlage (HUD, Menü, Dialoge) |
 | `src/update.js` | Update-Hinweis: vergleicht die eingebaute Version mit `version.json` |
