@@ -38,6 +38,8 @@ const S = store.data;
 store.save();
 for (const k of ["skipped", "soot", "kamin"]) if (!S[k] || typeof S[k] !== "object") S[k] = {};
 S.starAdj = S.starAdj | 0; S.streak = S.streak | 0;
+// Türchen 25 war früher ein Rätsel, jetzt das Basketball-Duell: Sterne bleiben, die alte Zeit zählt als 0 Punkte
+if (S.solved[25] && !S.solved[25].hoop) { S.solved[25] = { t: 60000, s: S.solved[25].s, hoop: true }; store.save(); }
 // Übersprungene Türchen (Kamin/Nachtflug) zählen fürs Freischalten
 function isUnlocked(i) { return i === SECRET ? S.secret : (i <= doneMax(S) + 2 || !!S.solved[i] || !!S.skipped[i]); }
 function totalStars() { return starBank(S); }
@@ -229,7 +231,7 @@ function renderMenu() {
     const sv = S.solved[i], un = isUnlocked(i), sk = !sv && S.skipped[i];
     const max = hooks.maxStars(i);
     d.className = "door" + (sv ? " solved" : "") + (un ? "" : " locked") + (i === cur && !sv ? " cur" : "") + (i === SECRET ? " secret" : "") + (sk ? " skipped" : "") + (isSoot(S, i) ? " soot" : "") + (hooks.doorClass(i) || "");
-    d.innerHTML = `${i === SECRET ? "★" : i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(Math.max(0, max - sv.s))}</span>` : sk ? `<span class="st">⏭</span>` : ""}`;
+    d.innerHTML = `${i === SECRET ? "🏀" : i}${sv ? `<span class="st">${"★".repeat(sv.s)}${"☆".repeat(Math.max(0, max - sv.s))}</span>` : sk ? `<span class="st">⏭</span>` : ""}`;
     d.setAttribute("aria-label", `Türchen ${i}${sv ? ", gelöst" : sk ? ", übersprungen" : un ? "" : ", gesperrt"}`);
     d.onclick = () => { if (un) { Audio_.ensure(); play(i); } else shakeEl(d); };
     cal.appendChild(d);
@@ -248,6 +250,7 @@ export const G = { door: 0, L: null, B: null, board: null, path: [], hist: [], t
 // Erweiterungen (Sturm, Kamin, Nachtflug …) hängen sich hier ein
 export const hooks = {
   maxStars: () => 3, doorClass: () => "", onStart: [], onWin: [], onStep: [], onRender: [], onMenu: [], onSanta: [], starBonus: () => 0, subText: () => "",
+  secretGame: null, // Türchen 25: Basketball-Duell statt Rätsel (extras.js)
 };
 
 function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
@@ -292,12 +295,13 @@ export function playLevel(door, L, mode = "normal") {
   show("game");
   for (const f of hooks.onStart) f(door, L);
   render();
-  msg(`Zieh den Weihnachtsmann von 1 bis ${G.B.K} – durch jedes Feld!`);
+  msg(`Sammle alle 🎁 ein – von 1 bis ${G.B.K}, das Ziel ★ öffnet sich zuletzt!`);
   updateTimer();
   Audio_.playMusic();
 }
 export function startLevel(i) {
   i = Math.max(1, Math.min(SECRET, i));
+  if (i === SECRET && hooks.secretGame) { hooks.secretGame(); return; }
   if (isSoot(S, i)) playLevel(i, DATA.soot[i - 1], "soot");
   else playLevel(i, levelOf(i));
 }
@@ -328,11 +332,13 @@ function afterChange() {
   const need = G.B.need, left = need - G.path.length;
   if (isWon(G.B, G.path)) return win();
   if (G.B.num.get(head()) === G.B.K) msg(`Am Ziel – aber ${left} Felder fehlen noch!`);
-  else { let k = 0; for (const c of G.path) { const v = G.B.num.get(c); if (v > k) k = v; } msg(`Nächste Zahl: ${k + 1} · noch ${left} Felder`); }
+  else if (left === 1) msg("🎁 Alles eingesammelt – das Ziel ★ ist offen!");
+  else { let k = 0; for (const c of G.path) { const v = G.B.num.get(c); if (v > k) k = v; } msg(`Nächste Zahl: ${k + 1} · noch ${left - 1} Felder bis zum Ziel ★`); }
 }
 let lastBad = -1;
 const WHY = {
   wall: "Da ist ein Zaun im Weg!", used: "Dieses Feld ist schon besucht.", end: "Das Ziel ist erreicht – nimm Schritte zurück.",
+  early: () => { const k = G.B.need - G.path.length - 1; return `🔒 Das Ziel ★ öffnet sich erst, wenn du alle Geschenke eingesammelt hast – noch ${k} ${k === 1 ? "Feld" : "Felder"}!`; },
   far: "Nur waagerecht oder senkrecht ins Nachbarfeld.", blocked: "Hier steht etwas – das Feld ist gesperrt.",
   ice: "Glatteis! Hier kannst du nicht abbiegen.", oneway: "Die Einbahn zeigt in die andere Richtung!",
   tunnel: "Der Tunnel-Ausgang ist schon besucht.", bridge: "Über die Brücke nur geradeaus – einmal waagerecht, einmal senkrecht.",
@@ -343,7 +349,7 @@ function reject(why, cell) {
   G.errs++;
   shakeEl($("frame"));
   if (why === "order") { let k = 0; for (const c of G.path) { const v = G.B.num.get(c); if (v > k) k = v; } msg(`Erst die ${k + 1} besuchen!`); }
-  else if (WHY[why]) msg(WHY[why]);
+  else if (WHY[why]) msg(typeof WHY[why] === "function" ? WHY[why]() : WHY[why]);
 }
 const adjacent = (a, b) => !!dirOf(G.L.n, a, b);
 
@@ -872,24 +878,35 @@ hooks.starBonus = (door) => (isStorm(door) && !G.calm ? 1 : 0);
 hooks.doorClass = (door) => (isStorm(door) ? " storm" : "");
 hooks.subText = (door) => (isStorm(door) ? ' <span class="badge">❄ Sturm</span>' : "");
 hooks.onStart.push((door, L) => {
-  G.calm = false; trainTaps = 0;
+  G.calm = false; trainTaps = 0; calmToken++;
   storm.set(isStorm(door), G.board); storm.setPath(G.path, L.n);
   if (isStorm(door)) setTimeout(() => toast("❄️ Schneesturm! Du siehst nur, was direkt um dich ist – dafür gibt's einen Bonus-Stern."), 400);
 });
 hooks.onRender.push((path) => { if (storm.on) storm.setPath(path, G.L.n); });
-hooks.onMenu.push(() => storm.set(false, null));
-// Geheimnis: im Sturm-Level die Eisenbahn 3× antippen → der Zug pustet den Sturm weg
-let trainTaps = 0, trainAt = -9;
+hooks.onMenu.push(() => { calmToken++; storm.set(false, null); });
+// Geheimnis: im Sturm-Level die Eisenbahn 3× antippen → der Zug pustet den Sturm für 15 s weg.
+// Danach kommt er zurück; der Bonus-Stern ist mit dem ersten Zug-Einsatz für dieses Level weg.
+export const CALM_MS = 15000;
+let trainTaps = 0, trainAt = -9, calmToken = 0;
+const stormBack = () => !storm.on && G.calm && !G.won && $("game").classList.contains("on");
 function tapTrain() {
   const now = engine.clock;
   engine.world.train.toot = now;
-  if (!storm.on || G.calm || G.won || !$("game").classList.contains("on")) { toast("🚂 Tschu-tschuuu!"); return; }
+  if (!storm.on || G.won || !$("game").classList.contains("on")) { toast("🚂 Tschu-tschuuu!"); return; }
   trainTaps = now - trainAt < 2 ? trainTaps + 1 : 1; trainAt = now;
   if (trainTaps < 3) { toast("🚂 Tschu-tschuuu!"); return; }
   trainTaps = 0; G.calm = true;
   storm.set(false);
   Audio_.chime();
-  toast("🚂💨 Tschu-tschuuu! Der Zug hat den Schneesturm vertrieben.", 3200);
+  toast("🚂💨 Tschu-tschuuu! Der Zug hat den Schneesturm vertrieben – für 15 Sekunden.", 3200);
+  const tok = ++calmToken, lvl = G.L;
+  const alive = () => tok === calmToken && G.L === lvl && stormBack();
+  setTimeout(() => { if (alive()) toast("❄️ Der Schneesturm zieht wieder auf …", 2400); }, CALM_MS - 3000);
+  setTimeout(() => {
+    if (!alive()) return;
+    storm.set(true, G.board); storm.setPath(G.path, G.L.n);
+    toast("❄️ Der Schneesturm ist zurück!", 2600);
+  }, CALM_MS);
 }
 for (const part of engine.world.train.parts) worldTaps.push([part, tapTrain]);
 
@@ -898,6 +915,7 @@ window.__game = {
   start: (i) => startLevel(i),
   startCustom: (L) => playLevel(0, L),
   state: () => ({ path: G.path.slice(), won: G.won, door: G.door }),
+  gifts: () => ({ left: G.board.giftsLeft(), total: G.board.giftCount, open: G.board.goalOpen(), lock: G.board.lockShown() }),
   level: () => G.L,
   storm: () => storm.k,
   calm: () => !!G.calm,

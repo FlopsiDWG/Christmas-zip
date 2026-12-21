@@ -82,7 +82,7 @@ test("oneway", () => {
 test("order", () => {
   const b = makeBoard(A);
   assert.equal(canStep(b, [0,4,8,9], 13), "order");
-  assert.equal(canStep(b, [0,1,2,3,7,11,15,14], 13), "end");
+  assert.equal(canStep(b, [0,1,2,3,7,11,15,14], 13), "early", "Ziel zu früh: eigener Grund, nicht „Ziel erreicht“");
   assert.equal(canStep(b, A.sol, 9), "end");
 });
 

@@ -41,17 +41,18 @@ export function card(layer, title, text, buttons) {
 }
 
 // Spielschleife: Titelkarte → Spiel → Ergebnis. draw(ctx, W, H, sim, t), control() liefert die Eingabe je Schritt
-export async function runMini({ title, hint, sim, draw, control, hud, onInput }) {
+export async function runMini({ title, hint, sim, draw, control, hud, onInput, onRelease, setup }) {
   const L = openLayer();
+  if (setup) setup(L);
   const ctx = L.cv.getContext("2d");
   let W = 0, H = 0, dpr = 1;
   const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; L.cv.width = W * dpr; L.cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   fit(); addEventListener("resize", fit);
   const input = { x: 0.5, down: false, taps: 0 };
   const pos = (e) => { input.x = e.clientX / W; input.y = e.clientY / H; };
-  L.root.addEventListener("pointerdown", (e) => { pos(e); input.down = true; input.taps++; if (onInput) onInput(input); });
+  L.root.addEventListener("pointerdown", (e) => { pos(e); input.down = true; input.x0 = input.x; input.y0 = input.y; input.taps++; if (onInput) onInput(input); });
   L.root.addEventListener("pointermove", (e) => { if (input.down || e.pointerType === "mouse") pos(e); });
-  const up = () => (input.down = false);
+  const up = (e) => { if (!input.down) return; if (e && e.clientX != null) pos(e); input.down = false; if (onRelease) onRelease(input); };
   L.root.addEventListener("pointerup", up); L.root.addEventListener("pointercancel", up);
   const key = (e) => {
     if (e.key === "ArrowLeft") input.x = Math.max(0, input.x - 0.18);

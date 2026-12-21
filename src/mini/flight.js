@@ -33,7 +33,7 @@ function rudolph(ctx, x, y, s, t, vy, dead) {
   ctx.restore();
 }
 
-function chimney(ctx, x, w, top, H) {
+function chimney(ctx, x, w, top, H) { // H: unterer Bildschirmrand (in Spielfeld-Koordinaten)
   ctx.fillStyle = "#a3402f"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
   ctx.fillRect(x, top, w, H - top); ctx.strokeRect(x, top, w, H - top + 5);
   ctx.strokeStyle = "rgba(40,10,8,.55)"; ctx.lineWidth = 2;
@@ -45,49 +45,70 @@ function chimney(ctx, x, w, top, H) {
   ctx.beginPath(); ctx.roundRect(x - 6, top - 4, w + 12, 18, 4); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(x + w / 2, top - 4, w / 2 + 8, 9, 0, Math.PI, 0); ctx.fill(); ctx.stroke(); // Schneehaube
 }
-function upper(ctx, x, w, bot, ice, t) {
+function upper(ctx, x, w, bot, ice, t, y0 = -10) { // y0: oberer Bildschirmrand
   if (ice) { // Eiszapfen an einem Eisbalken
     ctx.fillStyle = "#cfefff"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-    ctx.fillRect(x - 4, -10, w + 8, bot - 18 + 10); ctx.strokeRect(x - 4, -10, w + 8, bot - 18 + 10);
+    ctx.fillRect(x - 4, y0, w + 8, bot - 18 - y0); ctx.strokeRect(x - 4, y0, w + 8, bot - 18 - y0);
     for (let k = 0; k < 4; k++) {
       const ix = x - 4 + k * (w + 8) / 4, len = 18 + ((k * 7) % 3) * 6 + Math.sin(t * 6 + k) * 2;
       ctx.fillStyle = k % 2 ? "#a8dcff" : "#e6f7ff"; ctx.beginPath(); ctx.moveTo(ix, bot - 18); ctx.lineTo(ix + (w + 8) / 4, bot - 18); ctx.lineTo(ix + (w + 8) / 8, bot - 18 + len); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   } else { // dunkle Sturmwolke
     ctx.fillStyle = "#3b4466"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-    ctx.fillRect(x, -10, w, bot + 10 - 14);
+    ctx.fillRect(x, y0, w, bot - 14 - y0);
     ctx.beginPath();
     for (let k = 0; k <= 3; k++) ctx.arc(x + k * w / 3, bot - 14, w / 4.2, 0, Math.PI);
-    ctx.fill(); ctx.strokeRect(x, -10, w, bot - 4);
+    ctx.fill(); ctx.strokeRect(x, y0, w, bot - 4 - y0);
   }
 }
 
+// Sichtbare Breite in Welteinheiten: hochkant wird herausgezoomt, damit der nächste Schornstein früh zu sehen ist
+// (Abstand FLIGHT.spacing = 0,62). Das Spielfeld (y 0..1) steht dann mittig, darüber Himmel, darunter Dächer.
+export const VIEW = 1.0;
+export function flightView(W, H) { const sc = Math.min(H, W / VIEW); return { sc, oy: (H - sc) / 2 }; }
+
 function draw(ctx, W, H, sim, t) {
-  const sc = H, X = (x) => x * sc, Y = (y) => y * sc;
+  const { sc, oy } = flightView(W, H), X = (x) => x * sc, Y = (y) => oy + y * sc, bottom = oy + sc;
   const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#070b26"); sky.addColorStop(0.7, "#1b2a5e"); sky.addColorStop(1, "#33467e");
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
   for (const [sx, sy, sz] of stars) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + sx * 40); ctx.fillStyle = "#fff8d8"; ctx.fillRect(((sx * W * 1.6 - sim.scroll * sc * 0.05) % W + W) % W, sy * H, sz, sz); }
   ctx.globalAlpha = 1;
-  const mg = ctx.createRadialGradient(W * 0.78, H * 0.14, 5, W * 0.78, H * 0.14, H * 0.12); mg.addColorStop(0, "rgba(255,244,200,.5)"); mg.addColorStop(1, "rgba(255,244,200,0)");
+  const mx = W * 0.78, my = oy + sc * 0.14;
+  const mg = ctx.createRadialGradient(mx, my, 5, mx, my, sc * 0.12); mg.addColorStop(0, "rgba(255,244,200,.5)"); mg.addColorStop(1, "rgba(255,244,200,0)");
   ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#fff4c9"; ctx.beginPath(); ctx.arc(W * 0.78, H * 0.14, H * 0.045, 0, 7); ctx.fill();
-  // ferne Dächer (Parallax)
+  ctx.fillStyle = "#fff4c9"; ctx.beginPath(); ctx.arc(mx, my, sc * 0.045, 0, 7); ctx.fill();
+  // ferne Dächer (Parallax) am unteren Rand des Spielfelds, darunter verschneite Dächer bis zum Bildschirmrand
   ctx.fillStyle = "#18214a";
   const off = (sim.scroll * sc * 0.3) % 120;
-  for (let x = -off - 120; x < W + 120; x += 120) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x, H * 0.86); ctx.lineTo(x + 60, H * 0.8); ctx.lineTo(x + 120, H * 0.86); ctx.lineTo(x + 120, H); ctx.fill(); ctx.fillStyle = "#ffd977"; ctx.fillRect(x + 50, H * 0.88, 12, 14); ctx.fillStyle = "#18214a"; }
+  for (let x = -off - 120; x < W + 120; x += 120) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x, Y(0.86)); ctx.lineTo(x + 60, Y(0.8)); ctx.lineTo(x + 120, Y(0.86)); ctx.lineTo(x + 120, H); ctx.fill(); ctx.fillStyle = "#ffd977"; ctx.fillRect(x + 50, Y(0.88), 12, 14); ctx.fillStyle = "#18214a"; }
+  if (H - bottom > 4) {
+    const off2 = (sim.scroll * sc) % 90;
+    ctx.fillStyle = "#0e1534"; ctx.fillRect(0, bottom, W, H - bottom);
+    ctx.fillStyle = "#eef4ff"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    for (let x = -off2 - 90; x < W + 90; x += 90) { ctx.beginPath(); ctx.moveTo(x, bottom + 26); ctx.lineTo(x + 45, bottom + 4); ctx.lineTo(x + 90, bottom + 26); ctx.lineTo(x + 90, bottom + 36); ctx.lineTo(x, bottom + 36); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  }
+  if (oy > 4) { // Wolkendecke: hier oben ist Schluss
+    const off3 = (sim.scroll * sc * 0.6) % 70;
+    ctx.fillStyle = "#2c3558"; ctx.fillRect(0, 0, W, oy - 10);
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath();
+    for (let x = -off3 - 70; x < W + 70; x += 70) ctx.arc(x + 35, oy - 12, 30, 0, Math.PI);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.save(); ctx.translate(0, oy);
   for (const o of sim.obs) {
     const x = X(o.x); if (x > W + 50 || x + X(o.w) < -50) continue;
     const c = gapAt(o, sim.t);
-    upper(ctx, x, X(o.w), Y(c - o.gh / 2) + 14, o.ice, t);
-    chimney(ctx, x, X(o.w), Y(c + o.gh / 2), H);
+    upper(ctx, x, X(o.w), c * sc - o.gh / 2 * sc + 14, o.ice, t, -oy - 10);
+    chimney(ctx, x, X(o.w), (c + o.gh / 2) * sc, H - oy);
     ctx.fillStyle = "rgba(220,220,235,.35)"; // Rauch
-    for (let k = 0; k < 3; k++) { const p = (t * 0.7 + k / 3) % 1; ctx.beginPath(); ctx.arc(x + X(o.w) / 2 + p * 20, Y(c + o.gh / 2) - 10 - p * 40, 6 + p * 12, 0, 7); ctx.fill(); }
+    for (let k = 0; k < 3; k++) { const p = (t * 0.7 + k / 3) % 1; ctx.beginPath(); ctx.arc(x + X(o.w) / 2 + p * 20, (c + o.gh / 2) * sc - 10 - p * 40, 6 + p * 12, 0, 7); ctx.fill(); }
   }
+  ctx.restore();
   // Schneeflocken
   ctx.fillStyle = "rgba(255,255,255,.8)";
   for (let i = 0; i < 40; i++) { const fx = ((i * 131 - t * 60 - sim.scroll * sc) % W + W) % W, fy = ((i * 97 + t * 50) % H); ctx.fillRect(fx, fy, 2.5, 2.5); }
   rudolph(ctx, X(FLIGHT.X), Y(sim.y), sc * FLIGHT.r * 1.25, t, sim.vy, sim.status === "lost");
-  if (!sim.started) { ctx.fillStyle = "#fff"; ctx.font = "900 22px system-ui"; ctx.textAlign = "center"; ctx.fillText("Tippen = flattern!", W / 2, H * 0.62); }
+  if (!sim.started) { ctx.fillStyle = "#fff"; ctx.font = "900 22px system-ui"; ctx.textAlign = "center"; ctx.fillText("Tippen = flattern!", W / 2, Y(0.62)); }
 }
 
 export function playFlight(seed, stake) {

@@ -48,9 +48,12 @@ alter table public.wp_scores add constraint wp_scores_level_check check (level b
 alter table public.wp_scores add constraint wp_scores_stars_check check (stars between 1 and 4);
 create index if not exists wp_scores_level_ms on public.wp_scores (level, best_ms);
 
--- Santa Claus: fiktiver Spieler mit dem schnellstmöglichen Weg, aber knapp schlagbar.
--- Türchen 1–24 per Rudolphs Nachtflug (1000 ms), Geheimlevel in der Mindestzeit (8×8 → 6400 ms).
--- Sterne: überall 3 (75 ★), ohne Sturm-Bonus. Wer alles schafft und Sturm-Sterne holt, überholt ihn.
+-- Santa Claus: fiktiver Spieler mit dem schnellsten Weg, den die Spielregeln erlauben, aber knapp schlagbar.
+-- Rudolphs Nachtflug gibt es erst nach 3 selbst gelösten Türchen in Folge und er löst höchstens die nächsten 2
+-- (0:01). Bester Weg: 3 lösen, 2 fliegen, … → geflogen: 4, 5, 9, 10, 14, 15, 19, 20, 24 (1000 ms).
+-- Alle anderen Türchen in Rekordzeit: 120 ms pro Feld (n² · 120 ms, etwas schneller als die besten echten Spieler).
+-- Geheimlevel 25 ist das Basketball-Duell: Santa holt 12 Punkte (48000 ms, siehe weiter unten), 3 ★.
+-- Sterne: überall 3 (75 ★), ohne Sturm-Bonus. Wer alles schafft und Sturm-Sterne holt oder Santa im Duell schlägt, überholt ihn.
 -- Ohne Geheimnis und Code: niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.
 alter table public.wp_players add column if not exists npc boolean not null default false;
 -- Heißt schon ein echter Spieler so, bekommt Santa einen Ausweichnamen (der echte Spieler bleibt unberührt).
@@ -64,7 +67,9 @@ begin
 end $$;
 insert into public.wp_scores (player_id, level, best_ms, stars)
   select '5a47a000-c1a0-4500-8000-000000002412', l,
-         case when l = 25 then 6400 else 1000 end,
+         case when l in (4, 5, 9, 10, 14, 15, 19, 20, 24) then 1000
+              when l = 25 then 48000
+              else (case when l <= 2 then 5 when l <= 8 then 6 when l <= 16 then 7 else 8 end) ^ 2 * 120 end,
          3
   from generate_series(1, 25) l
   on conflict (player_id, level) do update set best_ms = excluded.best_ms, stars = excluded.stars;
@@ -164,10 +169,12 @@ begin
     exception when others then
       bad := bad + 1; continue;
     end;
-    -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h; genau 1000 ms = per Rudolphs Nachtflug geschafft (Türchen 1–24)
+    -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h; genau 1000 ms = per Rudolphs Nachtflug geschafft (Türchen 1–24).
+    -- Level 25 (Basketball-Duell): nur 60000 − 1000 · Punkte, 0–30 Punkte (Freiwurf 1, Dreier 3)
     if lvl is null or lvl < 1 or lvl > 25 or st is null or st < 1 or st > 4
        or ms is null or ms > 86400000
-       or (ms < wp_level_n(lvl) * wp_level_n(lvl) * 100 and not (ms = 1000 and lvl <= 24)) then
+       or (lvl <= 24 and ms < wp_level_n(lvl) * wp_level_n(lvl) * 100 and ms <> 1000)
+       or (lvl = 25 and not (ms between 30000 and 60000 and ms % 1000 = 0)) then
       bad := bad + 1; continue;
     end if;
     insert into wp_scores (player_id, level, best_ms, stars) values (p_id, lvl, ms, st)
@@ -218,7 +225,12 @@ begin
                         from wp_scores where player_id = pid), '[]'::json));
 end $$;
 
--- Gesamtrangliste: meiste Sterne, dann meiste Level, dann geringste Gesamtzeit.
+-- Geheimlevel 25 = Basketball-Duell: gespeichert wird 60000 − 1000 · Punkte (0–30; Freiwurf 1, Dreier 3), damit „kleiner = besser“ gilt.
+-- Ältere Einträge aus dem früheren Rätsel zählen als 0 Punkte (Sterne bleiben); erneut ausführen ändert nichts.
+update public.wp_scores set best_ms = 60000
+ where level = 25 and not (best_ms between 30000 and 60000 and best_ms % 1000 = 0);
+
+-- Gesamtrangliste: meiste Sterne, dann meiste Level, dann geringste Gesamtzeit (nur Türchen 1–24; Level 25 hat keine Zeit).
 -- Santa Claus (npc) steht nur bei Gleichstand vorne. fly = per Rudolphs Nachtflug geschaffte Türchen (genau 1000 ms),
 -- secret = Geheimlevel gelöst. Das Spiel zeigt dafür nur Symbole, ohne Erklärung.
 create or replace function public.wp_leaderboard(p_limit int default 50, p_id uuid default null) returns json
@@ -226,7 +238,7 @@ language sql stable security definer set search_path = public, pg_temp
 as $$
   with agg as (
     select p.id, p.name, p.npc, coalesce(sum(s.stars), 0)::int as stars, count(s.level)::int as solved,
-           coalesce(sum(s.best_ms), 0)::bigint as total_ms,
+           coalesce(sum(s.best_ms) filter (where s.level <= 24), 0)::bigint as total_ms,
            count(*) filter (where s.best_ms = 1000 and s.level <= 24)::int as fly,
            bool_or(s.level = 25) as secret
     from wp_players p join wp_scores s on s.player_id = p.id

@@ -4,7 +4,7 @@ export function rng(seed) {
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export const FALL = { R: 0.055, speed: 2.6, steer: 2.2, rows: 32, gap: 1.6, thick: 0.14, hearts: 3, inv: 1.0, lumpR: 0.06 };
+export const FALL = { R: 0.055, speed: 2.0, steer: 2.2, rows: 32, gap: 1.6, thick: 0.14, hearts: 3, inv: 1.0, lumpR: 0.06 };
 
 // freie Bereiche einer Reihe (für Santa mit Radius R erreichbar)
 export function freeSpans(row, R) {
