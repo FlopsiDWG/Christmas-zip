@@ -268,21 +268,20 @@ as $$
   with agg as (
     select p.id, p.name, p.npc, coalesce(sum(s.stars), 0)::int as stars, count(s.level)::int as solved,
            greatest(0, coalesce(sum(s.best_ms) filter (where s.level <= 24), 0) - p.bonus_s * 1000)::bigint as total_ms,
-           p.bonus_s as bonus,
            count(*) filter (where s.best_ms = 1000 and s.level <= 24)::int as fly,
            bool_or(s.level = 25) as secret
     from wp_players p join wp_scores s on s.player_id = p.id
-    group by p.id, p.name, p.npc, p.bonus_s
+    group by p.id, p.name, p.npc, p.bonus_s -- Gutschrift wird verrechnet, aber nicht angezeigt
   ), ranked as (
     select *, rank() over (order by stars desc, solved desc, total_ms asc) as rnk from agg
   )
   select json_build_object(
     'players', (select count(*) from ranked),
     'top', coalesce((select json_agg(json_build_object('rank', rnk, 'name', name, 'stars', stars, 'solved', solved,
-                       'ms', total_ms, 'bonus', bonus, 'fly', fly, 'secret', secret, 'npc', npc, 'me', id = p_id) order by rnk, npc desc, name)
+                       'ms', total_ms, 'fly', fly, 'secret', secret, 'npc', npc, 'me', id = p_id) order by rnk, npc desc, name)
                      from (select * from ranked order by rnk, npc desc, name limit least(greatest(coalesce(p_limit, 50), 1), 100)) t), '[]'::json),
     'me', (select json_build_object('rank', rnk, 'name', name, 'stars', stars, 'solved', solved,
-                                    'ms', total_ms, 'bonus', bonus, 'fly', fly, 'secret', secret) from ranked where id = p_id)
+                                    'ms', total_ms, 'fly', fly, 'secret', secret) from ranked where id = p_id)
   )
 $$;
 

@@ -63,7 +63,7 @@ Bitte niemandem raten, die Websitedaten zu löschen: Dabei geht der Spielstand v
 So funktioniert sie:
 - Spieler tragen sich mit einem Spitznamen ein. Der bisherige Fortschritt auf dem Gerät wird übernommen.
 - Gewertet wird nach Sternen, dann nach gelösten Türchen, dann nach Gesamtzeit (nur Türchen 1–24). Dazu gibt es Bestzeiten je Türchen.
-  Von der Gesamtzeit geht die **Zeitgutschrift** ab (siehe Bonussterne unten, höchstens 600 s, nie unter 0:00).
+  Von der Gesamtzeit geht die **Zeitgutschrift** ab (siehe Bonussterne unten, höchstens 600 s, nie unter 0:00). Angezeigt wird sie in der Rangliste nicht, dort steht nur die verrechnete Zeit.
   Übersprungene Türchen zählen nicht.
 - Die Rangliste zeigt Sterne, Türchen und Gesamtzeit. Kleine Symbole ohne Erklärung machen neugierig:
   🦌 = mindestens ein Türchen per Rudolphs Nachtflug, ✨ = Geheimlevel gelöst.

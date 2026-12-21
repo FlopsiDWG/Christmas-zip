@@ -641,7 +641,7 @@ function rankRow(r, cls) {
   const marks = (r.fly ? "🦌" : "") + (r.secret ? "✨" : "");
   if (marks) { const m = document.createElement("span"); m.className = "mk"; m.textContent = marks; nm.appendChild(m); }
   const sc = document.createElement("span"); sc.className = "sc";
-  sc.innerHTML = `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Türchen<small>⏱ ${fmtTotal(r.ms)}${r.bonus ? ` (−${r.bonus | 0} s Gutschrift)` : ""}</small>`;
+  sc.innerHTML = `<b>★ ${r.stars | 0}</b> · ${r.solved | 0} Türchen<small>⏱ ${fmtTotal(r.ms)}</small>`;
   el.append(nm, sc);
   return el;
 }
