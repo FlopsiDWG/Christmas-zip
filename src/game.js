@@ -432,7 +432,8 @@ const isIn = (obj, root) => { for (let o = obj; o; o = o.parent) if (o === root)
 export const worldTaps = []; // [root, fn] – Erweiterungen
 function tapWorld(x, y) {
   const r = rayAt(x, y);
-  const hit = r.intersectObjects(engine.scene.children, true).find((h) => h.object.type === "Mesh" && h.object.visible);
+  const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }; // auch ausgeblendete Eltern zählen
+  const hit = r.intersectObjects(engine.scene.children, true).find((h) => h.object.type === "Mesh" && shown(h.object));
   if (!hit) return false;
   const o = hit.object, W = engine.world, clock = engine.clock;
   for (const [root, fn] of worldTaps) if (isIn(o, root)) { fn(); return true; }

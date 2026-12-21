@@ -117,4 +117,4 @@ npm test           # Regeln, Generator, Verifikation, Mini-Spiele, Browser-Tests
 | Geheimlevel | 8×8 | alles, immer im Schneesturm |
 
 Alle 24 Türchen, das Geheimlevel und die 25 Ruß-Varianten sind eindeutig und gültig. Das versteckte 25. Türchen
-spielt inzwischen ein Basketball-Duell (`src/mini/hoops.js`); das 8×8-Geheimlevel bleibt in den Daten.
+spielt inzwischen ein Basketball-Duell in Seitenansicht (`src/mini/hoops.js`, Physik in `src/mini/hoopsim.js`): nach hinten ziehen wie bei einer Steinschleuder und loslassen, Richtung = Winkel, Länge = Kraft. Punkte zeigen den Anfang der Flugbahn, beim Dreier kürzer. Der Ball hat echte Physik mit Rückwärtsdrall, vorderem und hinterem Ring, Brett und Boden. Brettwürfe zählen, „Swish!“ gibt es für Körbe ohne Berührung. Santa wirft mit derselben Physik. Das 8×8-Geheimlevel bleibt in den Daten.

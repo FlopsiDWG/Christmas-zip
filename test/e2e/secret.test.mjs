@@ -14,6 +14,7 @@ const all = (n) => { const s = {}; for (let i = 1; i <= n; i++) s[i] = { t: 1000
 const tapAt = (page, which, times) => page.evaluate(([w, k]) => {
   const E = window.__engine, v = new E.THREE.Vector3();
   if (w === "star") E.world.bigTree.star.getWorldPosition(v);
+  else if (w === "boardTree") E.world.boardTree.hit.getWorldPosition(v);
   else new E.THREE.Box3().setFromObject(window.__game.santa()).getCenter(v);
   v.project(E.camera);
   const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, cv = document.getElementById("gl");
@@ -45,6 +46,30 @@ test("Alle 24 gelöst → Baumstern pulsiert; 3× tippen öffnet Türchen 25 (Ba
   } finally { await browser.close(); }
 });
 
+test("Im Menü steht der Freischalt-Baum mitten auf dem leeren Brett; 3× tippen öffnet Türchen 25, im Level ist er weg", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: all(24), seed: 5 }) });
+  try {
+    await page.waitForFunction(() => window.__engine.world.boardTree.visible);
+    // auf dem Bildschirm: Mitte des Bretts, nicht unter Menü-Texten oder Knöpfen
+    const at = await page.evaluate(() => {
+      const E = window.__engine, v = new E.THREE.Vector3(); E.world.boardTree.hit.getWorldPosition(v); v.project(E.camera);
+      const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+      return { x, y, top: document.elementFromPoint(x, y).id };
+    });
+    assert.equal(at.top, "gl", "der Baum ist nicht verdeckt");
+    assert.ok(Math.abs(at.x - 195) < 60, `waagerecht mittig (${Math.round(at.x)})`);
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(24); });
+    await page.waitForFunction(() => !window.__engine.world.boardTree.visible);
+    await page.click("#bBack");
+    await page.waitForFunction(() => window.__engine.world.boardTree.visible);
+    await tapAt(page, "boardTree", 3);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("weihnachtspfad_v2")).secret), true);
+    await page.waitForFunction(() => !window.__engine.world.boardTree.visible);
+    assert.equal(await page.$$eval(".door.secret", (d) => d.length), 1);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("Übersprungenes zählt nicht: kein Puls, Stern-Tippen tut nichts", async () => {
   const solved = all(23);
   const { browser, page, errors } = await openGame({ init: init({ solved, skipped: { 24: true }, seed: 5 }) });
@@ -53,6 +78,7 @@ test("Übersprungenes zählt nicht: kein Puls, Stern-Tippen tut nichts", async (
     await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(23); });
     await tapAt(page, "star", 3);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("weihnachtspfad_v2")).secret), false);
+    assert.equal(await page.evaluate(() => window.__engine.world.boardTree.visible), false, "kein Baum auf dem Brett");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

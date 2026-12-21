@@ -1,4 +1,4 @@
-// Browser: Türchen 25 = Basketball-Duell gegen Santa (Wischen = Wurf, Ergebnis → Sterne)
+// Browser: Türchen 25 = Basketball-Duell gegen Santa in Seitenansicht (nach hinten ziehen = Wurf, Ergebnis → Sterne)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openGame } from "./helpers.mjs";
@@ -13,11 +13,11 @@ const all = (n) => { const s = {}; for (let i = 1; i <= n; i++) s[i] = { t: 1000
 // Rest des Duells mit idealen Würfen durchspielen (direkt über die Simulation)
 const finish = () => {
   const s = window.__mini.sim;
-  for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? { up: 0.33, side: 0 } : null);
+  for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? s.idealShot() : null);
   return { you: s.you, santa: s.santa, status: s.status };
 };
 
-test("Wurfart wählen, Wisch nach oben wirft; ganzes Duell → Sterne für Türchen 25, Nochmal startet neu", async () => {
+test("Wurfart wählen, Ziehen und Loslassen wirft (mit Vorschau); ganzes Duell → Sterne für Türchen 25, Nochmal startet neu", async () => {
   const { browser, page, errors } = await openGame({ init: init({ solved: all(24), seed: 9, secret: true }) });
   try {
     await page.click(".door.secret");
@@ -26,14 +26,18 @@ test("Wurfart wählen, Wisch nach oben wirft; ganzes Duell → Sterne für Türc
     await page.waitForSelector("#mini .modes:not(.off)");
     await page.click('#mini .modes button[data-mode="three"]');
     assert.equal(await page.evaluate(() => window.__mini.sim.mode), "three");
-    assert.ok(await page.evaluate(() => window.__mini.sim.ball.z < -2));
+    assert.ok(await page.evaluate(() => window.__mini.sim.ball.x < -6));
     assert.match(await page.getAttribute('#mini .modes button[data-mode="three"]', "class"), /on/);
     await page.click('#mini .modes button[data-mode="free"]');
     assert.equal(await page.evaluate(() => window.__mini.sim.shotsYou), 0, "Knopf wirft nicht");
-    // echter Wisch: von unten ein Drittel der Höhe nach oben
+    // echtes Ziehen: nach links unten, so weit wie der ideale Freiwurf; während des Ziehens gibt es eine Vorschau
     const { width: W, height: H } = page.viewportSize();
-    await page.mouse.move(W / 2, H * 0.8); await page.mouse.down();
-    await page.mouse.move(W / 2, H * 0.62, { steps: 4 }); await page.mouse.move(W / 2, H * 0.47, { steps: 4 });
+    const p = await page.evaluate(() => window.__mini.sim.idealShot());
+    await page.mouse.move(W * 0.6, H * 0.35); await page.mouse.down();
+    await page.mouse.move(W * 0.6 - p.dx * H * 0.5, H * 0.35 + p.dy * H * 0.5, { steps: 4 });
+    await page.mouse.move(W * 0.6 - p.dx * H, H * 0.35 + p.dy * H, { steps: 4 });
+    await page.waitForFunction(() => !!window.__mini.sim.aim);
+    assert.equal(await page.$$eval("#mini .modes.off", (m) => m.length), 1, "beim Zielen keine Knöpfe");
     await page.mouse.up();
     await page.waitForFunction(() => window.__mini.sim.shotsYou === 1);
     assert.equal(await page.evaluate(() => window.__mini.sim.phase !== "aim" || window.__mini.sim.turn === "santa"), true);
@@ -51,7 +55,7 @@ test("Wurfart wählen, Wisch nach oben wirft; ganzes Duell → Sterne für Türc
     // Nochmal: neues Duell, schlechtes Ergebnis überschreibt die Bestmarke nicht
     await page.click("#mini .card button:not(.alt)");
     await page.click("#mini .card button");
-    await page.evaluate(() => { const s = window.__mini.sim; for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? { up: 0.15, side: 0 } : null); });
+    await page.evaluate(() => { const s = window.__mini.sim; for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? { dx: 0.08, dy: 0.08 } : null); });
     await page.waitForSelector("#mini .card");
     assert.match(await page.textContent("#mini .card"), /mindestens 3 Punkte/);
     assert.deepEqual((await save(page)).solved[25], rec);

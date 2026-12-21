@@ -123,6 +123,10 @@ const tapStar = () => {
   if (document.getElementById("menu").classList.contains("on")) renderMenu();
 };
 worldTaps.push([tree.starHit, tapStar], [tree.star, tapStar]);
+// Der Marktbaum verschwindet im Level hinter dem Titelfeld: deshalb steht der Baum im Menü zusätzlich mitten auf dem leeren Brett
+const menuEl = document.getElementById("menu");
+W.boardTree.want = () => pulseNow() && !G.board && menuEl.classList.contains("on");
+worldTaps.push([W.boardTree, tapStar]);
 
 /* ---------- Türchen 25: Basketball-Duell gegen Santa ---------- */
 const SECRET_DOOR = 25;
