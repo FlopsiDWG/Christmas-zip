@@ -234,8 +234,8 @@ const CSS = `
 // Zugweg aus der Eingabe: in Bildschirmhöhen, vom Startpunkt weg nach hinten (links/unten) = Wurf nach vorn/oben
 export const pullOf = (inp, W, H) => ({ dx: (inp.x0 - inp.x) * W / H, dy: inp.y - inp.y0 });
 
-export function playHoops(seed) {
-  const sim = createHoops(seed);
+export function playHoops(seed, opts = {}) {
+  const sim = createHoops(seed, opts);
   let shot = null, bar = null, dragging = false;
   const pick = {};
   anim.left = null; anim.pops = []; anim.lastLog = 0;

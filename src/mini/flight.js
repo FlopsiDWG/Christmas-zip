@@ -103,6 +103,20 @@ function draw(ctx, W, H, sim, t) {
     ctx.fillStyle = "rgba(220,220,235,.35)"; // Rauch
     for (let k = 0; k < 3; k++) { const p = (t * 0.7 + k / 3) % 1; ctx.beginPath(); ctx.arc(x + X(o.w) / 2 + p * 20, (c + o.gh / 2) * sc - 10 - p * 40, 6 + p * 12, 0, 7); ctx.fill(); }
   }
+  // Bonus-Schneeflocken (einsammeln = Bonusstern)
+  for (const f of sim.flakes) {
+    if (f.got) continue;
+    const x = X(f.x), y = f.y * sc + Math.sin(t * 3 + f.x * 9) * 4; if (x < -30 || x > W + 30) continue;
+    const r = sc * 0.03;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.5);
+    ctx.shadowColor = "#bfe6ff"; ctx.shadowBlur = 12;
+    ctx.strokeStyle = "#e8f6ff"; ctx.lineWidth = Math.max(2, r * 0.22); ctx.lineCap = "round";
+    for (let k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * 0.55); ctx.lineTo(-r * 0.28, -r * 0.8); ctx.moveTo(0, -r * 0.55); ctx.lineTo(r * 0.28, -r * 0.8); ctx.stroke();
+    }
+    ctx.restore();
+  }
   ctx.restore();
   // Schneeflocken
   ctx.fillStyle = "rgba(255,255,255,.8)";
@@ -111,14 +125,15 @@ function draw(ctx, W, H, sim, t) {
   if (!sim.started) { ctx.fillStyle = "#fff"; ctx.font = "900 22px system-ui"; ctx.textAlign = "center"; ctx.fillText("Tippen = flattern!", W / 2, Y(0.62)); }
 }
 
-export function playFlight(seed, stake) {
+// free: Bonusflug nach dem schweren Kamin – ohne Einsatz
+export function playFlight(seed, stake, free = false) {
   const sim = createFlight(seed, stake);
   let seen = 0;
   return runMini({
-    title: `🦌 Nachtflug · Einsatz ${"★".repeat(stake)}`,
-    hint: `Tippe, damit Rudolph flattert. Durch ${sim.obs.length} Schornsteine – nichts berühren, nicht zu hoch, nicht zu tief!${stake === 3 ? " Achtung: die Eiszapfen wackeln." : ""}`,
+    title: free ? "🦌 Bonusflug mit Rudolph!" : `🦌 Nachtflug · Einsatz ${"★".repeat(stake)}`,
+    hint: `Tippe, damit Rudolph flattert. Durch ${sim.obs.length} Schornsteine – nichts berühren, nicht zu hoch, nicht zu tief! Sammle ❄ – jede Schneeflocke ist ein Bonusstern, wenn du ankommst.${stake === 3 ? " Achtung: die Eiszapfen wackeln." : ""}${free ? " Kein Einsatz: Absturz kostet nichts." : ""}`,
     sim, draw,
     control: (inp) => { const f = inp.taps > seen; seen = inp.taps; return f; },
-    hud: (s) => `<span>🏠 ${s.passed} / ${s.obs.length}</span><span>${"★".repeat(stake)}</span>`,
+    hud: (s) => `<span>🏠 ${s.passed} / ${s.obs.length}</span><span>❄ ${s.got}</span><span>${free ? "🎁" : "★".repeat(stake)}</span>`,
   });
 }

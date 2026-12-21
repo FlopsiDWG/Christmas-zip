@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   kaminPlan, kaminActive, applyKamin, doneMax, starBank, canStake, applyFlight,
-  noteWin, flightReady, secretReady, STAKES, isSoot,
+  noteWin, flightReady, secretReady, STAKES, isSoot, applyBonusFlight, settleHoops, addBonus, CREDIT_MAX,
 } from "../src/secrets.js";
 
 const fresh = () => ({ solved: {}, skipped: {}, soot: {}, kamin: {}, starAdj: 0, streak: 0 });
@@ -27,19 +27,75 @@ test("Kamin glüht nur im geplanten, ungelösten, unbenutzten Türchen", () => {
   assert.equal(kaminActive(T, 7, d), false, "benutzt → weg");
 });
 
-test("Kamin gewonnen: aktuelles und nächstes ungelöstes Türchen übersprungen", () => {
+test("Kamin leicht gewonnen: aktuelles und nächstes ungelöstes Türchen gelöst (volle Sterne, 0:01), Kekse = Bonussterne", () => {
   const S = fresh(); S.solved[9] = { s: 2, t: 1 };
-  const r = applyKamin(S, 8, true);
-  assert.deepEqual(r.skipped, [8, 10]);
-  assert.ok(S.skipped[8] && S.skipped[10] && !S.skipped[9]);
+  const r = applyKamin(S, 8, true, { mode: "easy", cookies: 4, maxStars: () => 3 });
+  assert.deepEqual(r.solved, [8, 10]);
+  assert.equal(r.bonusFlight, false);
+  assert.deepEqual(S.solved[8], { t: 1000, s: 3, fly: true });
+  assert.deepEqual(S.solved[10], { t: 1000, s: 3, fly: true });
+  assert.deepEqual(S.solved[9], { s: 2, t: 1 }, "Gelöstes bleibt unberührt");
   assert.equal(S.kamin[8], "won");
-  assert.equal(doneMax(S), 10, "Übersprungenes zählt fürs Freischalten");
+  assert.equal(S.bonus, 4);
+  assert.equal(doneMax(S), 10);
+});
+
+test("Kamin schwer gewonnen: 2 Türchen + Gratis-Bonusflug (+2 Türchen, Schneeflocken), Absturz kostet nichts", () => {
+  const S = fresh();
+  const r = applyKamin(S, 5, true, { mode: "hard", cookies: 2 });
+  assert.deepEqual(r.solved, [5, 6]);
+  assert.equal(r.bonusFlight, true);
+  const before = JSON.stringify(S);
+  assert.deepEqual(applyBonusFlight(S, 5, false, () => 3, 9).solved, []);
+  assert.equal(JSON.stringify(S), before, "Absturz: keine Strafe, keine Schneeflocken");
+  const f = applyBonusFlight(S, 5, true, () => 3, 3);
+  assert.deepEqual(f.solved, [7, 8]);
+  assert.equal(S.solved[7].t, 1000);
+  assert.equal(S.bonus, 5);
+  assert.equal(S.starAdj, 0, "kein Einsatz");
+});
+
+test("Kamin verloren: keine Kekse", () => {
+  const S = fresh();
+  applyKamin(S, 12, false, { mode: "hard", cookies: 7 });
+  assert.equal(S.bonus | 0, 0);
+});
+
+test("Nachtflug: Schneeflocken zählen nur bei geschafftem Flug", () => {
+  const S = fresh(); for (let d = 1; d <= 3; d++) S.solved[d] = { s: 3, t: 1 };
+  applyFlight(S, 4, 1, false, () => 3, 6);
+  assert.equal(S.bonus | 0, 0);
+  const T = fresh(); for (let d = 1; d <= 3; d++) T.solved[d] = { s: 3, t: 1 };
+  applyFlight(T, 4, 1, true, () => 3, 6);
+  assert.equal(T.bonus, 6);
+});
+
+test("Basketball sicher: Bonussterne werden 1:1 Sekunden Gutschrift", () => {
+  const S = fresh(); addBonus(S, 7);
+  const r = settleHoops(S, "safe");
+  assert.equal(r.add, 7); assert.equal(S.credit, 7); assert.equal(S.bonus, 0);
+});
+
+test("Basketball Risiko: Sieg = Bonussterne + Punkte, Niederlage = alles weg; Punkte zählen nur einmal (Bestwert)", () => {
+  const S = fresh(); addBonus(S, 5);
+  assert.equal(settleHoops(S, "risk", false, 20).lost, 5);
+  assert.equal(S.credit | 0, 0); assert.equal(S.bonus, 0);
+  addBonus(S, 5);
+  assert.equal(settleHoops(S, "risk", true, 12).add, 17);
+  assert.equal(S.credit, 17);
+  addBonus(S, 2);
+  assert.equal(settleHoops(S, "risk", true, 10).add, 2, "schlechtere Punkte bringen nichts extra");
+  addBonus(S, 1);
+  assert.equal(settleHoops(S, "risk", true, 15).add, 4, "nur die Verbesserung zählt");
+  assert.equal(S.credit, 23);
+  S.credit = CREDIT_MAX - 1; addBonus(S, 50); settleHoops(S, "safe");
+  assert.equal(S.credit, CREDIT_MAX);
 });
 
 test("Kamin verloren: Ruß-Variante fürs Türchen, Kamin dort gesperrt", () => {
   const S = fresh();
   const r = applyKamin(S, 12, false);
-  assert.deepEqual(r.skipped, []);
+  assert.deepEqual(r.solved, []);
   assert.equal(isSoot(S, 12), true);
   assert.equal(kaminActive(S, 1, 12), false);
   S.solved[12] = { s: 1, t: 1 };

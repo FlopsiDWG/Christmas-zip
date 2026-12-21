@@ -81,13 +81,15 @@ function draw(ctx, W, H, sim, t) {
   ctx.fillStyle = "#ffd23f"; ctx.fillRect(W - 14, 70, 6, (H - 140) * p);
 }
 
-export function playFall(seed) {
-  const sim = createFall(seed);
+export function playFall(seed, mode = "easy") {
+  const sim = createFall(seed, mode), hard = sim.mode === "hard";
   return runMini({
-    title: "🔥 Kamin-Sturz!",
-    hint: "Der Weihnachtsmann rutscht durch den Kamin. Halte den Finger links oder rechts, weiche Vorsprüngen und Rußklumpen aus und sammle Kekse. Drei Treffer, dann ist Schluss!",
+    title: hard ? "🔥 Kamin-Sturz – SCHWER!" : "🔥 Kamin-Sturz!",
+    hint: hard
+      ? "Der Weihnachtsmann saust durch einen engen, rußigen Schacht – schneller, mit Rußklumpen überall. Halte den Finger links oder rechts. <b>Nur ein Herz!</b> Jeder 🍪 ist ein Bonusstern."
+      : "Der Weihnachtsmann rutscht durch den Kamin. Halte den Finger links oder rechts, weiche Vorsprüngen und Rußklumpen aus und sammle Kekse – jeder 🍪 ist ein Bonusstern. Drei Treffer, dann ist Schluss!",
     sim, draw,
     control: (inp) => { const { sw, ox } = shaft(innerWidth, innerHeight); return (inp.x * innerWidth - ox) / sw; },
-    hud: (s) => `<span>${"❤️".repeat(Math.max(0, s.hearts))}${"🖤".repeat(FALL.hearts - Math.max(0, s.hearts))}</span><span>🍪 ${s.cookies}</span>`,
+    hud: (s) => `<span>${"❤️".repeat(Math.max(0, s.hearts))}${"🖤".repeat(s.maxHearts - Math.max(0, s.hearts))}</span><span>🍪 ${s.cookies}</span>`,
   });
 }

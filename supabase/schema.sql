@@ -7,7 +7,7 @@
 --  * Jeder Spieler bekommt beim Registrieren ein zufälliges Geheimnis, das nur in seinem Browser liegt.
 --    Gespeichert wird nur dessen SHA-256-Hash. Ohne Geheimnis kann niemand fremde Ergebnisse ändern.
 --  * Ergebnisse werden auf Plausibilität geprüft (Levelnummer, Sterne, Mindestzeit je Gittergröße).
---  * Gespeichert werden nur Spitzname, gelöste Level, Bestzeit und Sterne.
+--  * Gespeichert werden nur Spitzname, gelöste Level, Bestzeit, Sterne und die Zeitgutschrift (Sekunden).
 
 create table if not exists public.wp_players (
   id uuid primary key default gen_random_uuid(),
@@ -15,6 +15,11 @@ create table if not exists public.wp_players (
   created_at timestamptz not null default now()
 );
 create unique index if not exists wp_players_name_ci on public.wp_players (lower(name));
+-- Zeitgutschrift in Sekunden aus Bonussternen (🍪 im Kamin, ❄ beim Rentierflug), eingelöst beim Basketball-Duell.
+-- Wird von der Gesamtzeit abgezogen. Höchstens 600 s.
+alter table public.wp_players add column if not exists bonus_s int not null default 0;
+alter table public.wp_players drop constraint if exists wp_players_bonus_s_check;
+alter table public.wp_players add constraint wp_players_bonus_s_check check (bonus_s between 0 and 600);
 
 create table if not exists public.wp_secrets (
   player_id uuid primary key references public.wp_players (id) on delete cascade,
@@ -163,25 +168,34 @@ begin
     raise exception 'unauthorized' using errcode = '28000';
   end if;
   delete from wp_scores where player_id = p_id;
+  update wp_players set bonus_s = 0 where id = p_id;
   return json_build_object('reset', true);
 end $$;
 
 -- Ergebnisse hochladen (Stapel): p_scores = [{"l":12,"t":34567,"s":3}, ...]
+-- Sondereintrag {"l":0,"b":42}: Zeitgutschrift in Sekunden (steigt nur, höchstens 600).
 create or replace function public.wp_submit(p_id uuid, p_secret text, p_scores json) returns json
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare r json; lvl int; ms int; st int; ok int := 0; bad int := 0;
+declare r json; lvl int; ms int; st int; bs int; ok int := 0; bad int := 0;
 begin
   perform wp_auth(p_id, p_secret);
-  if json_typeof(p_scores) <> 'array' or json_array_length(p_scores) > 25 then
+  if json_typeof(p_scores) <> 'array' or json_array_length(p_scores) > 26 then -- 25 Level + Gutschrift
     raise exception 'bad_payload' using errcode = '22023';
   end if;
   for r in select * from json_array_elements(p_scores) loop
     begin
-      lvl := (r ->> 'l')::int; ms := (r ->> 't')::int; st := (r ->> 's')::int;
+      lvl := (r ->> 'l')::int; ms := (r ->> 't')::int; st := (r ->> 's')::int; bs := (r ->> 'b')::int;
     exception when others then
       bad := bad + 1; continue;
     end;
+    if lvl = 0 then
+      if bs is null or bs < 0 or bs > 600 or exists (select 1 from wp_players where id = p_id and npc) then
+        bad := bad + 1; continue;
+      end if;
+      update wp_players set bonus_s = greatest(bonus_s, bs) where id = p_id;
+      ok := ok + 1; continue;
+    end if;
     -- Mindestzeit: 100 ms pro Feld, Höchstzeit 24 h; genau 1000 ms = per Rudolphs Nachtflug geschafft (Türchen 1–24).
     -- Level 25 (Basketball-Duell): nur 60000 − 1000 · Punkte, 0–30 Punkte (Freiwurf 1, Dreier 3)
     if lvl is null or lvl < 1 or lvl > 25 or st is null or st < 1 or st > 4
@@ -234,6 +248,7 @@ begin
   end if;
   insert into wp_logins (player_id, secret_hash) values (pid, wp_hash(sec));
   return json_build_object('id', pid, 'secret', sec, 'name', pname,
+    'bonus', (select bonus_s from wp_players where id = pid),
     'scores', coalesce((select json_agg(json_build_object('l', level, 't', best_ms, 's', stars) order by level)
                         from wp_scores where player_id = pid), '[]'::json));
 end $$;
@@ -243,7 +258,8 @@ end $$;
 update public.wp_scores set best_ms = 60000
  where level = 25 and not (best_ms between 30000 and 60000 and best_ms % 1000 = 0);
 
--- Gesamtrangliste: meiste Sterne, dann meiste Level, dann geringste Gesamtzeit (nur Türchen 1–24; Level 25 hat keine Zeit).
+-- Gesamtrangliste: meiste Sterne, dann meiste Level, dann geringste Gesamtzeit (nur Türchen 1–24; Level 25 hat keine Zeit)
+-- abzüglich der Zeitgutschrift (bonus_s, nie unter 0).
 -- Santa Claus (npc) steht nur bei Gleichstand vorne. fly = per Rudolphs Nachtflug geschaffte Türchen (genau 1000 ms),
 -- secret = Geheimlevel gelöst. Das Spiel zeigt dafür nur Symbole, ohne Erklärung.
 create or replace function public.wp_leaderboard(p_limit int default 50, p_id uuid default null) returns json
@@ -251,21 +267,22 @@ language sql stable security definer set search_path = public, pg_temp
 as $$
   with agg as (
     select p.id, p.name, p.npc, coalesce(sum(s.stars), 0)::int as stars, count(s.level)::int as solved,
-           coalesce(sum(s.best_ms) filter (where s.level <= 24), 0)::bigint as total_ms,
+           greatest(0, coalesce(sum(s.best_ms) filter (where s.level <= 24), 0) - p.bonus_s * 1000)::bigint as total_ms,
+           p.bonus_s as bonus,
            count(*) filter (where s.best_ms = 1000 and s.level <= 24)::int as fly,
            bool_or(s.level = 25) as secret
     from wp_players p join wp_scores s on s.player_id = p.id
-    group by p.id, p.name, p.npc
+    group by p.id, p.name, p.npc, p.bonus_s
   ), ranked as (
     select *, rank() over (order by stars desc, solved desc, total_ms asc) as rnk from agg
   )
   select json_build_object(
     'players', (select count(*) from ranked),
     'top', coalesce((select json_agg(json_build_object('rank', rnk, 'name', name, 'stars', stars, 'solved', solved,
-                       'ms', total_ms, 'fly', fly, 'secret', secret, 'npc', npc, 'me', id = p_id) order by rnk, npc desc, name)
+                       'ms', total_ms, 'bonus', bonus, 'fly', fly, 'secret', secret, 'npc', npc, 'me', id = p_id) order by rnk, npc desc, name)
                      from (select * from ranked order by rnk, npc desc, name limit least(greatest(coalesce(p_limit, 50), 1), 100)) t), '[]'::json),
     'me', (select json_build_object('rank', rnk, 'name', name, 'stars', stars, 'solved', solved,
-                                    'ms', total_ms, 'fly', fly, 'secret', secret) from ranked where id = p_id)
+                                    'ms', total_ms, 'bonus', bonus, 'fly', fly, 'secret', secret) from ranked where id = p_id)
   )
 $$;
 

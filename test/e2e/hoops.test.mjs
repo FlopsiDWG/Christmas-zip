@@ -74,3 +74,44 @@ test("Altes Rätsel-Ergebnis für Türchen 25 wird übernommen: Sterne bleiben, 
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("Bonussterne vor dem Duell: Sichern = sofort Gutschrift; Riskieren = Sieg bringt Sterne + Punkte, Niederlage nichts (Santa heimlich besser)", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: all(24), seed: 9, secret: true, bonus: 5 }) });
+  try {
+    assert.match(await page.textContent("#starTxt"), /🌟 5/);
+    // Sichern
+    await page.click(".door.secret");
+    await page.waitForSelector('#mini .card:has-text("Bonussterne")');
+    await page.click('#mini .card button:has-text("Sichern")');
+    let st = await save(page);
+    assert.equal(st.credit, 5); assert.equal(st.bonus, 0);
+    assert.equal(st.pending.b.b, 5, "Gutschrift wartet auf Übertragung");
+    await page.click('#mini .card button:has-text("Los")');
+    await page.evaluate(finish);
+    await page.waitForSelector('#mini .card button:has-text("Kalender")');
+    assert.match(await page.textContent("#mini .card"), /Zeitgutschrift gesamt: −5 s/);
+    // Nochmal mit neuen Bonussternen: Riskieren und verlieren → weg
+    await page.evaluate(() => { window.__game.save().bonus = 4; });
+    await page.click("#mini .card button:not(.alt)");
+    await page.waitForSelector('#mini .card:has-text("4 Bonussterne")');
+    await page.click('#mini .card button:has-text("Riskieren")');
+    await page.click('#mini .card button:has-text("Los")');
+    await page.evaluate(() => { const s = window.__mini.sim; for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? { dx: 0.08, dy: 0.08 } : null); });
+    await page.waitForSelector('#mini .card button:has-text("Kalender")');
+    assert.match(await page.textContent("#mini .card"), /4 Bonussterne verloren/);
+    st = await save(page);
+    assert.equal(st.credit, 5); assert.equal(st.bonus, 0);
+    // Riskieren und Santa schlagen → Sterne + Punkte
+    await page.evaluate(() => { window.__game.save().bonus = 3; });
+    await page.click("#mini .card button:not(.alt)");
+    await page.click('#mini .card button:has-text("Riskieren")');
+    await page.click('#mini .card button:has-text("Los")');
+    const r = await page.evaluate(() => { const s = window.__mini.sim; for (let i = 0; i < 40000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? s.idealShot() : null); s.santa = 0; return { you: s.you }; });
+    await page.waitForSelector('#mini .card button:has-text("Kalender")');
+    assert.match(await page.textContent("#mini .card"), new RegExp(`\\+${3 + r.you} s Zeitgutschrift`));
+    st = await save(page);
+    assert.equal(st.credit, 5 + 3 + r.you);
+    assert.ok(!/20|1\.2|besser/.test(await page.textContent("#mini .card")), "Santa-Bonus bleibt geheim");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

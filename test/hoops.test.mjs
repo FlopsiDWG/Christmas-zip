@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createHoops, hoopStars, HOOP, HOOP_MS, hoopPoints, idealSpeed, idealPull, pullToVel, previewPath,
-  simulateShot, newBall, launch, stepBall,
+  simulateShot, newBall, launch, stepBall, santaRate, RISK_BOOST,
 } from "../src/mini/hoopsim.js";
 
 // einen eigenen Wurf (Zugweg in Bildschirmhöhen) ausführen und auswerten
@@ -113,6 +113,20 @@ test("Ganzes Duell: abwechselnd je 10 Würfe; Santa wirft mit derselben Physik u
   assert.ok(share > 0.4 && share < 0.6, `Dreier-Anteil ${share.toFixed(2)}`);
   assert.ok(freeHit / free > 0.48 && freeHit / free < 0.72, `Freiwurf-Quote ${(freeHit / free).toFixed(2)}`);
   assert.ok(threeHit / three > 0.23 && threeHit / three < 0.47, `Dreier-Quote ${(threeHit / three).toFixed(2)}`);
+});
+test("Risiko-Variante: Santa trifft 20 % öfter (geheim)", () => {
+  assert.equal(RISK_BOOST, 1.2);
+  assert.ok(Math.abs(santaRate("free", RISK_BOOST) - HOOP.spots.free.santa * 1.2) < 1e-9);
+  assert.ok(Math.abs(santaRate("three", RISK_BOOST) - HOOP.spots.three.santa * 1.2) < 1e-9);
+  assert.equal(santaRate("free"), HOOP.spots.free.santa);
+  let hit = [0, 0], n = [0, 0];
+  for (const [k, opts] of [[0, {}], [1, { boost: RISK_BOOST }]]) for (let seed = 1; seed <= 60; seed++) {
+    const s = createHoops(seed, opts);
+    for (let i = 0; i < 60000 && s.status === "run"; i++) s.step(1 / 60, s.turn === "you" && s.phase === "aim" ? s.idealShot() : null);
+    for (const l of s.log) if (l.who === "santa") { n[k]++; hit[k] += l.scored; }
+  }
+  const q = hit.map((h, k) => h / n[k]);
+  assert.ok(q[1] / q[0] > 1.08 && q[1] / q[0] < 1.35, `Quote normal ${q[0].toFixed(2)} vs Risiko ${q[1].toFixed(2)}`);
 });
 test("Lauter perfekte Dreier: 30 Punkte", () => {
   assert.equal(play(5, { ...idealPull("three"), mode: "three" }).you, 30);
