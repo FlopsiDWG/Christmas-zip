@@ -151,6 +151,7 @@ async function startHoops() {
   const rec = S.solved[SECRET_DOOR];
   const txt = `Du <b>${you}</b> : <b>${santa}</b> Santa<br>${st ? `${"★".repeat(st)}${"☆".repeat(4 - st)}${best && prev ? " – neuer Rekord!" : ""}` : "Für einen Stern brauchst du mindestens 3 Punkte."}`
     + (rec ? `<br><small>Bestes Ergebnis: ${hoopPoints(rec.t)} Punkte · ${"★".repeat(rec.s)}</small>` : "");
+  dispatchEvent(new Event("wp-level-done")); // Update-Prüfung (update.js)
   const again = await card(r.layer, head, txt, [{ label: "Nochmal" }, { label: "Zum Kalender", alt: true }]);
   engine.hold = false; r.end(); hoopsBusy = false;
   renderMenu();
