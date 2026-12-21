@@ -170,3 +170,27 @@ test("Antippen eines alten Feldes: erst beim zweiten Tippen zurück", async () =
     assert.deepEqual((await state(page)).path, [0, 1, 2, 3]);
   } finally { await browser.close(); }
 });
+
+test("Knöpfe im Level: Neustart setzt den Weg auf Feld 1 zurück, Rückgängig holt ihn wieder; keine doppelten IDs", async () => {
+  const { browser, page, errors } = await openGame({ init: calm });
+  try {
+    assert.deepEqual(await page.evaluate(() => {
+      const seen = {}, dup = [];
+      for (const e of document.querySelectorAll("[id]")) { if (seen[e.id]) dup.push(e.id); seen[e.id] = 1; }
+      return dup;
+    }), [], "jede ID nur einmal");
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(1); });
+    await page.waitForTimeout(300);
+    const sol = await page.evaluate(() => window.__game.level().sol);
+    const t = await touch(page);
+    await t.drag(await centers(page, sol.slice(0, 6)));
+    assert.deepEqual((await state(page)).path, sol.slice(0, 6));
+    await page.click("#bRestart");
+    assert.deepEqual((await state(page)).path, [sol[0]], "zurück auf Feld 1");
+    assert.match(await page.textContent("#msg"), /Neustart/);
+    await page.click("#bUndo");
+    assert.deepEqual((await state(page)).path, sol.slice(0, 6), "Rückgängig holt den Weg zurück");
+    assert.equal(await page.isVisible("#bNewRun"), false, "Menü-Knopf ist im Level nicht zu sehen");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

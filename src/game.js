@@ -222,7 +222,7 @@ function renderMenu() {
   $("progTxt").textContent = `${done} / ${DOORS}`;
   $("progBar").style.width = (100 * done / DOORS) + "%";
   $("starTxt").textContent = "★ " + totalStars();
-  $("bRestart").hidden = !Object.keys(S.solved).length && !Object.keys(S.skipped).length; // nur wenn es etwas zu löschen gibt
+  $("bNewRun").hidden = !Object.keys(S.solved).length && !Object.keys(S.skipped).length; // nur wenn es etwas zu löschen gibt
   const cal = $("cal"); cal.innerHTML = "";
   let cur = 1; while ((S.solved[cur] || S.skipped[cur]) && cur < DOORS) cur++;
   const doors = [...Array(DOORS).keys()].map((i) => i + 1);
@@ -818,7 +818,7 @@ async function restartAll() {
   sessionStorage.setItem("wp_restarted", "1");
   location.reload();
 }
-$("bRestart").onclick = restartAll;
+$("bNewRun").onclick = restartAll;
 $("rRestart").onclick = restartAll;
 if (sessionStorage.getItem("wp_restarted")) { sessionStorage.removeItem("wp_restarted"); setTimeout(() => toast("🎄 Frische Runde – viel Spaß ab Türchen 1!", 3200), 600); }
 $("rBack").onclick = () => { gateDoor = 0; codeFresh = false; show("menu"); renderMenu(); };
