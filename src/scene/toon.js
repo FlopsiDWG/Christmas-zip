@@ -81,15 +81,20 @@ export function glow(color, size, to, p, op = 0.8) {
   s.raycast = () => {};
   s.scale.setScalar(size); if (p) s.position.set(...p); (to || ctx.scene).add(s); return s;
 }
-// Comic-Sprechblase
-export function bubbleSprite(text, w = 1.5) {
+// Comic-Sprechblase (Textur auch einzeln, zum Wechseln des Texts)
+export function bubbleTex(text) {
   const c = document.createElement("canvas"); c.width = 320; c.height = 170; const g = c.getContext("2d");
   g.lineWidth = 9; g.strokeStyle = "#151515"; g.fillStyle = "#fff";
   g.beginPath(); g.roundRect(10, 10, 300, 110, 40); g.moveTo(120, 118); g.lineTo(100, 162); g.lineTo(165, 118); g.fill(); g.stroke();
   g.fillStyle = "#fff"; g.fillRect(118, 108, 50, 14);
-  g.fillStyle = "#151515"; g.font = "900 58px ui-rounded, 'Baloo 2', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#151515"; g.textAlign = "center"; g.textBaseline = "middle";
+  let fs = 58; do g.font = `900 ${fs}px ui-rounded, 'Baloo 2', system-ui, sans-serif`; while (g.measureText(text).width > 272 && (fs -= 2) > 20); // passt immer in die Blase
   g.fillText(text, 160, 66);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+export function bubbleSprite(text, w = 1.5) {
+  const t = bubbleTex(text);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
   s.raycast = () => {};
   s.scale.set(w, w * 170 / 320, 1); s.renderOrder = 10; s.visible = false; return s;

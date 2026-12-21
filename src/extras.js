@@ -127,13 +127,16 @@ async function startFlight() {
     engine.hold = false; r.end(); startLevel(door);
   }
 }
-worldTaps.push([W.rud.root, () => {
+// Will Rudolph fliegen, rennt er herum (ein Wichtel hinterher) und ein Tipp genügt; sonst wie immer 3× tippen
+const tapRud = () => {
+  if (document.getElementById("mini")) return;
   W.rud.taps++;
-  if (W.rud.taps >= 3) {
+  if (noseOn || W.rud.taps >= 3) {
     W.rud.taps = 0; W.rud.flare = engine.clock;
     if (noseOn && !G.won && inGame()) startFlight();
   }
-}]);
+};
+worldTaps.push([W.rud.root, tapRud]);
 
 /* ---------- Geheimlevel 25: pulsierender Baumstern ---------- */
 const tree = W.bigTree;

@@ -102,3 +102,25 @@ test("Nachtflug verloren: Einsatz weg, Ruß-Level", async () => {
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("Will Rudolph fliegen, rennt er herum und ein Wichtel ruft hinterher; ein Tipp genügt", async () => {
+  const { browser, page, errors } = await openGame({ init: init({ solved: { 1: { t: 1000, s: 2 } }, seed: 77, streak: 3 }) });
+  try {
+    const pos = () => page.evaluate(() => { const r = window.__engine.world.rud; return { x: r.root.position.x, elf: r.chaser.root.visible }; });
+    await page.evaluate(() => { window.__setPar(0, 0); window.__game.start(1); });
+    await page.waitForTimeout(600);
+    const a = await pos(); await page.waitForTimeout(500); const b = await pos();
+    assert.ok(Math.abs(a.x - b.x) > 0.3, `Rudolph läuft (${a.x.toFixed(2)} → ${b.x.toFixed(2)})`);
+    assert.equal(b.elf, true, "Wichtel rennt hinterher");
+    await tapRudolph(page, 1);
+    await page.waitForSelector("#mini .card:has-text('Nachtflug')");
+    await page.click("#mini .card button.alt"); // Lieber nicht
+    await page.waitForSelector("#mini", { state: "detached" });
+    // ohne Flugbereitschaft: Rudolph steht still an seinem Platz, kein Wichtel
+    await page.evaluate(() => { window.__game.save().streak = 0; window.__game.start(1); });
+    await page.waitForTimeout(400);
+    const c = await pos(); await page.waitForTimeout(400); const d = await pos();
+    assert.equal(c.x, d.x); assert.equal(d.elf, false);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
