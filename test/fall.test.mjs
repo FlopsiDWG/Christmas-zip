@@ -34,7 +34,7 @@ test("Kamin-Sturz: deterministisch, dauert 15–30 s, Kekse einsammelbar", () =>
   while (s.status === "run" && t < 120) { s.step(1 / 30, pilot(s)); t += 1 / 30; }
   assert.ok(t > 15 && t < 30, `Dauer ${t.toFixed(1)} s`);
   assert.ok(s.cookies > 0, "Kekse");
-  assert.ok(s.rows.some((r) => r.lump), "Rußklumpen kommen vor");
+  assert.ok(!s.rows.some((r) => r.lump), "leicht: keine Rußklumpen");
 });
 
 test("Kamin-Sturz schwer: 1 Herz, schneller, mehr Reihen – mit perfekter Steuerung trotzdem schaffbar", () => {
@@ -42,14 +42,17 @@ test("Kamin-Sturz schwer: 1 Herz, schneller, mehr Reihen – mit perfekter Steue
   assert.equal(e.mode, "easy"); assert.equal(h.mode, "hard");
   assert.equal(h.maxHearts, 1); assert.equal(e.maxHearts, 3);
   assert.ok(h.rows.length > e.rows.length);
-  assert.ok(h.rows.filter((r) => r.lump).length > e.rows.filter((r) => r.lump).length);
+  const lumps = (k) => Array.from({ length: 50 }, (_, i) => createFall(i + 1, k).rows.filter((r) => r.lump).length);
+  assert.equal(Math.max(...lumps("easy")), 0, "leicht ohne Ruß");
+  const hl = lumps("hard"), avg = hl.reduce((a, b) => a + b, 0) / hl.length;
+  assert.ok(avg > 3 && avg < 15, `schwer: nur ein paar Rußklumpen (${avg.toFixed(1)} je Lauf)`);
   for (let seed = 1; seed <= 40; seed++) {
     const s = run(createFall(seed, "hard"), pilot);
     assert.equal(s.status, "won", `Seed ${seed}: ${s.status}`);
   }
 });
 
-test("Kamin-Sturz schwer: mit menschlicher Reaktionszeit fast unmöglich (≈ 1–5 %), leicht machbar", () => {
+test("Kamin-Sturz: mit menschlicher Reaktionszeit schwer, aber machbar; leicht fast immer", () => {
   // Pilot mit 4 Bildern (≈ 130 ms) Verzögerung und etwas Zittern
   const human = (seed) => { const q = []; let r = seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
     return (sim) => { q.push(pilot(sim) + (rnd() - 0.5) * 0.03); return q.length > 4 ? q.shift() : 0.5; }; };
@@ -58,6 +61,6 @@ test("Kamin-Sturz schwer: mit menschlicher Reaktionszeit fast unmöglich (≈ 1�
     hard += run(createFall(seed, "hard"), human(seed + 7), 200).status === "won";
     if (seed <= 100) easy += run(createFall(seed, "easy"), human(seed + 7), 200).status === "won";
   }
-  assert.ok(hard >= 1 && hard <= 24, `schwer ${hard}/400`);
-  assert.ok(easy >= 80, `leicht ${easy}/100`);
+  assert.ok(hard >= 120 && hard <= 340, `schwer ${hard}/400`);
+  assert.ok(easy >= 95, `leicht ${easy}/100`);
 });

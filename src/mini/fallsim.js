@@ -5,11 +5,11 @@ export function rng(seed) {
 }
 
 export const FALL = { R: 0.055, speed: 2.0, steer: 2.2, rows: 32, gap: 1.6, thick: 0.14, hearts: 3, inv: 1.0, lumpR: 0.06 };
-// Stufen: leicht = wie bisher; schwer = schneller, enger, fast überall Rußklumpen, ein einziger Treffer genügt.
-// Schwer ist mit perfekter Steuerung immer lösbar (Test), für Menschen aber kaum zu schaffen.
+// Stufen: leicht = ohne Rußklumpen; schwer = schneller, enger, ab und zu ein Rußklumpen, ein einziger Treffer genügt.
+// Schwer ist mit perfekter Steuerung immer lösbar (Test) und bleibt eine echte Herausforderung.
 export const FALL_MODES = {
-  easy: { ...FALL, width: [0.56, 0.66], lump: 0.45, lumpFrom: 4, swap: 0.75 },
-  hard: { ...FALL, speed: 2.72, gap: 1.52, rows: 40, hearts: 1, width: [0.62, 0.7], lump: 0.9, lumpFrom: 1, swap: 0.95 },
+  easy: { ...FALL, width: [0.56, 0.66], lump: 0, lumpFrom: 4, swap: 0.75 },
+  hard: { ...FALL, speed: 2.72, gap: 1.52, rows: 40, hearts: 1, width: [0.62, 0.7], lump: 0.3, lumpFrom: 5, swap: 0.95 },
 };
 
 // freie Bereiche einer Reihe (für Santa mit Radius R erreichbar)
