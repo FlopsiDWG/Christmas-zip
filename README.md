@@ -65,9 +65,10 @@ So funktioniert sie:
   Übersprungene Türchen zählen nicht.
 - Die Rangliste zeigt Sterne, Türchen und Gesamtzeit. Kleine Symbole ohne Erklärung machen neugierig:
   🦌 = mindestens ein Türchen per Rudolphs Nachtflug, ✨ = Geheimlevel gelöst.
-- **Santa Claus** steht als fiktiver Spieler fest auf Platz 1, mit dem schnellstmöglichen Weg (alle Türchen per
-  Nachtflug, Geheimlevel in Mindestzeit, maximale Sterne). Er steht auch in jeder Türchen-Bestenliste mit 0:01 ganz
-  oben. Niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.
+- **Santa Claus** ist ein fiktiver Spieler mit dem schnellstmöglichen Weg (alle Türchen per Nachtflug, Geheimlevel in
+  Mindestzeit, 0:30), aber nur 3 Sternen je Türchen (75 ★). Er ist knapp schlagbar: Wer alles schafft und dazu
+  Sturm-Bonussterne holt, zieht vorbei. Bei Gleichstand wird Santa zuerst gelistet, auch in den Türchen-Bestenlisten
+  (0:01). Niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.
 - Ohne Verbindung werden Ergebnisse zwischengespeichert und später nachgereicht.
 - **Konto zurückholen:** In der Rangliste steht ein Code (z. B. `ABCD-EFGH-JKLM`). Mit Spitzname und Code holt man das
   Konto samt Fortschritt zurück, wenn die Browserdaten gelöscht wurden, oder spielt damit auf einem zweiten Gerät.
