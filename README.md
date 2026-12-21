@@ -74,6 +74,9 @@ So funktioniert sie:
   Santa im Duell schlägt, zieht vorbei. Bei Gleichstand wird Santa zuerst gelistet, auch in den
   Türchen-Bestenlisten. Niemand kann sich als Santa anmelden, ihn umbenennen oder löschen.
 - Ohne Verbindung werden Ergebnisse zwischengespeichert und später nachgereicht.
+- Gespielt wird nur mit Spitznamen: Ohne Verbindung klappt die erste Anmeldung nicht, und es gibt keinen Weg ohne Namen.
+  Wer schon angemeldet ist, spielt offline weiter.
+- Supabase Auth (E-Mail-Konten) wird nicht gebraucht: `schema.sql` sperrt neue Einträge in `auth.users` per Trigger.
 - **Konto zurückholen:** In der Rangliste steht ein Code (z. B. `ABCD-EFGH-JKLM`). Mit Spitzname und Code holt man das
   Konto samt Fortschritt zurück, wenn die Browserdaten gelöscht wurden, oder spielt damit auf einem zweiten Gerät.
   Auf dem Server liegt nur der Hash des Codes. Wer keinen Code hat, bekommt vom Betreiber einen neuen

@@ -207,3 +207,16 @@ test("Zeitgutschrift: {l:0,b} steigt nur, höchstens 600 s, wird von der Gesamtz
   await assert.rejects(db.query("set role anon; select bonus_s from wp_players"), /permission denied/);
   await db.query("reset role");
 });
+
+test("Auth-Anmeldungen gesperrt: Trigger auf auth.users (falls vorhanden), Funktion nicht öffentlich aufrufbar", async (t) => {
+  const db = await freshDb(t); if (!db) return;
+  await db.query(`create schema if not exists auth; create table if not exists auth.users (id uuid primary key, email text)`);
+  await db.query(SQL); // erneut ausführen legt den Trigger an
+  await assert.rejects(db.query("insert into auth.users values (gen_random_uuid(), 'x@example.org')"), /signups_disabled/);
+  const { rows } = await db.query("select has_function_privilege('anon', 'public.wp_block_auth_signup()', 'execute') as a");
+  assert.equal(rows[0].a, false);
+  await db.query(SQL); // nochmal: bleibt bei genau einem Trigger
+  const { rows: tr } = await db.query("select count(*)::int as n from pg_trigger where tgname = 'wp_block_signup'");
+  assert.equal(tr[0].n, 1);
+  await db.query("drop schema auth cascade");
+});

@@ -677,7 +677,6 @@ function renderRankHead() {
   $("rCode").textContent = joined && S.player.code ? S.player.code : "wird geladen …";
   $("rCodeBox").classList.toggle("fresh", !!codeFresh);
   $("rCancel").hidden = joinMode !== "rename";
-  $("rOffline").hidden = true;
   $("rSwitchBox").hidden = true;
   $("rSwitch2").hidden = joined || !Object.keys(savedAccounts()).length;
   $("rSubmit").textContent = joinMode === "rename" ? "Speichern" : "Mitmachen";
@@ -764,8 +763,7 @@ $("rForm").addEventListener("submit", async (ev) => {
     joinMode = "join"; $("rName").value = ""; renderRankHead(); loadRanking();
   } catch (e) {
     if (e.message === "unauthorized") { S.player = null; store.save(); joinMode = "join"; renderRankHead(); }
-    $("rErr").textContent = errText(e) + (e.message === "name_taken" && joinMode === "join" ? " Ist es deiner? Dann tippe auf „Ich habe schon ein Konto“." : "");
-    if (e.offline && gateDoor) $("rOffline").hidden = false;
+    $("rErr").textContent = (e.offline && joinMode === "join" ? "Keine Verbindung – gespielt wird nur mit Spitznamen. Bitte versuch es gleich noch einmal." : errText(e)) + (e.message === "name_taken" && joinMode === "join" ? " Ist es deiner? Dann tippe auf „Ich habe schon ein Konto“." : "");
   } finally { $("rSubmit").disabled = false; }
 });
 $("rRename").onclick = () => { joinMode = "rename"; renderRankHead(); $("rName").value = S.player.name; $("rName").focus(); };
@@ -830,7 +828,6 @@ $("bNewRun").onclick = restartAll;
 $("rRestart").onclick = restartAll;
 if (sessionStorage.getItem("wp_restarted")) { sessionStorage.removeItem("wp_restarted"); setTimeout(() => toast("🎄 Frische Runde – viel Spaß ab Türchen 1!", 3200), 600); }
 $("rBack").onclick = () => { gateDoor = 0; codeFresh = false; show("menu"); renderMenu(); };
-$("rOffline").onclick = () => { const d = gateDoor; gateDoor = 0; renderRankHead(); startLevel(d); };
 $("rReload").onclick = () => { flush().then(loadRanking); };
 $("bRank").onclick = () => { Audio_.ensure(); openRanking(); };
 $("bRank").hidden = !Net.on;

@@ -32,18 +32,18 @@ test("Rangliste: dunkler Hintergrund hinter Rückpfeil und Eintragen, Kopfzeile 
   } finally { await browser.close(); }
 });
 
-test("Pflicht-Anmeldung ohne Verbindung: Hinweis und trotzdem spielen", async () => {
+test("Pflicht-Anmeldung ohne Verbindung: Hinweis, kein Spielen ohne Spitznamen", async () => {
   const { browser, page, errors } = await openGame({ player: false });
   try {
     await page.click(".door", { force: true });
     await page.waitForSelector("#rank.on");
     await page.fill("#rName", "Wichtel");
     await page.click("#rSubmit");
-    await page.waitForSelector("#rOffline:not([hidden])");
-    assert.match(await page.textContent("#rErr"), /Keine Verbindung/);
-    await page.click("#rOffline");
-    await page.waitForSelector("#game.on");
-    assert.equal(await page.evaluate(() => window.__game.state().door), 1);
+    await page.waitForFunction(() => /Keine Verbindung/.test(document.getElementById("rErr").textContent));
+    assert.match(await page.textContent("#rErr"), /Spitznamen/);
+    assert.equal(await page.$("#rOffline"), null, "kein Knopf zum Spielen ohne Namen");
+    assert.equal(await page.isVisible("#game.on"), false);
+    assert.equal(await page.isVisible("#rank.on"), true);
     assert.deepEqual(errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(e)), []);
   } finally { await browser.close(); }
 });
